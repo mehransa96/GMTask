@@ -11,12 +11,15 @@ import com.example.analytics.WeeklyStats
 import com.example.calendar.JalaliCalendar
 import com.example.calendar.JalaliDate
 import com.example.data.AppDatabase
+import com.example.data.NoteEntity
+import com.example.data.NoteRepository
 import com.example.data.TaskEntity
 import com.example.data.TaskPriority
 import com.example.data.TaskRepository
 import com.example.export.DataExporter
 import com.example.security.CryptoManager
 import com.example.sync.FirestoreSyncManager
+import com.example.sync.FirestoreSyncWorker
 import com.example.sync.SyncState
 import com.example.ui.settings.AppSettings
 import com.example.ui.theme.AccentOption
@@ -34,7 +37,8 @@ import kotlinx.coroutines.launch
 enum class MainTab(val title: String) {
     TASKS("وظایف"),
     CALENDAR("تقویم شمسی"),
-    ANALYTICS("گزارش هفتگی"),
+    NOTES("یادداشت‌ها"),
+    ANALYTICS("گزارش"),
     AI_PLANNER("یادآور هوشمند"),
     SETTINGS("تنظیمات")
 }
@@ -78,12 +82,15 @@ data class TaskFilter(
 class TaskViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository: TaskRepository
+    val noteRepository: NoteRepository
     val settings: AppSettings = AppSettings(application)
 
     init {
         val db = AppDatabase.getDatabase(application)
         repository = TaskRepository(db.taskDao())
+        noteRepository = NoteRepository(db.noteDao())
         seedInitialTasksIfEmpty()
+        seedInitialNotesIfEmpty()
         startFirestoreSync()
         observeDataStorePreferences()
     }
@@ -97,6 +104,40 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
                 _persianDigits.value = userPref.persianDigitsEnabled
                 _syncId.value = userPref.syncId
                 _isRealtimeSyncEnabled.value = userPref.isRealtimeSyncEnabled
+            }
+        }
+    }
+
+    private fun seedInitialNotesIfEmpty() {
+        viewModelScope.launch {
+            val count = noteRepository.getNotesCount()
+            if (count == 0) {
+                val now = System.currentTimeMillis()
+                val sampleNotes = listOf(
+                    NoteEntity(
+                        title = "📌 نکات و ایده‌های مهم هفتگی",
+                        content = "• تمرکز بر اولویت‌های کاری و تفکیک وظایف روزانه\n• زمان‌بندی جلسات با تقویم شمسی\n• مرور گزارشات پایان هفته",
+                        category = "کاری",
+                        colorIndex = 1,
+                        isPinned = true,
+                        tags = "برنامه‌ریزی,اهداف",
+                        createdAt = now,
+                        updatedAt = now
+                    ),
+                    NoteEntity(
+                        title = "💡 لیست ایده‌ها و یادگیری‌های جدید",
+                        content = "• مطالعه کتاب در زمینه مدیریت زمان\n• بهبود مهارت‌های فردی و حل مسئله\n• تمرین ورزش روزانه و مدیتیشن",
+                        category = "ایده",
+                        colorIndex = 3,
+                        isPinned = false,
+                        tags = "ایده,توسعه_فردی",
+                        createdAt = now - 3600000L,
+                        updatedAt = now - 3600000L
+                    )
+                )
+                for (note in sampleNotes) {
+                    noteRepository.insertNote(note)
+                }
             }
         }
     }
@@ -162,6 +203,30 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
     val allTasks: StateFlow<List<TaskEntity>> = repository.allTasks
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val allNotes: StateFlow<List<NoteEntity>> = noteRepository.allNotes
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private val _noteSearchQuery = MutableStateFlow("")
+    val noteSearchQuery: StateFlow<String> = _noteSearchQuery.asStateFlow()
+
+    private val _noteCategoryFilter = MutableStateFlow<String?>(null)
+    val noteCategoryFilter: StateFlow<String?> = _noteCategoryFilter.asStateFlow()
+
+    val filteredNotes: StateFlow<List<NoteEntity>> = combine(
+        allNotes,
+        _noteSearchQuery,
+        _noteCategoryFilter
+    ) { notes, query, category ->
+        notes.filter { note ->
+            val matchesQuery = query.isBlank() ||
+                    note.title.contains(query, ignoreCase = true) ||
+                    note.content.contains(query, ignoreCase = true) ||
+                    note.tags.contains(query, ignoreCase = true)
+            val matchesCategory = category == null || category == "همه" || note.category == category
+            matchesQuery && matchesCategory
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     private val _currentTab = MutableStateFlow(MainTab.TASKS)
     val currentTab: StateFlow<MainTab> = _currentTab.asStateFlow()
 
@@ -205,6 +270,7 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
             context = getApplication(),
             scope = viewModelScope,
             repository = repository,
+            noteRepository = noteRepository,
             settings = settings
         ) { newTheme, newAccent, newFont, newDigits ->
             _themeMode.value = newTheme
@@ -219,6 +285,9 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         _themeMode.value = mode
         viewModelScope.launch {
             FirestoreSyncManager.pushSettings(getApplication(), settings.syncId, settings)
+            if (settings.isRealtimeSyncEnabled) {
+                FirestoreSyncWorker.enqueueImmediateSync(getApplication())
+            }
         }
     }
 
@@ -227,6 +296,9 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         _accentOption.value = accent
         viewModelScope.launch {
             FirestoreSyncManager.pushSettings(getApplication(), settings.syncId, settings)
+            if (settings.isRealtimeSyncEnabled) {
+                FirestoreSyncWorker.enqueueImmediateSync(getApplication())
+            }
         }
     }
 
@@ -235,6 +307,9 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         _fontScale.value = scale
         viewModelScope.launch {
             FirestoreSyncManager.pushSettings(getApplication(), settings.syncId, settings)
+            if (settings.isRealtimeSyncEnabled) {
+                FirestoreSyncWorker.enqueueImmediateSync(getApplication())
+            }
         }
     }
 
@@ -243,16 +318,23 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         _persianDigits.value = enabled
         viewModelScope.launch {
             FirestoreSyncManager.pushSettings(getApplication(), settings.syncId, settings)
+            if (settings.isRealtimeSyncEnabled) {
+                FirestoreSyncWorker.enqueueImmediateSync(getApplication())
+            }
         }
     }
 
     fun setRealtimeSyncEnabled(enabled: Boolean) {
         settings.isRealtimeSyncEnabled = enabled
         _isRealtimeSyncEnabled.value = enabled
+        val context = getApplication<Application>()
         if (enabled) {
             startFirestoreSync()
+            FirestoreSyncWorker.setupPeriodicSync(context)
+            FirestoreSyncWorker.enqueueImmediateSync(context)
         } else {
             FirestoreSyncManager.stopRealtimeSync()
+            FirestoreSyncWorker.cancelPeriodicSync(context)
         }
     }
 
@@ -261,7 +343,9 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         _syncId.value = settings.syncId
         startFirestoreSync()
         viewModelScope.launch {
-            FirestoreSyncManager.syncAllBidirectional(getApplication(), repository, settings)
+            val context = getApplication<Application>()
+            FirestoreSyncManager.syncAllBidirectional(context, repository, noteRepository, settings)
+            FirestoreSyncWorker.enqueueImmediateSync(context)
         }
     }
 
@@ -442,6 +526,7 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
 
             if (settings.isRealtimeSyncEnabled) {
                 FirestoreSyncManager.pushTask(context, settings.syncId, task.copy(id = newId))
+                FirestoreSyncWorker.enqueueImmediateSync(context)
             }
         }
     }
@@ -461,6 +546,7 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
 
             if (settings.isRealtimeSyncEnabled) {
                 FirestoreSyncManager.pushTask(context, settings.syncId, updated)
+                FirestoreSyncWorker.enqueueImmediateSync(context)
             }
         }
     }
@@ -474,6 +560,7 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
 
             if (settings.isRealtimeSyncEnabled) {
                 FirestoreSyncManager.deleteTask(context, settings.syncId, task.id)
+                FirestoreSyncWorker.enqueueImmediateSync(context)
             }
         }
     }
@@ -489,18 +576,118 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun setNoteSearchQuery(query: String) {
+        _noteSearchQuery.value = query
+    }
+
+    fun setNoteCategoryFilter(category: String?) {
+        _noteCategoryFilter.value = category
+    }
+
+    fun saveNote(
+        id: Long = 0L,
+        title: String,
+        content: String,
+        category: String = "عمومی",
+        colorIndex: Int = 0,
+        isPinned: Boolean = false,
+        tags: String = ""
+    ) {
+        viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            val existing = if (id != 0L) noteRepository.getNoteById(id) else null
+            val createdAt = existing?.createdAt ?: now
+            val note = NoteEntity(
+                id = id,
+                title = title.trim(),
+                content = content.trim(),
+                category = category.trim().ifEmpty { "عمومی" },
+                colorIndex = colorIndex,
+                isPinned = isPinned,
+                tags = tags.trim(),
+                isCloudSynced = false,
+                createdAt = createdAt,
+                updatedAt = now
+            )
+            val newId = noteRepository.insertNote(note)
+            val savedNote = note.copy(id = if (id == 0L) newId else id)
+
+            if (settings.isRealtimeSyncEnabled) {
+                val context = getApplication<Application>()
+                FirestoreSyncManager.pushNote(context, settings.syncId, savedNote)
+                FirestoreSyncWorker.enqueueImmediateSync(context)
+            }
+        }
+    }
+
+    fun deleteNote(note: NoteEntity) {
+        viewModelScope.launch {
+            noteRepository.deleteNote(note)
+            if (settings.isRealtimeSyncEnabled) {
+                val context = getApplication<Application>()
+                FirestoreSyncManager.deleteNote(context, settings.syncId, note.id)
+                FirestoreSyncWorker.enqueueImmediateSync(context)
+            }
+        }
+    }
+
+    fun toggleNotePin(note: NoteEntity) {
+        viewModelScope.launch {
+            val updated = note.copy(
+                isPinned = !note.isPinned,
+                updatedAt = System.currentTimeMillis()
+            )
+            noteRepository.updateNote(updated)
+            if (settings.isRealtimeSyncEnabled) {
+                val context = getApplication<Application>()
+                FirestoreSyncManager.pushNote(context, settings.syncId, updated)
+                FirestoreSyncWorker.enqueueImmediateSync(context)
+            }
+        }
+    }
+
+    fun updateNoteColor(note: NoteEntity, colorIndex: Int) {
+        viewModelScope.launch {
+            val updated = note.copy(
+                colorIndex = colorIndex,
+                updatedAt = System.currentTimeMillis()
+            )
+            noteRepository.updateNote(updated)
+            if (settings.isRealtimeSyncEnabled) {
+                val context = getApplication<Application>()
+                FirestoreSyncManager.pushNote(context, settings.syncId, updated)
+                FirestoreSyncWorker.enqueueImmediateSync(context)
+            }
+        }
+    }
+
     fun performCloudSync() {
         viewModelScope.launch {
             _isAiLoading.value = true
             val context = getApplication<Application>()
-            val success = FirestoreSyncManager.syncAllBidirectional(context, repository, settings)
+            val success = FirestoreSyncManager.syncAllBidirectional(
+                context = context,
+                repository = repository,
+                noteRepository = noteRepository,
+                settings = settings
+            )
             if (success) {
-                _syncMessage.value = "همگام‌سازی ابری فایراستور با موفقیت کامل شد (داده‌های تسک و تنظیمات به‌روز شدند)."
+                _syncMessage.value = "همگام‌سازی ابری فایراستور با موفقیت کامل شد (داده‌های وظایف، یادداشت‌ها و تنظیمات به‌روز شدند)."
             } else {
                 _syncMessage.value = "همگام‌سازی انجام شد (پشتیبان‌گیری محلی و ابری امن فعال است)."
             }
+            // Also ensure periodic background worker is scheduled
+            if (settings.isRealtimeSyncEnabled) {
+                FirestoreSyncWorker.setupPeriodicSync(context)
+            }
             _isAiLoading.value = false
         }
+    }
+
+    fun triggerBackgroundSyncWorker() {
+        val context = getApplication<Application>()
+        FirestoreSyncWorker.enqueueImmediateSync(context)
+        _syncMessage.value = "درخواست همگام‌سازی پس‌زمینه توسط WorkManager ارسال شد."
     }
 
     fun clearSyncMessage() {

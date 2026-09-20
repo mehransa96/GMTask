@@ -1,9 +1,12 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -35,6 +38,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Alarm
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.CheckCircle
@@ -42,11 +46,16 @@ import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material.icons.filled.FilterAltOff
+import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.HorizontalRule
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.KeyboardDoubleArrowUp
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -62,6 +71,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -72,11 +82,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.ui.util.rememberAppHaptic
 import androidx.compose.ui.unit.sp
 import com.example.calendar.JalaliCalendar
 import com.example.calendar.JalaliDate
@@ -88,6 +100,7 @@ import com.example.ui.TaskSortOption
 import com.example.ui.TaskTimeRange
 import com.example.ui.components.CompactTaskItemCard
 import com.example.ui.components.SwipeableTaskItem
+import com.example.ui.theme.TaskCategoryRegistry
 
 enum class TaskViewDisplayMode {
     LIST_SINGLE,     // نمای ۱ ستونه استاندارد
@@ -116,16 +129,20 @@ fun TaskListView(
     onEditTask: (TaskEntity) -> Unit,
     onDeleteTask: (TaskEntity) -> Unit,
     onAddNewTask: () -> Unit,
+    onAddNewTaskWithPriority: ((TaskPriority?) -> Unit)? = null,
     onAddNewTaskForDate: ((JalaliDate) -> Unit)? = null
 ) {
     val today = remember { JalaliCalendar.now() }
+    val haptic = rememberAppHaptic()
     val todayPersian = remember {
         val str = "${JalaliCalendar.getDayOfWeekName(today)}، ${today.day} ${today.monthName} ${today.year}"
         if (persianDigits) JalaliCalendar.toPersianDigits(str) else str
     }
 
     var displayMode by remember { mutableStateOf(TaskViewDisplayMode.LIST_SINGLE) }
+    var isTwoColumnLayout by remember { mutableStateOf(false) }
     var isFilterPanelExpanded by remember { mutableStateOf(false) }
+    var isSpeedDialOpen by remember { mutableStateOf(false) }
 
     // Calendar state for Monthly View
     var selectedCalendarDate by remember { mutableStateOf(today) }
@@ -158,65 +175,119 @@ fun TaskListView(
     val totalCount = tasks.size
     val progress = if (totalCount > 0) completedCount.toFloat() / totalCount else 0f
 
-    val categories = listOf("همه", "کاری", "شخصی", "تحصیلی", "خرید", "سلامت", "عمومی")
+    val categories = remember {
+        listOf("همه") + TaskCategoryRegistry.DEFAULT_CATEGORIES.map { it.name }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(top = 16.dp, bottom = 96.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(top = 16.dp, bottom = 104.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // 1. Header with Persian Date & Status
             item {
-                Row(
+                Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
                 ) {
-                    Column {
-                        Text(
-                            text = "برنامه و وظایف",
-                            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = todayPersian,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(18.dp)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.CheckCircle,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            val compText = "$completedCount/$totalCount"
-                            Text(
-                                text = if (persianDigits) JalaliCalendar.toPersianDigits(compText) else compText,
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.primary
-                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "برنامه و وظایف",
+                                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = todayPersian,
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.CheckCircle,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    val compText = "$completedCount از $totalCount"
+                                    Text(
+                                        text = if (persianDigits) JalaliCalendar.toPersianDigits(compText) else compText,
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                }
+                            }
+                        }
+
+                        if (totalCount > 0) {
+                            Spacer(modifier = Modifier.height(14.dp))
+                            // Sleek Progress Bar
+                            val progressPercent = (progress * 100).toInt()
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "میزان پیشرفت کلی",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = if (persianDigits) JalaliCalendar.toPersianDigits("$progressPercent%") else "$progressPercent%",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(6.dp),
+                                shape = RoundedCornerShape(3.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(progress.coerceIn(0f, 1f))
+                                        .background(
+                                            MaterialTheme.colorScheme.primary,
+                                            RoundedCornerShape(3.dp)
+                                        )
+                                )
+                            }
                         }
                     }
                 }
             }
 
-            // 2. View Mode Toggle (۱ ستونه / ۲ ستونه فشرده / تقویم ماهانه)
+            // 2. View Mode Toggle (فقط ۲ حالت در بالا: وظایف و تقویم)
             item {
                 Surface(
                     modifier = Modifier
@@ -230,103 +301,76 @@ fun TaskListView(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        // 1. Single Column List
-                        val isListSingle = displayMode == TaskViewDisplayMode.LIST_SINGLE
+                        // 1. Tasks View (وظایف)
+                        val isTasksMode = displayMode == TaskViewDisplayMode.LIST_SINGLE || displayMode == TaskViewDisplayMode.GRID_TWO_COLUMN
                         Surface(
                             modifier = Modifier
                                 .weight(1f)
-                                .clickable { displayMode = TaskViewDisplayMode.LIST_SINGLE }
-                                .testTag("view_toggle_list_single"),
+                                .clickable {
+                                    haptic.onLightTick()
+                                    displayMode = if (isTwoColumnLayout) TaskViewDisplayMode.GRID_TWO_COLUMN else TaskViewDisplayMode.LIST_SINGLE
+                                }
+                                .testTag("view_toggle_tasks_mode"),
                             shape = RoundedCornerShape(10.dp),
-                            color = if (isListSingle) MaterialTheme.colorScheme.primary else Color.Transparent,
-                            shadowElevation = if (isListSingle) 2.dp else 0.dp
+                            color = if (isTasksMode) MaterialTheme.colorScheme.primary else Color.Transparent,
+                            shadowElevation = if (isTasksMode) 2.dp else 0.dp
                         ) {
                             Row(
-                                modifier = Modifier.padding(vertical = 8.dp),
+                                modifier = Modifier.padding(vertical = 10.dp),
                                 horizontalArrangement = Arrangement.Center,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.FormatListBulleted,
+                                    imageVector = Icons.Default.CheckCircle,
                                     contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                    tint = if (isListSingle) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                                    modifier = Modifier.size(18.dp),
+                                    tint = if (isTasksMode) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                Spacer(modifier = Modifier.width(4.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "۱ ستونه",
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontWeight = if (isListSingle) FontWeight.Bold else FontWeight.Medium
+                                    text = "وظایف",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontWeight = if (isTasksMode) FontWeight.Bold else FontWeight.Medium
                                     ),
-                                    color = if (isListSingle) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = if (isTasksMode) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
 
-                        // 2. Two Column Grid (فشرده)
-                        val isGridTwo = displayMode == TaskViewDisplayMode.GRID_TWO_COLUMN
+                        // 2. Calendar View (تقویم)
+                        val isCalendarMode = displayMode == TaskViewDisplayMode.CALENDAR
                         Surface(
                             modifier = Modifier
                                 .weight(1f)
-                                .clickable { displayMode = TaskViewDisplayMode.GRID_TWO_COLUMN }
-                                .testTag("view_toggle_grid_two"),
+                                .clickable {
+                                    haptic.onOpenCalendar()
+                                    displayMode = TaskViewDisplayMode.CALENDAR
+                                }
+                                .testTag("view_toggle_calendar_mode"),
                             shape = RoundedCornerShape(10.dp),
-                            color = if (isGridTwo) MaterialTheme.colorScheme.primary else Color.Transparent,
-                            shadowElevation = if (isGridTwo) 2.dp else 0.dp
+                            color = if (isCalendarMode) MaterialTheme.colorScheme.primary else Color.Transparent,
+                            shadowElevation = if (isCalendarMode) 2.dp else 0.dp
                         ) {
                             Row(
-                                modifier = Modifier.padding(vertical = 8.dp),
-                                horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.GridView,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                    tint = if (isGridTwo) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = "۲ ستونه",
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontWeight = if (isGridTwo) FontWeight.Bold else FontWeight.Medium
-                                    ),
-                                    color = if (isGridTwo) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-
-                        // 3. Monthly Calendar View
-                        val isCalendar = displayMode == TaskViewDisplayMode.CALENDAR
-                        Surface(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickable { displayMode = TaskViewDisplayMode.CALENDAR }
-                                .testTag("view_toggle_calendar"),
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (isCalendar) MaterialTheme.colorScheme.primary else Color.Transparent,
-                            shadowElevation = if (isCalendar) 2.dp else 0.dp
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(vertical = 8.dp),
+                                modifier = Modifier.padding(vertical = 10.dp),
                                 horizontalArrangement = Arrangement.Center,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.CalendarMonth,
                                     contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                    tint = if (isCalendar) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                                    modifier = Modifier.size(18.dp),
+                                    tint = if (isCalendarMode) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                Spacer(modifier = Modifier.width(4.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = "تقویم",
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontWeight = if (isCalendar) FontWeight.Bold else FontWeight.Medium
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontWeight = if (isCalendarMode) FontWeight.Bold else FontWeight.Medium
                                     ),
-                                    color = if (isCalendar) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = if (isCalendarMode) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
@@ -379,7 +423,7 @@ fun TaskListView(
                     }
                 }
 
-                // Search Bar + Professional Filter Trigger Button
+                // Search Bar + 2-Column Grid Toggle + Professional Filter Trigger Button
                 item {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -414,6 +458,42 @@ fun TaskListView(
                             ),
                             singleLine = true
                         )
+
+                        // 2-Column vs 1-Column Layout Mode Toggle (کنار فیلتر)
+                        val isGridTwo = displayMode == TaskViewDisplayMode.GRID_TWO_COLUMN
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (isGridTwo) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(
+                                1.dp,
+                                if (isGridTwo) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                            ),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable {
+                                    haptic.onLightTick()
+                                    if (isGridTwo) {
+                                        displayMode = TaskViewDisplayMode.LIST_SINGLE
+                                        isTwoColumnLayout = false
+                                    } else {
+                                        displayMode = TaskViewDisplayMode.GRID_TWO_COLUMN
+                                        isTwoColumnLayout = true
+                                    }
+                                }
+                                .testTag("btn_toggle_two_column")
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = if (isGridTwo) Icons.Default.GridView else Icons.Default.FormatListBulleted,
+                                    contentDescription = if (isGridTwo) "حالت ۲ ستونه فعال" else "تغییر به حالت ۲ ستونه",
+                                    tint = if (isGridTwo) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
 
                         // Professional Filter Button with Active Badge
                         Surface(
@@ -671,28 +751,55 @@ fun TaskListView(
                     }
                 }
 
-                // Category Chips Row
+                // Category Chips Row with Color-Coded Icons
                 item {
                     LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(categories) { cat ->
                             val isSelected = (cat == "همه" && filter.category == null) || (cat == filter.category)
+                            val catConfig = TaskCategoryRegistry.getConfigForCategory(cat)
+                            val catColor = catConfig.color
+
                             Surface(
                                 modifier = Modifier.clickable {
                                     val newCat = if (cat == "همه") null else cat
                                     onFilterChange(newCat, filter.priority, filter.showCompletedOnly, filter.searchQuery, filter.timeRange, filter.sortOption)
                                 },
                                 shape = RoundedCornerShape(10.dp),
-                                color = if (isSelected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.surfaceVariant,
-                                border = if (!isSelected) BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)) else null
-                            ) {
-                                Text(
-                                    text = cat,
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                                    color = if (isSelected) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (isSelected) {
+                                    if (cat == "همه") MaterialTheme.colorScheme.primary else catColor
+                                } else {
+                                    if (cat == "همه") MaterialTheme.colorScheme.surfaceVariant else catColor.copy(alpha = 0.12f)
+                                },
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (isSelected) {
+                                        if (cat == "همه") MaterialTheme.colorScheme.primary else catColor
+                                    } else {
+                                        if (cat == "همه") MaterialTheme.colorScheme.outline.copy(alpha = 0.2f) else catColor.copy(alpha = 0.35f)
+                                    }
                                 )
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = catConfig.icon,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(15.dp),
+                                        tint = if (isSelected) Color.White else (if (cat == "همه") MaterialTheme.colorScheme.onSurfaceVariant else catColor)
+                                    )
+                                    Text(
+                                        text = cat,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                        ),
+                                        color = if (isSelected) Color.White else (if (cat == "همه") MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
+                                    )
+                                }
                             }
                         }
                     }
@@ -1083,23 +1190,185 @@ fun TaskListView(
             }
         }
 
-        // Floating Action Button to Add New Task
-        FloatingActionButton(
-            onClick = {
-                if (displayMode == TaskViewDisplayMode.CALENDAR) {
-                    onAddNewTaskForDate?.invoke(selectedCalendarDate) ?: onAddNewTask()
-                } else {
-                    onAddNewTask()
-                }
-            },
+        // Scrim overlay when speed dial is active
+        AnimatedVisibility(
+            visible = isSpeedDialOpen,
+            enter = fadeIn(),
+            exit = fadeOut()
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.45f))
+                    .clickable { isSpeedDialOpen = false }
+                    .testTag("speed_dial_scrim")
+            )
+        }
+
+        // Speed-Dial Floating Actions Container
+        Column(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(24.dp)
-                .testTag("add_task_fab"),
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary
+                .padding(end = 20.dp, bottom = 24.dp),
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Icon(Icons.Default.Add, contentDescription = "افزودن وظیفه جدید")
+            // Speed Dial Options
+            AnimatedVisibility(
+                visible = isSpeedDialOpen,
+                enter = fadeIn() + expandVertically(expandFrom = Alignment.Bottom) + scaleIn(initialScale = 0.8f),
+                exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Bottom) + scaleOut(targetScale = 0.8f)
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    // Header label
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                    ) {
+                        Text(
+                            text = "افزودن سریع با اولویت:",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+
+                    // 1. Urgent (فوری)
+                    QuickAddSpeedDialItem(
+                        label = "کار فوری 🔴",
+                        priorityColor = Color(0xFFEF4444),
+                        icon = Icons.Default.Bolt,
+                        testTag = "speed_dial_urgent",
+                        onClick = {
+                            isSpeedDialOpen = false
+                            onAddNewTaskWithPriority?.invoke(TaskPriority.URGENT) ?: onAddNewTask()
+                        }
+                    )
+
+                    // 2. High Priority (بالا)
+                    QuickAddSpeedDialItem(
+                        label = "اولویت بالا 🟠",
+                        priorityColor = Color(0xFFF97316),
+                        icon = Icons.Default.KeyboardDoubleArrowUp,
+                        testTag = "speed_dial_high",
+                        onClick = {
+                            isSpeedDialOpen = false
+                            onAddNewTaskWithPriority?.invoke(TaskPriority.HIGH) ?: onAddNewTask()
+                        }
+                    )
+
+                    // 3. Medium Priority (متوسط)
+                    QuickAddSpeedDialItem(
+                        label = "اولویت متوسط 🟡",
+                        priorityColor = Color(0xFFFBBF24),
+                        icon = Icons.Default.HorizontalRule,
+                        testTag = "speed_dial_medium",
+                        onClick = {
+                            isSpeedDialOpen = false
+                            onAddNewTaskWithPriority?.invoke(TaskPriority.MEDIUM) ?: onAddNewTask()
+                        }
+                    )
+
+                    // 4. Low Priority (پایین)
+                    QuickAddSpeedDialItem(
+                        label = "اولویت پایین 🟢",
+                        priorityColor = Color(0xFF10B981),
+                        icon = Icons.Default.KeyboardArrowDown,
+                        testTag = "speed_dial_low",
+                        onClick = {
+                            isSpeedDialOpen = false
+                            onAddNewTaskWithPriority?.invoke(TaskPriority.LOW) ?: onAddNewTask()
+                        }
+                    )
+
+                    // 5. Standard / Normal Add (عادی)
+                    QuickAddSpeedDialItem(
+                        label = "ثبت کامل وظیفه 📝",
+                        priorityColor = MaterialTheme.colorScheme.primary,
+                        icon = Icons.Default.Add,
+                        testTag = "speed_dial_standard",
+                        onClick = {
+                            isSpeedDialOpen = false
+                            if (displayMode == TaskViewDisplayMode.CALENDAR) {
+                                onAddNewTaskForDate?.invoke(selectedCalendarDate) ?: onAddNewTask()
+                            } else {
+                                onAddNewTask()
+                            }
+                        }
+                    )
+                }
+            }
+
+            // Main Speed-Dial Trigger FAB
+            val fabRotation by animateFloatAsState(
+                targetValue = if (isSpeedDialOpen) 45f else 0f,
+                label = "fab_rotation"
+            )
+
+            FloatingActionButton(
+                onClick = {
+                    isSpeedDialOpen = !isSpeedDialOpen
+                },
+                modifier = Modifier
+                    .testTag("add_task_fab")
+                    .testTag("quick_add_speed_dial_fab"),
+                containerColor = if (isSpeedDialOpen) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primary,
+                contentColor = if (isSpeedDialOpen) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimary
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = if (isSpeedDialOpen) "بستن منوی افزودن سریع" else "افزودن سریع وظیفه (Speed Dial)",
+                    modifier = Modifier.rotate(fabRotation)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickAddSpeedDialItem(
+    label: String,
+    priorityColor: Color,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    testTag: String,
+    onClick: () -> Unit
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .clickable { onClick() }
+            .testTag(testTag)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
+            shadowElevation = 3.dp
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+            )
+        }
+
+        SmallFloatingActionButton(
+            onClick = onClick,
+            containerColor = priorityColor,
+            contentColor = Color.White,
+            shape = CircleShape
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                modifier = Modifier.size(18.dp)
+            )
         }
     }
 }

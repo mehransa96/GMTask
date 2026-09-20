@@ -10,9 +10,10 @@ import androidx.room.TypeConverters
     entities = [
         TaskEntity::class,
         CategoryEntity::class,
-        UserPreferenceEntity::class
+        UserPreferenceEntity::class,
+        NoteEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -21,6 +22,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao
     abstract fun categoryDao(): CategoryDao
     abstract fun userPreferenceDao(): UserPreferenceDao
+    abstract fun noteDao(): NoteDao
 
     companion object {
         @Volatile

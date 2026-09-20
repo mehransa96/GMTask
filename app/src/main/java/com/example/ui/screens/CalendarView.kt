@@ -4,14 +4,17 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -53,6 +56,7 @@ import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -72,17 +76,23 @@ import com.example.calendar.JalaliCalendar
 import com.example.calendar.JalaliDate
 import com.example.calendar.OccasionType
 import com.example.calendar.PersianOccasionsRepository
+import com.example.ui.util.rememberAppHaptic
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun CalendarView(
     persianDigits: Boolean = false,
     initialDate: JalaliDate = JalaliCalendar.now()
 ) {
+    val haptic = rememberAppHaptic()
     val today = remember { JalaliCalendar.now() }
     var selectedDate by remember { mutableStateOf(initialDate) }
     var viewYear by remember { mutableStateOf(initialDate.year) }
     var viewMonth by remember { mutableStateOf(initialDate.month) }
+
+    LaunchedEffect(Unit) {
+        haptic.onOpenCalendar()
+    }
 
     // Number of days in this Jalali month
     val daysInMonth = remember(viewYear, viewMonth) {
@@ -113,11 +123,9 @@ fun CalendarView(
             .fillMaxSize()
             .testTag("persian_calendar_screen")
             .padding(horizontal = 16.dp),
+        contentPadding = PaddingValues(top = 12.dp, bottom = 104.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Top Spacer
-        item { Spacer(modifier = Modifier.height(4.dp)) }
-
         // 1. Month Navigation Header Card
         item {
             Card(
@@ -130,7 +138,7 @@ fun CalendarView(
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.padding(18.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Row(
@@ -140,6 +148,7 @@ fun CalendarView(
                     ) {
                         IconButton(
                             onClick = {
+                                haptic.onLightTick()
                                 if (viewMonth == 12) {
                                     viewMonth = 1
                                     viewYear++
@@ -187,6 +196,7 @@ fun CalendarView(
 
                         IconButton(
                             onClick = {
+                                haptic.onLightTick()
                                 if (viewMonth == 1) {
                                     viewMonth = 12
                                     viewYear--
@@ -227,6 +237,7 @@ fun CalendarView(
 
                         OutlinedButton(
                             onClick = {
+                                haptic.onLightTick()
                                 viewYear = today.year
                                 viewMonth = today.month
                                 selectedDate = today
@@ -346,9 +357,16 @@ fun CalendarView(
                                                 if (cellBorder != null) Modifier.border(cellBorder, RoundedCornerShape(12.dp)) else Modifier
                                             )
                                             .background(cellBackground)
-                                            .clickable {
-                                                selectedDate = cellDate
-                                            }
+                                            .combinedClickable(
+                                                onClick = {
+                                                    haptic.onLightTick()
+                                                    selectedDate = cellDate
+                                                },
+                                                onLongClick = {
+                                                    haptic.onLongPress()
+                                                    selectedDate = cellDate
+                                                }
+                                            )
                                             .testTag("cal_day_${dayNumber}"),
                                         contentAlignment = Alignment.Center
                                     ) {

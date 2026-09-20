@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Schedule
+import com.example.ui.theme.TaskCategoryRegistry
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -60,6 +61,7 @@ import kotlinx.coroutines.launch
 fun TaskEditDialog(
     initialTask: TaskEntity? = null,
     defaultJalaliDate: JalaliDate? = null,
+    defaultPriority: TaskPriority? = null,
     onDismiss: () -> Unit,
     onSave: (
         id: Long,
@@ -78,7 +80,7 @@ fun TaskEditDialog(
     var title by remember { mutableStateOf(initialTask?.title.orEmpty()) }
     var description by remember { mutableStateOf(initialTask?.description.orEmpty()) }
     var category by remember { mutableStateOf(initialTask?.category ?: "کاری") }
-    var priority by remember { mutableStateOf(initialTask?.priority ?: TaskPriority.MEDIUM) }
+    var priority by remember { mutableStateOf(initialTask?.priority ?: defaultPriority ?: TaskPriority.MEDIUM) }
 
     // Parse or default Jalali Date
     val initialDate = remember {
@@ -106,7 +108,9 @@ fun TaskEditDialog(
     var hasAlarm by remember { mutableStateOf(initialTask?.hasAlarm ?: true) }
     var isBreakingDown by remember { mutableStateOf(false) }
 
-    val categories = listOf("کاری", "شخصی", "تحصیلی", "خرید", "سلامت", "عمومی")
+    val availableCategories = remember {
+        TaskCategoryRegistry.DEFAULT_CATEGORIES.map { it.name }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -219,25 +223,45 @@ fun TaskEditDialog(
                     }
                 }
 
-                // Category selector
-                Text("دسته‌بندی:", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                // Category selector with Color-Coded Icon
+                Text("دسته‌بندی و نشان رنگی:", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    for (cat in categories) {
+                    for (cat in availableCategories) {
                         val isSelected = category == cat
+                        val catConfig = TaskCategoryRegistry.getConfigForCategory(cat)
+                        val catColor = catConfig.color
+
                         Surface(
                             modifier = Modifier.clickable { category = cat },
-                            shape = RoundedCornerShape(8.dp),
-                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
-                        ) {
-                            Text(
-                                text = cat,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (isSelected) catColor else catColor.copy(alpha = 0.12f),
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.5.dp,
+                                if (isSelected) catColor else catColor.copy(alpha = 0.4f)
                             )
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = catConfig.icon,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                    tint = if (isSelected) Color.White else catColor
+                                )
+                                Text(
+                                    text = cat,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                    ),
+                                    color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface
+                                )
+                            }
                         }
                     }
                 }

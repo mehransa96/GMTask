@@ -31,32 +31,40 @@ object AlarmScheduler {
      * Runs periodically even when the app is killed or device is idling (Doze mode friendly).
      */
     fun setupSmartRemindersWorkManager(context: Context) {
-        val constraints = Constraints.Builder()
-            .setRequiredNetworkType(NetworkType.NOT_REQUIRED)
-            .setRequiresBatteryNotLow(false)
-            .build()
+        try {
+            val constraints = Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.NOT_REQUIRED)
+                .setRequiresBatteryNotLow(false)
+                .build()
 
-        val periodicWorkRequest = PeriodicWorkRequestBuilder<SmartReminderWorker>(
-            repeatInterval = 1,
-            repeatIntervalTimeUnit = TimeUnit.HOURS
-        )
-            .setConstraints(constraints)
-            .build()
+            val periodicWorkRequest = PeriodicWorkRequestBuilder<SmartReminderWorker>(
+                repeatInterval = 1,
+                repeatIntervalTimeUnit = TimeUnit.HOURS
+            )
+                .setConstraints(constraints)
+                .build()
 
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            SmartReminderWorker.WORK_NAME_PERIODIC,
-            ExistingPeriodicWorkPolicy.KEEP,
-            periodicWorkRequest
-        )
+            WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+                SmartReminderWorker.WORK_NAME_PERIODIC,
+                ExistingPeriodicWorkPolicy.KEEP,
+                periodicWorkRequest
+            )
+        } catch (e: Exception) {
+            Log.e("AlarmScheduler", "Could not initialize WorkManager: ${e.message}")
+        }
     }
 
     /**
      * Triggers an immediate one-time background check via WorkManager.
      */
     fun triggerImmediateSmartCheck(context: Context) {
-        val oneTimeWork = OneTimeWorkRequestBuilder<SmartReminderWorker>()
-            .build()
-        WorkManager.getInstance(context).enqueue(oneTimeWork)
+        try {
+            val oneTimeWork = OneTimeWorkRequestBuilder<SmartReminderWorker>()
+                .build()
+            WorkManager.getInstance(context).enqueue(oneTimeWork)
+        } catch (e: Exception) {
+            Log.e("AlarmScheduler", "Could not trigger immediate check: ${e.message}")
+        }
     }
 
     /**
