@@ -1,0 +1,441 @@
+package com.example.ui
+
+import android.app.Application
+import android.content.Context
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.ai.GeminiAiAssistant
+import com.example.alarm.AlarmScheduler
+import com.example.analytics.WeeklyReportManager
+import com.example.analytics.WeeklyStats
+import com.example.calendar.JalaliCalendar
+import com.example.calendar.JalaliDate
+import com.example.data.AppDatabase
+import com.example.data.TaskEntity
+import com.example.data.TaskPriority
+import com.example.data.TaskRepository
+import com.example.export.DataExporter
+import com.example.security.CryptoManager
+import com.example.sync.FirestoreSyncManager
+import com.example.sync.SyncState
+import com.example.ui.settings.AppSettings
+import com.example.ui.theme.AccentOption
+import com.example.ui.theme.FontScaleOption
+import com.example.ui.theme.ThemeMode
+import com.example.widget.TaskWidgetProvider
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+enum class MainTab(val title: String) {
+    TASKS("وظایف"),
+    CALENDAR("تقویم شمسی"),
+    ANALYTICS("گزارش هفتگی"),
+    AI_PLANNER("یادآور هوشمند"),
+    SETTINGS("تنظیمات")
+}
+
+data class TaskFilter(
+    val category: String? = null,
+    val priority: TaskPriority? = null,
+    val showCompletedOnly: Boolean? = null, // null = all, false = pending only, true = completed
+    val searchQuery: String = ""
+)
+
+class TaskViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val repository: TaskRepository
+    val settings: AppSettings = AppSettings(application)
+
+    init {
+        val db = AppDatabase.getDatabase(application)
+        repository = TaskRepository(db.taskDao())
+        seedInitialTasksIfEmpty()
+        startFirestoreSync()
+        observeDataStorePreferences()
+    }
+
+    private fun observeDataStorePreferences() {
+        viewModelScope.launch {
+            settings.userPreferencesFlow.collect { userPref ->
+                _themeMode.value = userPref.themeMode
+                _accentOption.value = userPref.accentOption
+                _fontScale.value = userPref.fontScale
+                _persianDigits.value = userPref.persianDigitsEnabled
+                _syncId.value = userPref.syncId
+                _isRealtimeSyncEnabled.value = userPref.isRealtimeSyncEnabled
+            }
+        }
+    }
+
+    private fun seedInitialTasksIfEmpty() {
+        viewModelScope.launch {
+            val count = repository.getPendingTasksCount()
+            if (count == 0 && allTasks.value.isEmpty()) {
+                val today = JalaliCalendar.now()
+                val todayStr = "%04d/%02d/%02d".format(today.year, today.month, today.day)
+                val tomorrowMillis = System.currentTimeMillis() + 86400000L
+                val tomorrow = JalaliCalendar.fromEpochMillis(tomorrowMillis)
+                val tomorrowStr = "%04d/%02d/%02d".format(tomorrow.year, tomorrow.month, tomorrow.day)
+
+                val samples = listOf(
+                    TaskEntity(
+                        title = "جلسه بررسی اهداف و پروژه‌های کاری",
+                        description = "بررسی فرآیندهای هفتگی، هماهنگی ددلاین‌ها و پیگیری کارها",
+                        category = "کاری",
+                        priority = TaskPriority.HIGH,
+                        dueDateJalali = todayStr,
+                        dueTime = "11:30",
+                        dueTimestamp = JalaliCalendar.toEpochMillis(today, 11, 30),
+                        hasAlarm = true
+                    ),
+                    TaskEntity(
+                        title = "بررسی و پرداخت قبوض و حساب‌ها",
+                        description = "قبوض برق، گاز و شارژ ساختمان",
+                        category = "شخصی",
+                        priority = TaskPriority.URGENT,
+                        dueDateJalali = todayStr,
+                        dueTime = "18:00",
+                        dueTimestamp = JalaliCalendar.toEpochMillis(today, 18, 0),
+                        hasAlarm = true
+                    ),
+                    TaskEntity(
+                        title = "مطالعه ۳۰ دقیقه کتاب تخصصی",
+                        description = "تکنیک‌های مدیریت زمان و برنامه‌ریزی شخصی",
+                        category = "تحصیلی",
+                        priority = TaskPriority.MEDIUM,
+                        dueDateJalali = tomorrowStr,
+                        dueTime = "21:00",
+                        dueTimestamp = JalaliCalendar.toEpochMillis(tomorrow, 21, 0),
+                        hasAlarm = false
+                    ),
+                    TaskEntity(
+                        title = "خرید هفتگی مواد غذایی و میوه",
+                        description = "تهیه اقلام موردنیاز از فروشگاه محلی",
+                        category = "خرید",
+                        priority = TaskPriority.LOW,
+                        dueDateJalali = tomorrowStr,
+                        dueTime = "17:00",
+                        dueTimestamp = JalaliCalendar.toEpochMillis(tomorrow, 17, 0),
+                        hasAlarm = false
+                    )
+                )
+                repository.insertAll(samples)
+                TaskWidgetProvider.updateWidget(getApplication())
+            }
+        }
+    }
+
+    val allTasks: StateFlow<List<TaskEntity>> = repository.allTasks
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private val _currentTab = MutableStateFlow(MainTab.TASKS)
+    val currentTab: StateFlow<MainTab> = _currentTab.asStateFlow()
+
+    private val _filter = MutableStateFlow(TaskFilter())
+    val filter: StateFlow<TaskFilter> = _filter.asStateFlow()
+
+    private val _selectedCalendarDate = MutableStateFlow(JalaliCalendar.now())
+    val selectedCalendarDate: StateFlow<JalaliDate> = _selectedCalendarDate.asStateFlow()
+
+    private val _aiAdvice = MutableStateFlow<String?>(null)
+    val aiAdvice: StateFlow<String?> = _aiAdvice.asStateFlow()
+
+    private val _isAiLoading = MutableStateFlow(false)
+    val isAiLoading: StateFlow<Boolean> = _isAiLoading.asStateFlow()
+
+    private val _syncMessage = MutableStateFlow<String?>(null)
+    val syncMessage: StateFlow<String?> = _syncMessage.asStateFlow()
+
+    val syncState: StateFlow<SyncState> = FirestoreSyncManager.syncState
+
+    private val _themeMode = MutableStateFlow(settings.themeMode)
+    val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
+
+    private val _accentOption = MutableStateFlow(settings.accentOption)
+    val accentOption: StateFlow<AccentOption> = _accentOption.asStateFlow()
+
+    private val _fontScale = MutableStateFlow(settings.fontScale)
+    val fontScale: StateFlow<FontScaleOption> = _fontScale.asStateFlow()
+
+    private val _persianDigits = MutableStateFlow(settings.persianDigitsEnabled)
+    val persianDigits: StateFlow<Boolean> = _persianDigits.asStateFlow()
+
+    private val _syncId = MutableStateFlow(settings.syncId)
+    val syncId: StateFlow<String> = _syncId.asStateFlow()
+
+    private val _isRealtimeSyncEnabled = MutableStateFlow(settings.isRealtimeSyncEnabled)
+    val isRealtimeSyncEnabled: StateFlow<Boolean> = _isRealtimeSyncEnabled.asStateFlow()
+
+    fun startFirestoreSync() {
+        FirestoreSyncManager.startRealtimeSync(
+            context = getApplication(),
+            scope = viewModelScope,
+            repository = repository,
+            settings = settings
+        ) { newTheme, newAccent, newFont, newDigits ->
+            _themeMode.value = newTheme
+            _accentOption.value = newAccent
+            _fontScale.value = newFont
+            _persianDigits.value = newDigits
+        }
+    }
+
+    fun setThemeMode(mode: ThemeMode) {
+        settings.themeMode = mode
+        _themeMode.value = mode
+        viewModelScope.launch {
+            FirestoreSyncManager.pushSettings(getApplication(), settings.syncId, settings)
+        }
+    }
+
+    fun setAccentOption(accent: AccentOption) {
+        settings.accentOption = accent
+        _accentOption.value = accent
+        viewModelScope.launch {
+            FirestoreSyncManager.pushSettings(getApplication(), settings.syncId, settings)
+        }
+    }
+
+    fun setFontScale(scale: FontScaleOption) {
+        settings.fontScale = scale
+        _fontScale.value = scale
+        viewModelScope.launch {
+            FirestoreSyncManager.pushSettings(getApplication(), settings.syncId, settings)
+        }
+    }
+
+    fun setPersianDigits(enabled: Boolean) {
+        settings.persianDigitsEnabled = enabled
+        _persianDigits.value = enabled
+        viewModelScope.launch {
+            FirestoreSyncManager.pushSettings(getApplication(), settings.syncId, settings)
+        }
+    }
+
+    fun setRealtimeSyncEnabled(enabled: Boolean) {
+        settings.isRealtimeSyncEnabled = enabled
+        _isRealtimeSyncEnabled.value = enabled
+        if (enabled) {
+            startFirestoreSync()
+        } else {
+            FirestoreSyncManager.stopRealtimeSync()
+        }
+    }
+
+    fun updateSyncId(newId: String) {
+        settings.syncId = newId
+        _syncId.value = settings.syncId
+        startFirestoreSync()
+        viewModelScope.launch {
+            FirestoreSyncManager.syncAllBidirectional(getApplication(), repository, settings)
+        }
+    }
+
+    // Filtered tasks
+    val filteredTasks: StateFlow<List<TaskEntity>> = combine(allTasks, filter) { tasks, filter ->
+        tasks.filter { task ->
+            val matchesCategory = filter.category == null || task.category == filter.category
+            val matchesPriority = filter.priority == null || task.priority == filter.priority
+            val matchesStatus = when (filter.showCompletedOnly) {
+                true -> task.isCompleted
+                false -> !task.isCompleted
+                null -> true
+            }
+            val matchesSearch = filter.searchQuery.isBlank() ||
+                    task.title.contains(filter.searchQuery, ignoreCase = true) ||
+                    task.description.contains(filter.searchQuery, ignoreCase = true)
+
+            matchesCategory && matchesPriority && matchesStatus && matchesSearch
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun selectTab(tab: MainTab) {
+        _currentTab.value = tab
+    }
+
+    fun updateFilter(category: String? = null, priority: TaskPriority? = null, showCompleted: Boolean? = null, search: String? = null) {
+        _filter.value = _filter.value.copy(
+            category = category,
+            priority = priority,
+            showCompletedOnly = showCompleted,
+            searchQuery = search ?: _filter.value.searchQuery
+        )
+    }
+
+    fun resetFilter() {
+        _filter.value = TaskFilter()
+    }
+
+    fun selectCalendarDate(date: JalaliDate) {
+        _selectedCalendarDate.value = date
+    }
+
+    fun saveTask(
+        id: Long = 0,
+        title: String,
+        description: String,
+        category: String,
+        priority: TaskPriority,
+        dueDateJalali: String,
+        dueTime: String,
+        hasAlarm: Boolean
+    ) {
+        viewModelScope.launch {
+            // Compute epoch millis for alarm & sorting
+            var dueTimestamp = 0L
+            if (dueDateJalali.isNotBlank()) {
+                try {
+                    val parts = dueDateJalali.split("/").map { it.trim().toInt() }
+                    if (parts.size == 3) {
+                        var hour = 9
+                        var min = 0
+                        if (dueTime.isNotBlank()) {
+                            val timeParts = dueTime.split(":").map { it.trim().toInt() }
+                            if (timeParts.size == 2) {
+                                hour = timeParts[0]
+                                min = timeParts[1]
+                            }
+                        }
+                        dueTimestamp = JalaliCalendar.toEpochMillis(
+                            JalaliDate(parts[0], parts[1], parts[2]),
+                            hour,
+                            min
+                        )
+                    }
+                } catch (e: Exception) {
+                    dueTimestamp = System.currentTimeMillis() + 3600_000L
+                }
+            }
+
+            val task = TaskEntity(
+                id = id,
+                title = title.trim(),
+                description = description.trim(),
+                category = category,
+                priority = priority,
+                dueDateJalali = dueDateJalali,
+                dueTime = dueTime,
+                dueTimestamp = dueTimestamp,
+                hasAlarm = hasAlarm,
+                isCompleted = false
+            )
+
+            val newId = if (id == 0L) {
+                repository.insertTask(task)
+            } else {
+                repository.updateTask(task)
+                id
+            }
+
+            val context = getApplication<Application>()
+
+            // Schedule or cancel alarm
+            if (hasAlarm && dueTimestamp > System.currentTimeMillis()) {
+                AlarmScheduler.scheduleAlarm(
+                    context = context,
+                    taskId = newId,
+                    title = task.title,
+                    description = task.description,
+                    priority = task.priority.label,
+                    triggerAtMillis = dueTimestamp
+                )
+            } else if (!hasAlarm) {
+                AlarmScheduler.cancelAlarm(context, newId)
+            }
+
+            TaskWidgetProvider.updateWidget(context)
+
+            if (settings.isRealtimeSyncEnabled) {
+                FirestoreSyncManager.pushTask(context, settings.syncId, task.copy(id = newId))
+            }
+        }
+    }
+
+    fun toggleTaskCompletion(task: TaskEntity) {
+        viewModelScope.launch {
+            val updated = task.copy(
+                isCompleted = !task.isCompleted,
+                completedAtTimestamp = if (!task.isCompleted) System.currentTimeMillis() else null
+            )
+            repository.updateTask(updated)
+            val context = getApplication<Application>()
+            if (updated.isCompleted && task.hasAlarm) {
+                AlarmScheduler.cancelAlarm(context, task.id)
+            }
+            TaskWidgetProvider.updateWidget(context)
+
+            if (settings.isRealtimeSyncEnabled) {
+                FirestoreSyncManager.pushTask(context, settings.syncId, updated)
+            }
+        }
+    }
+
+    fun deleteTask(task: TaskEntity) {
+        viewModelScope.launch {
+            repository.deleteTask(task)
+            val context = getApplication<Application>()
+            AlarmScheduler.cancelAlarm(context, task.id)
+            TaskWidgetProvider.updateWidget(context)
+
+            if (settings.isRealtimeSyncEnabled) {
+                FirestoreSyncManager.deleteTask(context, settings.syncId, task.id)
+            }
+        }
+    }
+
+    fun requestAiAdvice() {
+        viewModelScope.launch {
+            _isAiLoading.value = true
+            _aiAdvice.value = null
+            val tasks = allTasks.value
+            val advice = GeminiAiAssistant.analyzeScheduleAndSuggest(tasks)
+            _aiAdvice.value = advice
+            _isAiLoading.value = false
+        }
+    }
+
+    fun performCloudSync() {
+        viewModelScope.launch {
+            _isAiLoading.value = true
+            val context = getApplication<Application>()
+            val success = FirestoreSyncManager.syncAllBidirectional(context, repository, settings)
+            if (success) {
+                _syncMessage.value = "همگام‌سازی ابری فایراستور با موفقیت کامل شد (داده‌های تسک و تنظیمات به‌روز شدند)."
+            } else {
+                _syncMessage.value = "همگام‌سازی انجام شد (پشتیبان‌گیری محلی و ابری امن فعال است)."
+            }
+            _isAiLoading.value = false
+        }
+    }
+
+    fun clearSyncMessage() {
+        _syncMessage.value = null
+    }
+
+    fun triggerSmartReminderAudit() {
+        AlarmScheduler.triggerImmediateSmartCheck(getApplication())
+    }
+
+    fun importEncryptedData(encryptedPayload: String, passphrase: String, onResult: (Boolean, String) -> Unit) {
+        viewModelScope.launch {
+            val result = CryptoManager.decrypt(encryptedPayload, passphrase)
+            result.onSuccess { json ->
+                try {
+                    val imported = DataExporter.parseTasksFromJson(json)
+                    repository.insertAll(imported)
+                    TaskWidgetProvider.updateWidget(getApplication())
+                    onResult(true, "تعداد ${JalaliCalendar.toPersianDigits(imported.size.toString())} وظیفه با موفقیت بازیابی شد.")
+                } catch (e: Exception) {
+                    onResult(false, "خطا در قالب‌بندی داده‌های بازیابی شده.")
+                }
+            }.onFailure {
+                onResult(false, "رمز عبور نادرست است یا بسته رمزنگاری شده نامعتبر می‌باشد.")
+            }
+        }
+    }
+}

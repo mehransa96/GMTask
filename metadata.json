@@ -1,0 +1,6 @@
+{
+  "name": "تسک‌یار | مدیریت کارها و یادآور",
+  "description": "برنامه حرفه‌ای و مینیمال مدیریت تسک روزانه با تقویم شمسی، آلارم، ویجت، گزارش هفتگی، همگام‌سازی ابری و یادآور هوشمند",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
