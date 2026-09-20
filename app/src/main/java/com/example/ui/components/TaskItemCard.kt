@@ -4,8 +4,10 @@ import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -64,6 +66,8 @@ import com.example.calendar.JalaliCalendar
 import com.example.data.TaskEntity
 import com.example.data.TaskPriority
 import com.example.sync.GoogleCalendarSync
+import com.example.ui.theme.TaskCategoryRegistry
+import com.example.ui.util.rememberAppHaptic
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -75,15 +79,18 @@ fun SwipeableTaskItem(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val haptic = rememberAppHaptic()
     val layoutDirection = LocalLayoutDirection.current
     val dismissState = rememberSwipeToDismissBoxState(
         confirmValueChange = { dismissValue ->
             when (dismissValue) {
                 SwipeToDismissBoxValue.StartToEnd -> {
+                    haptic.onTaskCompleted()
                     onToggleComplete()
                     false
                 }
                 SwipeToDismissBoxValue.EndToStart -> {
+                    haptic.onLongPress()
                     onDelete()
                     true
                 }
@@ -175,7 +182,7 @@ fun SwipeableTaskItem(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun TaskItemCard(
     task: TaskEntity,
@@ -186,6 +193,7 @@ fun TaskItemCard(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val haptic = rememberAppHaptic()
     val priorityColor = when (task.priority) {
         TaskPriority.URGENT -> Color(0xFFEF4444)
         TaskPriority.HIGH -> Color(0xFFF97316)
@@ -199,6 +207,13 @@ fun TaskItemCard(
         modifier = modifier
             .fillMaxWidth()
             .alpha(alphaAnim)
+            .combinedClickable(
+                onClick = { onEdit() },
+                onLongClick = {
+                    haptic.onLongPress()
+                    onEdit()
+                }
+            )
             .testTag("task_card_${task.id}"),
         shape = RoundedCornerShape(16.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
@@ -224,7 +239,10 @@ fun TaskItemCard(
                             if (task.isCompleted) MaterialTheme.colorScheme.primary else Color.Transparent,
                             CircleShape
                         )
-                        .clickable { onToggleComplete() }
+                        .clickable {
+                            haptic.onTaskCompleted()
+                            onToggleComplete()
+                        }
                         .padding(2.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -299,17 +317,31 @@ fun TaskItemCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    // Category chip
+                    // Category chip with color-coded icon
+                    val categoryConfig = TaskCategoryRegistry.getConfigForCategory(task.category)
+                    val catColor = categoryConfig.color
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant
+                        color = catColor.copy(alpha = 0.12f),
+                        border = BorderStroke(1.dp, catColor.copy(alpha = 0.35f))
                     ) {
-                        Text(
-                            text = task.category,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = categoryConfig.icon,
+                                contentDescription = null,
+                                modifier = Modifier.size(11.dp),
+                                tint = catColor
+                            )
+                            Text(
+                                text = task.category,
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = catColor
+                            )
+                        }
                     }
 
                     // Persian Date chip
@@ -416,6 +448,7 @@ fun TaskItemCard(
 /**
  * کارت فشرده وظیفه مناسب نمایش ۲ ستونه با جزئیات کمتر و بهینه‌سازی فضا
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CompactTaskItemCard(
     task: TaskEntity,
@@ -425,6 +458,7 @@ fun CompactTaskItemCard(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val haptic = rememberAppHaptic()
     val priorityColor = when (task.priority) {
         TaskPriority.URGENT -> Color(0xFFEF4444)
         TaskPriority.HIGH -> Color(0xFFF97316)
@@ -438,7 +472,13 @@ fun CompactTaskItemCard(
         modifier = modifier
             .fillMaxWidth()
             .alpha(alphaAnim)
-            .clickable { onEdit() }
+            .combinedClickable(
+                onClick = { onEdit() },
+                onLongClick = {
+                    haptic.onLongPress()
+                    onEdit()
+                }
+            )
             .testTag("compact_task_card_${task.id}"),
         shape = RoundedCornerShape(14.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
@@ -469,19 +509,33 @@ fun CompactTaskItemCard(
                             .background(priorityColor, CircleShape)
                     )
 
-                    // Category Tag
+                    // Category Tag with Color-Coded Icon
+                    val categoryConfig = TaskCategoryRegistry.getConfigForCategory(task.category)
+                    val catColor = categoryConfig.color
                     Surface(
                         shape = RoundedCornerShape(6.dp),
-                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
+                        color = catColor.copy(alpha = 0.15f),
+                        border = BorderStroke(0.75.dp, catColor.copy(alpha = 0.4f))
                     ) {
-                        Text(
-                            text = task.category,
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        Row(
                             modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Icon(
+                                imageVector = categoryConfig.icon,
+                                contentDescription = null,
+                                modifier = Modifier.size(10.dp),
+                                tint = catColor
+                            )
+                            Text(
+                                text = task.category,
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold),
+                                color = catColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
 
@@ -493,7 +547,10 @@ fun CompactTaskItemCard(
                             if (task.isCompleted) MaterialTheme.colorScheme.primary else Color.Transparent,
                             CircleShape
                         )
-                        .clickable { onToggleComplete() }
+                        .clickable {
+                            haptic.onTaskCompleted()
+                            onToggleComplete()
+                        }
                         .padding(2.dp),
                     contentAlignment = Alignment.Center
                 ) {

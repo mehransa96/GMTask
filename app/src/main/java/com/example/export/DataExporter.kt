@@ -3,11 +3,62 @@ package com.example.export
 import android.content.Context
 import android.content.Intent
 import com.example.calendar.JalaliCalendar
+import com.example.data.NoteEntity
 import com.example.data.TaskEntity
 import org.json.JSONArray
 import org.json.JSONObject
 
 object DataExporter {
+
+    fun exportNotesToJson(notes: List<NoteEntity>): String {
+        val array = JSONArray()
+        for (note in notes) {
+            val obj = JSONObject().apply {
+                put("id", note.id)
+                put("title", note.title)
+                put("content", note.content)
+                put("category", note.category)
+                put("colorIndex", note.colorIndex)
+                put("isPinned", note.isPinned)
+                put("tags", note.tags)
+                put("createdAt", note.createdAt)
+                put("updatedAt", note.updatedAt)
+            }
+            array.put(obj)
+        }
+        return array.toString(2)
+    }
+
+    fun parseNotesFromJson(jsonString: String): List<NoteEntity> {
+        val list = mutableListOf<NoteEntity>()
+        try {
+            val array = if (jsonString.trim().startsWith("[")) {
+                JSONArray(jsonString)
+            } else {
+                val root = JSONObject(jsonString)
+                root.optJSONArray("notes") ?: JSONArray()
+            }
+            for (i in 0 until array.length()) {
+                val obj = array.getJSONObject(i)
+                list.add(
+                    NoteEntity(
+                        id = 0,
+                        title = obj.optString("title", ""),
+                        content = obj.optString("content", ""),
+                        category = obj.optString("category", "عمومی"),
+                        colorIndex = obj.optInt("colorIndex", 0),
+                        isPinned = obj.optBoolean("isPinned", false),
+                        tags = obj.optString("tags", ""),
+                        createdAt = obj.optLong("createdAt", System.currentTimeMillis()),
+                        updatedAt = obj.optLong("updatedAt", System.currentTimeMillis())
+                    )
+                )
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+        return list
+    }
 
     fun exportToJson(tasks: List<TaskEntity>): String {
         val array = JSONArray()

@@ -2,6 +2,8 @@ package com.example.sync
 
 import android.content.Context
 import android.util.Log
+import com.example.data.NoteEntity
+import com.example.data.NoteRepository
 import com.example.data.TaskEntity
 import com.example.data.TaskPriority
 import com.example.data.TaskRepository
@@ -15,6 +17,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreSettings
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.SetOptions
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,11 +38,13 @@ object FirestoreSyncManager {
     private const val TAG = "FirestoreSync"
     private const val COLLECTION_SYNC_GROUPS = "sync_groups"
     private const val SUBCOLLECTION_TASKS = "tasks"
+    private const val SUBCOLLECTION_NOTES = "notes"
     private const val SUBCOLLECTION_SETTINGS = "settings"
     private const val DOC_SETTINGS = "current"
 
     private var firestoreInstance: FirebaseFirestore? = null
     private var tasksListenerRegistration: ListenerRegistration? = null
+    private var notesListenerRegistration: ListenerRegistration? = null
     private var settingsListenerRegistration: ListenerRegistration? = null
 
     private val _syncState = MutableStateFlow<SyncState>(SyncState.Idle)
@@ -84,14 +89,19 @@ object FirestoreSyncManager {
         context: Context,
         scope: CoroutineScope,
         repository: TaskRepository,
+        noteRepository: NoteRepository? = null,
         settings: AppSettings,
         onSettingsRemoteUpdated: ((ThemeMode, AccentOption, FontScaleOption, Boolean) -> Unit)? = null
     ) {
         if (!settings.isRealtimeSyncEnabled) {
             stopRealtimeSync()
+            FirestoreSyncWorker.cancelPeriodicSync(context)
             _syncState.value = SyncState.Idle
             return
         }
+
+        // Setup background periodic sync with WorkManager
+        FirestoreSyncWorker.setupPeriodicSync(context)
 
         val db = getFirestore(context)
         if (db == null) {
@@ -167,6 +177,56 @@ object FirestoreSyncManager {
                         }
                     }
                 }
+
+            // Real-time listener for notes
+            if (noteRepository != null) {
+                notesListenerRegistration = db.collection(COLLECTION_SYNC_GROUPS)
+                    .document(syncId)
+                    .collection(SUBCOLLECTION_NOTES)
+                    .addSnapshotListener { snapshot, error ->
+                        if (error != null) {
+                            Log.e(TAG, "Notes snapshot listener error", error)
+                            return@addSnapshotListener
+                        }
+                        if (snapshot == null) return@addSnapshotListener
+
+                        scope.launch(Dispatchers.IO) {
+                            try {
+                                isApplyingRemoteUpdate = true
+                                for (doc in snapshot.documents) {
+                                    val isDeleted = doc.getBoolean("deleted") ?: false
+                                    val noteId = doc.getLong("id") ?: doc.id.toLongOrNull() ?: continue
+
+                                    if (isDeleted) {
+                                        noteRepository.deleteNoteById(noteId)
+                                    } else {
+                                        val remoteNote = NoteEntity(
+                                            id = noteId,
+                                            title = doc.getString("title") ?: "",
+                                            content = doc.getString("content") ?: "",
+                                            category = doc.getString("category") ?: "عمومی",
+                                            colorIndex = (doc.getLong("colorIndex") ?: 0L).toInt(),
+                                            isPinned = doc.getBoolean("isPinned") ?: false,
+                                            tags = doc.getString("tags") ?: "",
+                                            isCloudSynced = true,
+                                            createdAt = doc.getLong("createdAt") ?: System.currentTimeMillis(),
+                                            updatedAt = doc.getLong("updatedAt") ?: System.currentTimeMillis()
+                                        )
+
+                                        val localExisting = noteRepository.getNoteById(noteId)
+                                        if (localExisting == null || localExisting != remoteNote) {
+                                            noteRepository.insertNote(remoteNote)
+                                        }
+                                    }
+                                }
+                            } catch (e: Exception) {
+                                Log.e(TAG, "Error applying remote notes update", e)
+                            } finally {
+                                isApplyingRemoteUpdate = false
+                            }
+                        }
+                    }
+            }
 
             // Real-time listener for app settings
             settingsListenerRegistration = db.collection(COLLECTION_SYNC_GROUPS)
@@ -249,6 +309,8 @@ object FirestoreSyncManager {
     fun stopRealtimeSync() {
         tasksListenerRegistration?.remove()
         tasksListenerRegistration = null
+        notesListenerRegistration?.remove()
+        notesListenerRegistration = null
         settingsListenerRegistration?.remove()
         settingsListenerRegistration = null
     }
@@ -279,6 +341,8 @@ object FirestoreSyncManager {
                 .document(task.id.toString())
                 .set(taskMap, SetOptions.merge())
                 .await()
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (e: Exception) {
             Log.w(TAG, "Could not push task to Firestore: ${e.message}")
         }
@@ -299,8 +363,61 @@ object FirestoreSyncManager {
                 .document(taskId.toString())
                 .set(deleteMap, SetOptions.merge())
                 .await()
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (e: Exception) {
             Log.w(TAG, "Could not mark task as deleted in Firestore: ${e.message}")
+        }
+    }
+
+    suspend fun pushNote(context: Context, syncId: String, note: NoteEntity) {
+        if (isApplyingRemoteUpdate) return
+        val db = getFirestore(context) ?: return
+        try {
+            val noteMap = hashMapOf(
+                "id" to note.id,
+                "title" to note.title,
+                "content" to note.content,
+                "category" to note.category,
+                "colorIndex" to note.colorIndex,
+                "isPinned" to note.isPinned,
+                "tags" to note.tags,
+                "createdAt" to note.createdAt,
+                "updatedAt" to note.updatedAt,
+                "deleted" to false
+            )
+            db.collection(COLLECTION_SYNC_GROUPS)
+                .document(syncId)
+                .collection(SUBCOLLECTION_NOTES)
+                .document(note.id.toString())
+                .set(noteMap, SetOptions.merge())
+                .await()
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not push note to Firestore: ${e.message}")
+        }
+    }
+
+    suspend fun deleteNote(context: Context, syncId: String, noteId: Long) {
+        if (isApplyingRemoteUpdate) return
+        val db = getFirestore(context) ?: return
+        try {
+            val deleteMap = hashMapOf(
+                "id" to noteId,
+                "deleted" to true,
+                "deletedAt" to System.currentTimeMillis()
+            )
+            db.collection(COLLECTION_SYNC_GROUPS)
+                .document(syncId)
+                .collection(SUBCOLLECTION_NOTES)
+                .document(noteId.toString())
+                .set(deleteMap, SetOptions.merge())
+                .await()
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not mark note as deleted in Firestore: ${e.message}")
         }
     }
 
@@ -320,6 +437,8 @@ object FirestoreSyncManager {
                 .document(DOC_SETTINGS)
                 .set(settingsMap, SetOptions.merge())
                 .await()
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (e: Exception) {
             Log.w(TAG, "Could not push settings to Firestore: ${e.message}")
         }
@@ -328,6 +447,7 @@ object FirestoreSyncManager {
     suspend fun syncAllBidirectional(
         context: Context,
         repository: TaskRepository,
+        noteRepository: NoteRepository? = null,
         settings: AppSettings
     ): Boolean {
         val db = getFirestore(context)
@@ -402,10 +522,60 @@ object FirestoreSyncManager {
                 }
             }
 
+            // 3. Synchronize Notes if repository provided
+            if (noteRepository != null) {
+                val remoteNotesSnapshot = db.collection(COLLECTION_SYNC_GROUPS)
+                    .document(syncId)
+                    .collection(SUBCOLLECTION_NOTES)
+                    .get()
+                    .await()
+
+                val remoteNotesMap = mutableMapOf<Long, NoteEntity>()
+                val deletedNoteIds = mutableSetOf<Long>()
+
+                for (doc in remoteNotesSnapshot.documents) {
+                    val isDeleted = doc.getBoolean("deleted") ?: false
+                    val id = doc.getLong("id") ?: doc.id.toLongOrNull() ?: continue
+                    if (isDeleted) {
+                        deletedNoteIds.add(id)
+                    } else {
+                        remoteNotesMap[id] = NoteEntity(
+                            id = id,
+                            title = doc.getString("title") ?: "",
+                            content = doc.getString("content") ?: "",
+                            category = doc.getString("category") ?: "عمومی",
+                            colorIndex = (doc.getLong("colorIndex") ?: 0L).toInt(),
+                            isPinned = doc.getBoolean("isPinned") ?: false,
+                            tags = doc.getString("tags") ?: "",
+                            isCloudSynced = true,
+                            createdAt = doc.getLong("createdAt") ?: System.currentTimeMillis(),
+                            updatedAt = doc.getLong("updatedAt") ?: System.currentTimeMillis()
+                        )
+                    }
+                }
+
+                for (deletedId in deletedNoteIds) {
+                    noteRepository.deleteNoteById(deletedId)
+                }
+
+                for ((_, remoteNote) in remoteNotesMap) {
+                    noteRepository.insertNote(remoteNote)
+                }
+
+                val localNotes = noteRepository.getAllNotesSnapshot()
+                for (localNote in localNotes) {
+                    if (!remoteNotesMap.containsKey(localNote.id) && !deletedNoteIds.contains(localNote.id)) {
+                        pushNote(context, syncId, localNote)
+                    }
+                }
+            }
+
             val now = System.currentTimeMillis()
             settings.lastCloudSync = now
-            _syncState.value = SyncState.Synced(now, "همگام‌سازی ابری فایراستور با موفقیت کامل شد.")
+            _syncState.value = SyncState.Synced(now, "همگام‌سازی ابری تسک‌ها و یادداشت‌ها با موفقیت انجام شد.")
             true
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (e: Exception) {
             Log.e(TAG, "syncAllBidirectional failed", e)
             _syncState.value = SyncState.Error("خطا در همگام‌سازی: ${e.localizedMessage ?: "قطع اینترنت"}")

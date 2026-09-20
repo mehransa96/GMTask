@@ -86,6 +86,8 @@ class ExampleRobolectricTest {
     com.example.alarm.AlarmNotificationHelper.createChannels(context)
     com.example.alarm.AlarmScheduler.setupSmartRemindersWorkManager(context)
     com.example.alarm.AlarmScheduler.cancelAlarm(context, 123L)
+    com.example.sync.FirestoreSyncWorker.setupPeriodicSync(context)
+    com.example.sync.FirestoreSyncWorker.enqueueImmediateSync(context)
   }
 
   @Test
@@ -106,5 +108,21 @@ class ExampleRobolectricTest {
     val stats = com.example.analytics.WeeklyReportManager.calculateWeeklyStats(sampleTasks)
     assertEquals(7, stats.days.size)
     org.junit.Assert.assertTrue(stats.days.any { it.isToday })
+  }
+
+  @Test
+  fun `verify TaskCategoryRegistry resolves colors and icons correctly`() {
+    val workConfig = com.example.ui.theme.TaskCategoryRegistry.getConfigForCategory("کاری")
+    assertEquals("کاری", workConfig.name)
+    assertEquals(androidx.compose.ui.graphics.Color(0xFF3B82F6), workConfig.color)
+
+    val personalConfig = com.example.ui.theme.TaskCategoryRegistry.getConfigForCategory("شخصی")
+    assertEquals("شخصی", personalConfig.name)
+    assertEquals(androidx.compose.ui.graphics.Color(0xFF8B5CF6), personalConfig.color)
+
+    val customConfig = com.example.ui.theme.TaskCategoryRegistry.getConfigForCategory("دلبخواه")
+    assertEquals("دلبخواه", customConfig.name)
+    org.junit.Assert.assertNotNull(customConfig.color)
+    org.junit.Assert.assertNotNull(customConfig.icon)
   }
 }

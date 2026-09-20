@@ -10,9 +10,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -22,6 +26,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CheckCircleOutline
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -51,11 +56,13 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.calendar.JalaliDate
 import com.example.data.TaskEntity
+import com.example.data.TaskPriority
 import com.example.ui.MainTab
 import com.example.ui.TaskViewModel
 import com.example.ui.components.TaskEditDialog
 import com.example.ui.screens.AiPlannerView
 import com.example.ui.screens.CalendarView
+import com.example.ui.screens.NotesView
 import com.example.ui.screens.SettingsView
 import com.example.ui.screens.TaskListView
 import com.example.ui.screens.WeeklyReportView
@@ -63,6 +70,7 @@ import com.example.ui.theme.AccentOption
 import com.example.ui.theme.DataStoreMaterialTheme
 import com.example.ui.theme.FontScaleOption
 import com.example.ui.theme.ThemeMode
+import com.example.ui.util.rememberAppHaptic
 
 class MainActivity : ComponentActivity() {
 
@@ -156,12 +164,19 @@ fun MainScreen(
     var showEditDialog by remember { mutableStateOf(false) }
     var taskToEdit by remember { mutableStateOf<TaskEntity?>(null) }
     var defaultDateForNewTask by remember { mutableStateOf<JalaliDate?>(null) }
+    var defaultPriorityForNewTask by remember { mutableStateOf<TaskPriority?>(null) }
 
+    val haptic = rememberAppHaptic()
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route ?: MainTab.TASKS.name
 
     val navigateToTab: (MainTab) -> Unit = { targetTab ->
+        if (targetTab == MainTab.CALENDAR) {
+            haptic.onOpenCalendar()
+        } else {
+            haptic.onLightTick()
+        }
         viewModel.selectTab(targetTab)
         if (currentRoute != targetTab.name) {
             navController.navigate(targetTab.name) {
@@ -218,6 +233,19 @@ fun MainScreen(
                 )
 
                 NavigationBarItem(
+                    selected = currentRoute == MainTab.NOTES.name,
+                    onClick = { navigateToTab(MainTab.NOTES) },
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Default.Description,
+                            contentDescription = "یادداشت‌ها"
+                        )
+                    },
+                    label = { Text("یادداشت‌ها") },
+                    modifier = Modifier.testTag("tab_notes")
+                )
+
+                NavigationBarItem(
                     selected = currentRoute == MainTab.ANALYTICS.name,
                     onClick = { navigateToTab(MainTab.ANALYTICS) },
                     icon = {
@@ -266,10 +294,58 @@ fun MainScreen(
             NavHost(
                 navController = navController,
                 startDestination = MainTab.TASKS.name,
-                enterTransition = { fadeIn(animationSpec = tween(220)) },
-                exitTransition = { fadeOut(animationSpec = tween(180)) },
-                popEnterTransition = { fadeIn(animationSpec = tween(220)) },
-                popExitTransition = { fadeOut(animationSpec = tween(180)) }
+                enterTransition = {
+                    slideIntoContainer(
+                        towards = AnimatedContentTransitionScope.SlideDirection.Start,
+                        animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
+                        initialOffset = { it / 6 }
+                    ) + fadeIn(
+                        animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
+                        initialAlpha = 0.4f
+                    ) + scaleIn(
+                        animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
+                        initialScale = 0.98f
+                    )
+                },
+                exitTransition = {
+                    slideOutOfContainer(
+                        towards = AnimatedContentTransitionScope.SlideDirection.Start,
+                        animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
+                        targetOffset = { -it / 6 }
+                    ) + fadeOut(
+                        animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
+                        targetAlpha = 0f
+                    ) + scaleOut(
+                        animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
+                        targetScale = 0.98f
+                    )
+                },
+                popEnterTransition = {
+                    slideIntoContainer(
+                        towards = AnimatedContentTransitionScope.SlideDirection.End,
+                        animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
+                        initialOffset = { -it / 6 }
+                    ) + fadeIn(
+                        animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
+                        initialAlpha = 0.4f
+                    ) + scaleIn(
+                        animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
+                        initialScale = 0.98f
+                    )
+                },
+                popExitTransition = {
+                    slideOutOfContainer(
+                        towards = AnimatedContentTransitionScope.SlideDirection.End,
+                        animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
+                        targetOffset = { it / 6 }
+                    ) + fadeOut(
+                        animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
+                        targetAlpha = 0f
+                    ) + scaleOut(
+                        animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
+                        targetScale = 0.98f
+                    )
+                }
             ) {
                 composable(MainTab.TASKS.name) {
                     TaskListView(
@@ -292,11 +368,19 @@ fun MainScreen(
                         onAddNewTask = {
                             taskToEdit = null
                             defaultDateForNewTask = null
+                            defaultPriorityForNewTask = null
+                            showEditDialog = true
+                        },
+                        onAddNewTaskWithPriority = { priority ->
+                            taskToEdit = null
+                            defaultDateForNewTask = null
+                            defaultPriorityForNewTask = priority
                             showEditDialog = true
                         },
                         onAddNewTaskForDate = { date ->
                             taskToEdit = null
                             defaultDateForNewTask = date
+                            defaultPriorityForNewTask = null
                             showEditDialog = true
                         }
                     )
@@ -306,6 +390,12 @@ fun MainScreen(
                     CalendarView(
                         persianDigits = persianDigits,
                         initialDate = selectedCalendarDate
+                    )
+                }
+
+                composable(MainTab.NOTES.name) {
+                    NotesView(
+                        viewModel = viewModel
                     )
                 }
 
@@ -351,6 +441,7 @@ fun MainScreen(
         TaskEditDialog(
             initialTask = taskToEdit,
             defaultJalaliDate = defaultDateForNewTask,
+            defaultPriority = defaultPriorityForNewTask,
             onDismiss = { showEditDialog = false },
             onSave = { id, title, description, category, priority, dueDateJalali, dueTime, hasAlarm ->
                 viewModel.saveTask(

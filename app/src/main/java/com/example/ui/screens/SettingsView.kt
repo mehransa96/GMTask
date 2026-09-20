@@ -77,6 +77,7 @@ import com.example.sync.SyncState
 import com.example.ui.settings.AppSettings
 import com.example.ui.theme.AccentOption
 import com.example.ui.theme.FontScaleOption
+import com.example.ui.theme.TaskCategoryRegistry
 import com.example.ui.theme.ThemeMode
 
 @Composable
@@ -224,6 +225,84 @@ fun SettingsView(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Category Icons & Visual Identity Guide
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(Icons.Default.ColorLens, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Text(
+                            text = "راهنمای نشان و رنگ دسته‌بندی‌ها",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "هر دسته‌بندی دارای آیکون و رنگ اختصاصی برای تشخیص سریع در تقویم و لیست وظایف است:",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TaskCategoryRegistry.DEFAULT_CATEGORIES.forEach { cat ->
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = cat.color.copy(alpha = 0.1f),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, cat.color.copy(alpha = 0.3f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = cat.color,
+                                        modifier = Modifier.size(32.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = cat.icon,
+                                                contentDescription = null,
+                                                tint = Color.White,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = cat.name,
+                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        if (cat.description.isNotBlank()) {
+                                            Text(
+                                                text = cat.description,
+                                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -542,14 +621,32 @@ fun SettingsView(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    Button(
-                        onClick = onCloudSync,
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(Icons.Default.CloudSync, contentDescription = null)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("همگام‌سازی دستی با فایراستور")
+                        Button(
+                            onClick = onCloudSync,
+                            modifier = Modifier.weight(1.1f),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Icon(Icons.Default.CloudSync, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("همگام‌سازی فوری")
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                com.example.sync.FirestoreSyncWorker.enqueueImmediateSync(context)
+                                Toast.makeText(context, "درخواست همگام‌سازی WorkManager در پس‌زمینه فعال شد", Toast.LENGTH_SHORT).show()
+                            },
+                            modifier = Modifier.weight(0.9f),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Icon(Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("تست Worker")
+                        }
                     }
 
                     if (settings.lastCloudSync > 0) {

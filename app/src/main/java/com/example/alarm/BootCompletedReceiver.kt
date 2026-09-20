@@ -5,6 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 
+import com.example.sync.FirestoreSyncWorker
+import com.example.ui.settings.AppSettings
+
 /**
  * BroadcastReceiver listening for device boot completion or timezone/time changes.
  * Automatically triggers background WorkManager to reschedule all pending alarms and audits.
@@ -23,6 +26,12 @@ class BootCompletedReceiver : BroadcastReceiver() {
             // Re-establish periodic background work and immediate check
             AlarmScheduler.setupSmartRemindersWorkManager(context)
             AlarmScheduler.triggerImmediateSmartCheck(context)
+
+            val settings = AppSettings(context)
+            if (settings.isRealtimeSyncEnabled) {
+                FirestoreSyncWorker.setupPeriodicSync(context)
+                FirestoreSyncWorker.enqueueImmediateSync(context)
+            }
         }
     }
 }
