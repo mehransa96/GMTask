@@ -39,12 +39,41 @@ enum class MainTab(val title: String) {
     SETTINGS("تنظیمات")
 }
 
+enum class TaskTimeRange(val label: String) {
+    ALL("همه زمان‌ها"),
+    TODAY("امروز"),
+    TOMORROW("فردا"),
+    THIS_WEEK("۷ روز آینده"),
+    OVERDUE("منقضی شده"),
+    HAS_ALARM("دارای هشدار")
+}
+
+enum class TaskSortOption(val label: String) {
+    DUE_DATE_ASC("تاریخ سررسید (نزدیک‌ترین)"),
+    PRIORITY_HIGH("اولویت (بالا به پایین)"),
+    CREATED_NEWEST("جدیدترین"),
+    TITLE_AZ("حروف الفبا (الف - ی)")
+}
+
 data class TaskFilter(
     val category: String? = null,
     val priority: TaskPriority? = null,
     val showCompletedOnly: Boolean? = null, // null = all, false = pending only, true = completed
-    val searchQuery: String = ""
-)
+    val searchQuery: String = "",
+    val timeRange: TaskTimeRange = TaskTimeRange.ALL,
+    val sortOption: TaskSortOption = TaskSortOption.DUE_DATE_ASC
+) {
+    val activeFiltersCount: Int
+        get() {
+            var count = 0
+            if (category != null) count++
+            if (priority != null) count++
+            if (showCompletedOnly != null) count++
+            if (searchQuery.isNotBlank()) count++
+            if (timeRange != TaskTimeRange.ALL) count++
+            return count
+        }
+}
 
 class TaskViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -236,9 +265,28 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private val _isTwoColumnMode = MutableStateFlow(false)
+    val isTwoColumnMode: StateFlow<Boolean> = _isTwoColumnMode.asStateFlow()
+
+    fun setTwoColumnMode(enabled: Boolean) {
+        _isTwoColumnMode.value = enabled
+    }
+
+    fun toggleTwoColumnMode() {
+        _isTwoColumnMode.value = !_isTwoColumnMode.value
+    }
+
     // Filtered tasks
     val filteredTasks: StateFlow<List<TaskEntity>> = combine(allTasks, filter) { tasks, filter ->
-        tasks.filter { task ->
+        val now = JalaliCalendar.now()
+        val todayStr = "%04d/%02d/%02d".format(now.year, now.month, now.day)
+        val nowMillis = System.currentTimeMillis()
+        val tomorrowMillis = nowMillis + 86400000L
+        val tomorrow = JalaliCalendar.fromEpochMillis(tomorrowMillis)
+        val tomorrowStr = "%04d/%02d/%02d".format(tomorrow.year, tomorrow.month, tomorrow.day)
+        val sevenDaysMillis = nowMillis + 7 * 86400000L
+
+        val filtered = tasks.filter { task ->
             val matchesCategory = filter.category == null || task.category == filter.category
             val matchesPriority = filter.priority == null || task.priority == filter.priority
             val matchesStatus = when (filter.showCompletedOnly) {
@@ -250,7 +298,40 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
                     task.title.contains(filter.searchQuery, ignoreCase = true) ||
                     task.description.contains(filter.searchQuery, ignoreCase = true)
 
-            matchesCategory && matchesPriority && matchesStatus && matchesSearch
+            val matchesTimeRange = when (filter.timeRange) {
+                TaskTimeRange.ALL -> true
+                TaskTimeRange.TODAY -> task.dueDateJalali == todayStr
+                TaskTimeRange.TOMORROW -> task.dueDateJalali == tomorrowStr
+                TaskTimeRange.THIS_WEEK -> {
+                    task.dueTimestamp in (nowMillis - 86400000L)..sevenDaysMillis || task.dueDateJalali == todayStr || task.dueDateJalali == tomorrowStr
+                }
+                TaskTimeRange.OVERDUE -> {
+                    !task.isCompleted && task.dueTimestamp > 0 && task.dueTimestamp < nowMillis
+                }
+                TaskTimeRange.HAS_ALARM -> task.hasAlarm
+            }
+
+            matchesCategory && matchesPriority && matchesStatus && matchesSearch && matchesTimeRange
+        }
+
+        when (filter.sortOption) {
+            TaskSortOption.DUE_DATE_ASC -> filtered.sortedWith(
+                compareBy<TaskEntity> { it.isCompleted }
+                    .thenBy { if (it.dueTimestamp > 0) it.dueTimestamp else Long.MAX_VALUE }
+            )
+            TaskSortOption.PRIORITY_HIGH -> filtered.sortedWith(
+                compareBy<TaskEntity> { it.isCompleted }
+                    .thenByDescending { it.priority.ordinal }
+                    .thenBy { if (it.dueTimestamp > 0) it.dueTimestamp else Long.MAX_VALUE }
+            )
+            TaskSortOption.CREATED_NEWEST -> filtered.sortedWith(
+                compareBy<TaskEntity> { it.isCompleted }
+                    .thenByDescending { it.createdAt }
+            )
+            TaskSortOption.TITLE_AZ -> filtered.sortedWith(
+                compareBy<TaskEntity> { it.isCompleted }
+                    .thenBy { it.title }
+            )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
@@ -258,12 +339,21 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         _currentTab.value = tab
     }
 
-    fun updateFilter(category: String? = null, priority: TaskPriority? = null, showCompleted: Boolean? = null, search: String? = null) {
+    fun updateFilter(
+        category: String? = null,
+        priority: TaskPriority? = null,
+        showCompleted: Boolean? = null,
+        search: String? = null,
+        timeRange: TaskTimeRange? = null,
+        sortOption: TaskSortOption? = null
+    ) {
         _filter.value = _filter.value.copy(
             category = category,
             priority = priority,
             showCompletedOnly = showCompleted,
-            searchQuery = search ?: _filter.value.searchQuery
+            searchQuery = search ?: _filter.value.searchQuery,
+            timeRange = timeRange ?: _filter.value.timeRange,
+            sortOption = sortOption ?: _filter.value.sortOption
         )
     }
 

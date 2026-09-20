@@ -10,32 +10,32 @@ enum class ThemeMode(val label: String) {
 
 enum class AccentOption(val label: String, val primary: Color, val primaryDark: Color, val container: Color) {
     EMERALD(
-        label = "فیروزه‌ای زمردی",
-        primary = Color(0xFF0F766E),
+        label = "فیروزه‌ای زمردی (نئون)",
+        primary = Color(0xFF0D9488),
         primaryDark = Color(0xFF2DD4BF),
         container = Color(0xFFCCFBF1)
     ),
     BLUE(
-        label = "آبی کاربنی",
-        primary = Color(0xFF1D4ED8),
-        primaryDark = Color(0xFF60A5FA),
+        label = "آبی کاربنی (کبالت)",
+        primary = Color(0xFF2563EB),
+        primaryDark = Color(0xFF38BDF8),
         container = Color(0xFFDBEAFE)
     ),
     VIOLET(
-        label = "ارغوانی مدرن",
-        primary = Color(0xFF6D28D9),
+        label = "ارغوانی مدرن (زنبقی)",
+        primary = Color(0xFF7C3AED),
         primaryDark = Color(0xFFA78BFA),
         container = Color(0xFFEDE9FE)
     ),
     AMBER(
-        label = "کهربایی گرم",
-        primary = Color(0xFFB45309),
+        label = "کهربایی آفتابی (طلایی)",
+        primary = Color(0xFFD97706),
         primaryDark = Color(0xFFFBBF24),
         container = Color(0xFFFEF3C7)
     ),
     ROSE(
-        label = "گل‌بهی مرجانی",
-        primary = Color(0xFFBE123C),
+        label = "مرجانی درخشان (رز)",
+        primary = Color(0xFFE11D48),
         primaryDark = Color(0xFFFB7185),
         container = Color(0xFFFFE4E6)
     )

@@ -274,11 +274,12 @@ fun MainScreen(
                 composable(MainTab.TASKS.name) {
                     TaskListView(
                         tasks = filteredTasks,
+                        allTasks = allTasks,
                         allTasksCount = allTasks.size,
                         filter = filter,
                         persianDigits = persianDigits,
-                        onFilterChange = { cat, pri, comp, search ->
-                            viewModel.updateFilter(cat, pri, comp, search)
+                        onFilterChange = { cat, pri, comp, search, timeRange, sortOption ->
+                            viewModel.updateFilter(cat, pri, comp, search, timeRange, sortOption)
                         },
                         onResetFilter = { viewModel.resetFilter() },
                         onToggleComplete = { viewModel.toggleTaskCompletion(it) },
@@ -292,28 +293,19 @@ fun MainScreen(
                             taskToEdit = null
                             defaultDateForNewTask = null
                             showEditDialog = true
+                        },
+                        onAddNewTaskForDate = { date ->
+                            taskToEdit = null
+                            defaultDateForNewTask = date
+                            showEditDialog = true
                         }
                     )
                 }
 
                 composable(MainTab.CALENDAR.name) {
                     CalendarView(
-                        tasks = allTasks,
-                        selectedDate = selectedCalendarDate,
                         persianDigits = persianDigits,
-                        onSelectDate = { viewModel.selectCalendarDate(it) },
-                        onToggleComplete = { viewModel.toggleTaskCompletion(it) },
-                        onEditTask = {
-                            taskToEdit = it
-                            defaultDateForNewTask = null
-                            showEditDialog = true
-                        },
-                        onDeleteTask = { viewModel.deleteTask(it) },
-                        onAddNewTaskForDate = { date ->
-                            taskToEdit = null
-                            defaultDateForNewTask = date
-                            showEditDialog = true
-                        }
+                        initialDate = selectedCalendarDate
                     )
                 }
 

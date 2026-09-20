@@ -15,7 +15,7 @@ data class JalaliDate(
         return if (persianDigits) JalaliCalendar.toPersianDigits(str) else str
     }
 
-    fun formatHuman(persianDigits: Boolean = true): String {
+    fun formatHuman(persianDigits: Boolean = false): String {
         val str = "$day $monthName $year"
         return if (persianDigits) JalaliCalendar.toPersianDigits(str) else str
     }

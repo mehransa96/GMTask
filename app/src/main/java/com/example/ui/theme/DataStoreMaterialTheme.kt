@@ -68,18 +68,29 @@ fun DynamicMaterialThemeWrapper(
     val colorScheme = if (isDark) {
         darkColorScheme(
             primary = accentOption.primaryDark,
-            onPrimary = Color(0xFF042F2E),
-            primaryContainer = accentOption.primaryDark.copy(alpha = 0.2f),
-            onPrimaryContainer = Color(0xFF99F6E4),
-            secondary = accentOption.primaryDark.copy(alpha = 0.85f),
-            onSecondary = Color(0xFF0F172A),
-            background = Color(0xFF090D16),
-            onBackground = Color(0xFFF1F5F9),
-            surface = Color(0xFF131B2E),
-            onSurface = Color(0xFFE2E8F0),
+            onPrimary = Color(0xFF032221),
+            primaryContainer = accentOption.primaryDark.copy(alpha = 0.18f),
+            onPrimaryContainer = accentOption.primaryDark,
+            secondary = accentOption.primaryDark.copy(alpha = 0.90f),
+            onSecondary = Color(0xFF0B111E),
+            secondaryContainer = Color(0xFF1E293B),
+            onSecondaryContainer = Color(0xFFE2E8F0),
+            tertiary = Color(0xFF38BDF8),
+            onTertiary = Color(0xFF082F49),
+            tertiaryContainer = Color(0xFF0C4A6E),
+            onTertiaryContainer = Color(0xFFBAE6FD),
+            background = Color(0xFF080C14),
+            onBackground = Color(0xFFF8FAFC),
+            surface = Color(0xFF0F172A),
+            onSurface = Color(0xFFF1F5F9),
             surfaceVariant = Color(0xFF1E293B),
             onSurfaceVariant = Color(0xFF94A3B8),
-            outline = Color(0xFF334155)
+            outline = Color(0xFF334155),
+            outlineVariant = Color(0xFF1E293B),
+            error = Color(0xFFF87171),
+            onError = Color(0xFF450A0A),
+            errorContainer = Color(0xFF7F1D1D),
+            onErrorContainer = Color(0xFFFECACA)
         )
     } else {
         lightColorScheme(
@@ -89,13 +100,24 @@ fun DynamicMaterialThemeWrapper(
             onPrimaryContainer = accentOption.primary,
             secondary = accentOption.primary.copy(alpha = 0.85f),
             onSecondary = Color.White,
+            secondaryContainer = Color(0xFFF1F5F9),
+            onSecondaryContainer = Color(0xFF334155),
+            tertiary = Color(0xFF0284C7),
+            onTertiary = Color.White,
+            tertiaryContainer = Color(0xFFE0F2FE),
+            onTertiaryContainer = Color(0xFF0369A1),
             background = Color(0xFFF8FAFC),
             onBackground = Color(0xFF0F172A),
             surface = Color(0xFFFFFFFF),
             onSurface = Color(0xFF0F172A),
             surfaceVariant = Color(0xFFF1F5F9),
             onSurfaceVariant = Color(0xFF64748B),
-            outline = Color(0xFFE2E8F0)
+            outline = Color(0xFFE2E8F0),
+            outlineVariant = Color(0xFFCBD5E1),
+            error = Color(0xFFDC2626),
+            onError = Color.White,
+            errorContainer = Color(0xFFFEE2E2),
+            onErrorContainer = Color(0xFF991B1B)
         )
     }
 

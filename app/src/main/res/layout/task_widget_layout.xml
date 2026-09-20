@@ -43,7 +43,7 @@
         android:id="@+id/widget_pending_count"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="۳ کار باقی‌مانده"
+        android:text="3 کار باقی‌مانده"
         android:textColor="#F8FAFC"
         android:textSize="15sp"
         android:textStyle="bold" />

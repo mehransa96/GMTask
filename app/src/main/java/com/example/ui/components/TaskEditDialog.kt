@@ -332,7 +332,7 @@ fun TaskEditDialog(
                                 },
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text(JalaliCalendar.toPersianDigits(selectedDay.toString()))
+                                Text(selectedDay.toString())
                             }
                         }
                     }
@@ -361,7 +361,7 @@ fun TaskEditDialog(
                             },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(JalaliCalendar.toPersianDigits(selectedYear.toString()))
+                            Text(selectedYear.toString())
                         }
                     }
                 }
@@ -383,7 +383,7 @@ fun TaskEditDialog(
                             onClick = { dueHour = (dueHour + 1) % 24 },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(JalaliCalendar.toPersianDigits("%02d".format(dueHour)))
+                            Text("%02d".format(dueHour))
                         }
                     }
 
@@ -393,7 +393,7 @@ fun TaskEditDialog(
                             onClick = { dueMinute = (dueMinute + 15) % 60 },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(JalaliCalendar.toPersianDigits("%02d".format(dueMinute)))
+                            Text("%02d".format(dueMinute))
                         }
                     }
                 }
