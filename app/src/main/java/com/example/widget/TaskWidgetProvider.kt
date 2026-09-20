@@ -52,12 +52,11 @@ class TaskWidgetProvider : AppWidgetProvider() {
                 val todayJalali = JalaliCalendar.now()
                 val dayOfWeek = JalaliCalendar.getDayOfWeekName(todayJalali)
                 val dateStr = "$dayOfWeek ${todayJalali.day} ${todayJalali.monthName}"
-                val datePersian = JalaliCalendar.toPersianDigits(dateStr)
 
                 val countStr = if (pendingCount == 0) {
                     "همه کارها انجام شده 🎉"
                 } else {
-                    "${JalaliCalendar.toPersianDigits(pendingCount.toString())} کار باقی‌مانده"
+                    "$pendingCount کار باقی‌مانده"
                 }
 
                 val nextTaskStr = if (topTasks.isNotEmpty()) {
@@ -69,7 +68,7 @@ class TaskWidgetProvider : AppWidgetProvider() {
 
                 val views = RemoteViews(context.packageName, R.layout.task_widget_layout).apply {
                     setTextViewText(R.id.widget_app_title, "تسک‌یار")
-                    setTextViewText(R.id.widget_date, datePersian)
+                    setTextViewText(R.id.widget_date, dateStr)
                     setTextViewText(R.id.widget_pending_count, countStr)
                     setTextViewText(R.id.widget_next_task, nextTaskStr)
 

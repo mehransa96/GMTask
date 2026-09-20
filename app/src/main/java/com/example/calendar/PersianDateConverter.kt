@@ -132,9 +132,9 @@ class PersianDateConverter(
     }
 
     /**
-     * Formats date human-readable like "۲۵ فروردین ۱۴۰۵".
+     * Formats date human-readable like "25 فروردین 1405".
      */
-    fun formatHuman(persianDigits: Boolean = true): String {
+    fun formatHuman(persianDigits: Boolean = false): String {
         return toJalaliDate().formatHuman(persianDigits)
     }
 

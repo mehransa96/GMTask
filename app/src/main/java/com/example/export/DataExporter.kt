@@ -83,17 +83,17 @@ object DataExporter {
         val sb = StringBuilder()
         sb.appendLine("📋 گزارش وظایف تسک‌یار")
         sb.appendLine("تاریخ: ${today.formatHuman()}")
-        sb.appendLine("تعداد کل: ${JalaliCalendar.toPersianDigits(tasks.size.toString())}")
+        sb.appendLine("تعداد کل: ${tasks.size}")
         val completedCount = tasks.count { it.isCompleted }
-        sb.appendLine("انجام شده: ${JalaliCalendar.toPersianDigits(completedCount.toString())}")
-        sb.appendLine("باقی‌مانده: ${JalaliCalendar.toPersianDigits((tasks.size - completedCount).toString())}")
+        sb.appendLine("انجام شده: $completedCount")
+        sb.appendLine("باقی‌مانده: ${tasks.size - completedCount}")
         sb.appendLine("----------------------------------")
 
         val pending = tasks.filter { !it.isCompleted }
         if (pending.isNotEmpty()) {
             sb.appendLine("📌 کارهای در دست اقدام:")
             for ((index, task) in pending.withIndex()) {
-                val num = JalaliCalendar.toPersianDigits((index + 1).toString())
+                val num = index + 1
                 val dateInfo = if (task.dueDateJalali.isNotBlank()) " [${task.dueDateJalali} ${task.dueTime}]" else ""
                 sb.appendLine("$num. ${task.title}$dateInfo (${task.priority.label} - ${task.category})")
             }
@@ -105,7 +105,7 @@ object DataExporter {
         if (completed.isNotEmpty()) {
             sb.appendLine("\n✅ کارهای انجام شده:")
             for ((index, task) in completed.withIndex()) {
-                val num = JalaliCalendar.toPersianDigits((index + 1).toString())
+                val num = index + 1
                 sb.appendLine("$num. ${task.title}")
             }
         }
