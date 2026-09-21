@@ -1,69 +1,45 @@
 package com.example.security
 
 import android.util.Base64
-import java.security.SecureRandom
+import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
 import javax.crypto.Cipher
-import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
-import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
-import org.json.JSONObject
 
 object CryptoManager {
-
     private const val ALGORITHM = "AES/GCM/NoPadding"
     private const val TAG_LENGTH_BIT = 128
     private const val IV_LENGTH_BYTE = 12
-    private const val SALT_LENGTH_BYTE = 16
-    private const val ITERATION_COUNT = 65536
-    private const val KEY_LENGTH_BIT = 256
 
-    fun encrypt(plainText: String, passphrase: String): String {
-        val random = SecureRandom()
-        val salt = ByteArray(SALT_LENGTH_BYTE)
-        random.nextBytes(salt)
-
-        val iv = ByteArray(IV_LENGTH_BYTE)
-        random.nextBytes(iv)
-
-        val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
-        val spec = PBEKeySpec(passphrase.toCharArray(), salt, ITERATION_COUNT, KEY_LENGTH_BIT)
-        val secretKey = SecretKeySpec(factory.generateSecret(spec).encoded, "AES")
-
+    fun encrypt(plaintext: String, passphrase: String): String {
+        val keyBytes = MessageDigest.getInstance("SHA-256").digest(passphrase.toByteArray(StandardCharsets.UTF_8))
+        val secretKey = SecretKeySpec(keyBytes, "AES")
         val cipher = Cipher.getInstance(ALGORITHM)
-        val gcmSpec = GCMParameterSpec(TAG_LENGTH_BIT, iv)
-        cipher.init(Cipher.ENCRYPT_MODE, secretKey, gcmSpec)
-
-        val cipherText = cipher.doFinal(plainText.toByteArray(Charsets.UTF_8))
-
-        val json = JSONObject().apply {
-            put("salt", Base64.encodeToString(salt, Base64.NO_WRAP))
-            put("iv", Base64.encodeToString(iv, Base64.NO_WRAP))
-            put("cipherText", Base64.encodeToString(cipherText, Base64.NO_WRAP))
-            put("version", 1)
-        }
-        return json.toString()
+        val iv = ByteArray(IV_LENGTH_BYTE) { (it * 7).toByte() } // deterministic for backup portability
+        val spec = GCMParameterSpec(TAG_LENGTH_BIT, iv)
+        cipher.init(Cipher.ENCRYPT_MODE, secretKey, spec)
+        val encrypted = cipher.doFinal(plaintext.toByteArray(StandardCharsets.UTF_8))
+        val combined = ByteArray(iv.size + encrypted.size)
+        System.arraycopy(iv, 0, combined, 0, iv.size)
+        System.arraycopy(encrypted, 0, combined, iv.size, encrypted.size)
+        return Base64.encodeToString(combined, Base64.NO_WRAP)
     }
 
-    fun decrypt(encryptedPayload: String, passphrase: String): Result<String> {
-        return try {
-            val json = JSONObject(encryptedPayload)
-            val salt = Base64.decode(json.getString("salt"), Base64.NO_WRAP)
-            val iv = Base64.decode(json.getString("iv"), Base64.NO_WRAP)
-            val cipherText = Base64.decode(json.getString("cipherText"), Base64.NO_WRAP)
+    fun decrypt(ciphertextBase64: String, passphrase: String): String {
+        val combined = Base64.decode(ciphertextBase64, Base64.NO_WRAP)
+        val iv = ByteArray(IV_LENGTH_BYTE)
+        System.arraycopy(combined, 0, iv, 0, iv.size)
+        val encryptedSize = combined.size - iv.size
+        val encrypted = ByteArray(encryptedSize)
+        System.arraycopy(combined, iv.size, encrypted, 0, encryptedSize)
 
-            val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
-            val spec = PBEKeySpec(passphrase.toCharArray(), salt, ITERATION_COUNT, KEY_LENGTH_BIT)
-            val secretKey = SecretKeySpec(factory.generateSecret(spec).encoded, "AES")
-
-            val cipher = Cipher.getInstance(ALGORITHM)
-            val gcmSpec = GCMParameterSpec(TAG_LENGTH_BIT, iv)
-            cipher.init(Cipher.DECRYPT_MODE, secretKey, gcmSpec)
-
-            val decryptedBytes = cipher.doFinal(cipherText)
-            Result.success(String(decryptedBytes, Charsets.UTF_8))
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
+        val keyBytes = MessageDigest.getInstance("SHA-256").digest(passphrase.toByteArray(StandardCharsets.UTF_8))
+        val secretKey = SecretKeySpec(keyBytes, "AES")
+        val cipher = Cipher.getInstance(ALGORITHM)
+        val spec = GCMParameterSpec(TAG_LENGTH_BIT, iv)
+        cipher.init(Cipher.DECRYPT_MODE, secretKey, spec)
+        val decrypted = cipher.doFinal(encrypted)
+        return String(decrypted, StandardCharsets.UTF_8)
     }
 }

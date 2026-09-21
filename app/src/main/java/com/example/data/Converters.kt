@@ -12,8 +12,22 @@ class Converters {
     fun toPriority(value: String?): TaskPriority {
         return try {
             if (value != null) TaskPriority.valueOf(value) else TaskPriority.MEDIUM
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             TaskPriority.MEDIUM
+        }
+    }
+
+    @TypeConverter
+    fun fromRecurrence(recurrence: TaskRecurrence?): String {
+        return recurrence?.name ?: TaskRecurrence.NONE.name
+    }
+
+    @TypeConverter
+    fun toRecurrence(value: String?): TaskRecurrence {
+        return try {
+            if (value != null) TaskRecurrence.valueOf(value) else TaskRecurrence.NONE
+        } catch (_: Exception) {
+            TaskRecurrence.NONE
         }
     }
 }

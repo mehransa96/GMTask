@@ -1,33 +1,53 @@
 package com.example.data
 
+import android.content.Context
+import com.example.widget.TodayHighPriorityWidgetProvider
 import kotlinx.coroutines.flow.Flow
 
-class TaskRepository(private val taskDao: TaskDao) {
-
-    val allTasks: Flow<List<TaskEntity>> = taskDao.getAllTasks()
+class TaskRepository(
+    private val context: Context,
+    private val taskDao: TaskDao,
+    private val noteDao: NoteDao
+) {
+    fun getAllTasks(): Flow<List<TaskEntity>> = taskDao.getAllTasks()
 
     fun getTasksByDate(date: String): Flow<List<TaskEntity>> = taskDao.getTasksByDate(date)
 
-    fun getTasksCompletedBetween(startTime: Long, endTime: Long): Flow<List<TaskEntity>> =
-        taskDao.getTasksCompletedBetween(startTime, endTime)
-
-    suspend fun getTopPendingTasks(limit: Int): List<TaskEntity> = taskDao.getTopPendingTasks(limit)
-
-    suspend fun getPendingTasksCount(): Int = taskDao.getPendingTasksCount()
+    fun getHighPriorityTasksForDate(date: String): Flow<List<TaskEntity>> =
+        taskDao.getHighPriorityTasksForDate(date)
 
     suspend fun getTaskById(id: Long): TaskEntity? = taskDao.getTaskById(id)
 
-    suspend fun getAllTasksSnapshot(): List<TaskEntity> = taskDao.getAllTasksSnapshot()
+    suspend fun insertTask(task: TaskEntity): Long {
+        val id = taskDao.insertTask(task)
+        TodayHighPriorityWidgetProvider.updateAllWidgets(context)
+        return id
+    }
 
-    suspend fun insertTask(task: TaskEntity): Long = taskDao.insertTask(task)
+    suspend fun updateTask(task: TaskEntity) {
+        taskDao.updateTask(task)
+        TodayHighPriorityWidgetProvider.updateAllWidgets(context)
+    }
 
-    suspend fun insertAll(tasks: List<TaskEntity>) = taskDao.insertAll(tasks)
+    suspend fun deleteTask(task: TaskEntity) {
+        taskDao.deleteTask(task)
+        TodayHighPriorityWidgetProvider.updateAllWidgets(context)
+    }
 
-    suspend fun updateTask(task: TaskEntity) = taskDao.updateTask(task)
+    suspend fun deleteTaskById(id: Long) {
+        taskDao.deleteTaskById(id)
+        TodayHighPriorityWidgetProvider.updateAllWidgets(context)
+    }
 
-    suspend fun deleteTask(task: TaskEntity) = taskDao.deleteTask(task)
+    fun getAllNotes(): Flow<List<NoteEntity>> = noteDao.getAllNotes()
 
-    suspend fun deleteTaskById(id: Long) = taskDao.deleteTaskById(id)
+    fun getNoteByDate(date: String): Flow<NoteEntity?> = noteDao.getNoteByDate(date)
 
-    suspend fun clearAll() = taskDao.clearAll()
+    suspend fun saveNote(note: NoteEntity) = noteDao.insertOrUpdateNote(note)
+
+    suspend fun deleteNote(note: NoteEntity) = noteDao.deleteNote(note)
+
+    suspend fun deleteNoteById(id: Long) = noteDao.deleteNoteById(id)
+
+    suspend fun deleteNoteByDate(date: String) = noteDao.deleteNoteByDate(date)
 }
