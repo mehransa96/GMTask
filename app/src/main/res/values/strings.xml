@@ -1,3 +1,7 @@
 <resources>
     <string name="app_name">تسک‌یار</string>
+    <string name="widget_today_title">وظایف مهم امروز</string>
+    <string name="widget_no_tasks">هیچ وظیفه با اولویت بالایی برای امروز باقی نمانده است 🎉</string>
+    <string name="widget_add_task">افزودن وظیفه</string>
+    <string name="widget_refresh">بروزرسانی</string>
 </resources>

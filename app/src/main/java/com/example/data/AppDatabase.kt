@@ -4,24 +4,10 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
-import androidx.room.TypeConverters
 
-@Database(
-    entities = [
-        TaskEntity::class,
-        CategoryEntity::class,
-        UserPreferenceEntity::class,
-        NoteEntity::class
-    ],
-    version = 3,
-    exportSchema = false
-)
-@TypeConverters(Converters::class)
+@Database(entities = [TaskEntity::class, NoteEntity::class], version = 1, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
-
     abstract fun taskDao(): TaskDao
-    abstract fun categoryDao(): CategoryDao
-    abstract fun userPreferenceDao(): UserPreferenceDao
     abstract fun noteDao(): NoteDao
 
     companion object {
@@ -33,10 +19,9 @@ abstract class AppDatabase : RoomDatabase() {
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
-                    "taskyar_database"
-                )
-                .fallbackToDestructiveMigration()
-                .build()
+                    "taskyar_db"
+                ).fallbackToDestructiveMigration()
+                    .build()
                 INSTANCE = instance
                 instance
             }

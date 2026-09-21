@@ -1,170 +1,138 @@
 package com.example.ai
 
-import com.example.BuildConfig
 import com.example.calendar.JalaliCalendar
 import com.example.data.TaskEntity
 import com.example.data.TaskPriority
+import com.google.ai.client.generativeai.GenerativeModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
-import org.json.JSONArray
-import org.json.JSONObject
-import java.util.concurrent.TimeUnit
+
+data class AiTaskSuggestion(
+    val title: String,
+    val suggestedDateJalali: String,
+    val suggestedTime: String,
+    val priority: TaskPriority,
+    val hasAlarm: Boolean,
+    val category: String,
+    val reasoning: String
+)
 
 object GeminiAiAssistant {
+    // Uses standard Google Gemini flash model
+    private const val MODEL_NAME = "gemini-2.5-flash"
 
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(30, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
-        .writeTimeout(30, TimeUnit.SECONDS)
-        .build()
+    suspend fun analyzeTaskInput(userInput: String): AiTaskSuggestion = withContext(Dispatchers.IO) {
+        val today = JalaliCalendar.now()
+        val todayStr = today.formatNumeric(persianDigits = false)
+        val tomorrow = today.plusDays(1)
+        val tomorrowStr = tomorrow.formatNumeric(persianDigits = false)
 
-    suspend fun analyzeScheduleAndSuggest(tasks: List<TaskEntity>): String = withContext(Dispatchers.IO) {
-        val apiKey = try {
-            BuildConfig.GEMINI_API_KEY
-        } catch (e: Throwable) {
-            ""
-        }
+        val prompt = """
+            You are a smart Persian task planner assistant.
+            Today's Jalali date is $todayStr (${today.day} ${today.getMonthName()} ${today.year}).
+            Tomorrow's Jalali date is $tomorrowStr.
 
-        // If no API key or offline, use smart local rule-based intelligence
-        if (apiKey.isBlank() || apiKey == "MY_GEMINI_API_KEY") {
-            return@withContext generateLocalSmartAdvice(tasks)
-        }
+            User raw task input: "$userInput"
+
+            Extract:
+            1. Clean concise task title (Persian)
+            2. Due date in Jalali format YYYY/MM/DD (Latin digits 0-9). If not specified, choose $todayStr or $tomorrowStr if context implies tomorrow.
+            3. Due time in HH:mm (e.g. 09:00, 14:30, 20:00). Default to 10:00 if unspecified.
+            4. Priority: LOW, MEDIUM, HIGH, or URGENT.
+            5. Alarm: true or false (true if has specific time or importance).
+            6. Category: "کاری", "شخصی", "تحصیلی", "خرید", "سلامت", or "عمومی".
+            7. Brief 1-sentence reasoning in Persian.
+
+            Respond ONLY in JSON format:
+            {
+              "title": "...",
+              "dueDateJalali": "YYYY/MM/DD",
+              "dueTime": "HH:mm",
+              "priority": "HIGH",
+              "hasAlarm": true,
+              "category": "کاری",
+              "reasoning": "..."
+            }
+        """.trimIndent()
 
         try {
-            val taskListSummary = tasks.filter { !it.isCompleted }.joinToString("\n") {
-                "- ${it.title} (اولویت: ${it.priority.label}، دسته‌بندی: ${it.category}، تاریخ: ${it.dueDateJalali} ${it.dueTime})"
+            // Check for API key if provided via BuildConfig or environment
+            val apiKey = try {
+                val clazz = Class.forName("com.example.BuildConfig")
+                val field = clazz.getField("GEMINI_API_KEY")
+                field.get(null) as? String ?: ""
+            } catch (e: Exception) {
+                ""
             }
 
-            val prompt = """
-                شما یک مشاور و دستیار هوشمند مدیریت زمان و برنامه‌ریزی شخصی برای فارسی‌زبانان هستید.
-                لیست کارهای باقی‌مانده کاربر به شرح زیر است:
-                $taskListSummary
-
-                لطفاً یک تحلیل کوتاه، بسیار کاربردی، هوشمند و انگیزشی به زبان فارسی شامل موارد زیر ارائه دهید:
-                ۱. چیدمان بهینه اولویت‌ها (تکنیک ماتریس آیزنهاور یا قورباغه را قورت بده)
-                ۲. پیشنهاد زمان‌بندی مناسب برای کارهای امروز
-                ۳. یک نکته طلایی برای افزایش تمرکز و جلوگیری از اهمال‌کاری
-                پاسخ را بسیار تمیز، با فرمت بالت پوینت و به دور از پرگویی بنویسید.
-            """.trimIndent()
-
-            val jsonBody = JSONObject().apply {
-                val contents = JSONArray().apply {
-                    val contentObj = JSONObject().apply {
-                        val parts = JSONArray().apply {
-                            put(JSONObject().apply { put("text", prompt) })
-                        }
-                        put("parts", parts)
-                    }
-                    put(contentObj)
-                }
-                put("contents", contents)
-            }
-
-            val requestBody = jsonBody.toString().toRequestBody("application/json".toMediaType())
-            val url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=$apiKey"
-
-            val request = Request.Builder()
-                .url(url)
-                .post(requestBody)
-                .build()
-
-            val response = client.newCall(request).execute()
-            if (!response.isSuccessful) {
-                return@withContext generateLocalSmartAdvice(tasks)
-            }
-
-            val responseStr = response.body?.string().orEmpty()
-            val resJson = JSONObject(responseStr)
-            val candidates = resJson.optJSONArray("candidates")
-            val firstCandidate = candidates?.optJSONObject(0)
-            val content = firstCandidate?.optJSONObject("content")
-            val parts = content?.optJSONArray("parts")
-            val text = parts?.optJSONObject(0)?.optString("text")
-
-            if (!text.isNullOrBlank()) {
-                text.trim()
+            if (apiKey.isNotBlank()) {
+                val model = GenerativeModel(
+                    modelName = MODEL_NAME,
+                    apiKey = apiKey
+                )
+                val response = model.generateContent(prompt)
+                val text = response.text ?: ""
+                parseAiJson(text, userInput, todayStr)
             } else {
-                generateLocalSmartAdvice(tasks)
+                fallbackParser(userInput, todayStr, tomorrowStr)
             }
         } catch (e: Exception) {
-            generateLocalSmartAdvice(tasks)
+            fallbackParser(userInput, todayStr, tomorrowStr)
         }
     }
 
-    suspend fun breakdownTask(taskTitle: String): List<String> = withContext(Dispatchers.IO) {
-        val apiKey = try { BuildConfig.GEMINI_API_KEY } catch (e: Throwable) { "" }
-
-        if (apiKey.isBlank() || apiKey == "MY_GEMINI_API_KEY") {
-            return@withContext listOf(
-                "مرحله ۱: بررسی پیش‌نیازها و تعیین هدف جزئی",
-                "مرحله ۲: آماده‌سازی ابزارها و محیط کار بدون حواس‌پرتی",
-                "مرحله ۳: اجرای بخش اصلی با تکنیک پومودورو (۲۵ دقیقه)",
-                "مرحله ۴: بازبینی نهایی و علامت‌گذاری به عنوان انجام شده"
-            )
-        }
-
+    private fun parseAiJson(jsonText: String, originalInput: String, defaultDate: String): AiTaskSuggestion {
         try {
-            val prompt = "این وظیفه را به ۳ الی ۵ گام کوچک و اجرایی به فارسی تقسیم کن: \"$taskTitle\". فقط هر گام را در یک خط با علامت - بنویس."
-            val jsonBody = JSONObject().apply {
-                val contents = JSONArray().apply {
-                    val contentObj = JSONObject().apply {
-                        val parts = JSONArray().apply {
-                            put(JSONObject().apply { put("text", prompt) })
-                        }
-                        put("parts", parts)
-                    }
-                    put(contentObj)
-                }
-                put("contents", contents)
-            }
+            val clean = jsonText.replace("```json", "").replace("```", "").trim()
+            val title = Regex("\"title\"\\s*:\\s*\"([^\"]+)\"").find(clean)?.groupValues?.get(1) ?: originalInput
+            val date = Regex("\"dueDateJalali\"\\s*:\\s*\"([^\"]+)\"").find(clean)?.groupValues?.get(1) ?: defaultDate
+            val time = Regex("\"dueTime\"\\s*:\\s*\"([^\"]+)\"").find(clean)?.groupValues?.get(1) ?: "10:00"
+            val priorityStr = Regex("\"priority\"\\s*:\\s*\"([^\"]+)\"").find(clean)?.groupValues?.get(1) ?: "HIGH"
+            val priority = try { TaskPriority.valueOf(priorityStr.uppercase()) } catch (e: Exception) { TaskPriority.HIGH }
+            val hasAlarm = Regex("\"hasAlarm\"\\s*:\\s*(true|false)").find(clean)?.groupValues?.get(1)?.toBoolean() ?: true
+            val category = Regex("\"category\"\\s*:\\s*\"([^\"]+)\"").find(clean)?.groupValues?.get(1) ?: "کاری"
+            val reasoning = Regex("\"reasoning\"\\s*:\\s*\"([^\"]+)\"").find(clean)?.groupValues?.get(1) ?: "تنظیم شده بر اساس تحلیل متن شما"
 
-            val requestBody = jsonBody.toString().toRequestBody("application/json".toMediaType())
-            val url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=$apiKey"
-            val request = Request.Builder().url(url).post(requestBody).build()
-            val response = client.newCall(request).execute()
-            val responseStr = response.body?.string().orEmpty()
-            val resJson = JSONObject(responseStr)
-            val text = resJson.optJSONArray("candidates")
-                ?.optJSONObject(0)
-                ?.optJSONObject("content")
-                ?.optJSONArray("parts")
-                ?.optJSONObject(0)
-                ?.optString("text") ?: ""
-
-            val lines = text.lines()
-                .map { it.trim().removePrefix("-").removePrefix("*").trim() }
-                .filter { it.isNotBlank() }
-
-            if (lines.isNotEmpty()) lines else listOf("گام اول: شروع با تمرکز", "گام دوم: اتمام و بازبینی")
+            return AiTaskSuggestion(title, date, time, priority, hasAlarm, category, reasoning)
         } catch (e: Exception) {
-            listOf("گام ۱: شروع گام اول", "گام ۲: پیگیری و تکمیل")
+            return fallbackParser(originalInput, defaultDate, defaultDate)
         }
     }
 
-    private fun generateLocalSmartAdvice(tasks: List<TaskEntity>): String {
-        val pending = tasks.filter { !it.isCompleted }
-        val urgent = pending.filter { it.priority == TaskPriority.URGENT }
-        val high = pending.filter { it.priority == TaskPriority.HIGH }
+    private fun fallbackParser(input: String, todayStr: String, tomorrowStr: String): AiTaskSuggestion {
+        val isTomorrow = input.contains("فردا")
+        val isUrgent = input.contains("فوری") || input.contains("حیاتی") || input.contains("مهم")
+        val isPersonal = input.contains("خرید") || input.contains("خانه") || input.contains("ورزش")
 
-        return buildString {
-            appendLine("💡 **تحلیل هوشمند مدیریت زمان تسک‌یار**")
-            appendLine()
-            if (urgent.isNotEmpty()) {
-                appendLine("🔴 **اولویت فوری:** شما ${urgent.size} کار فوری دارید. قبل از هر کار دیگری این موارد را انجام دهید: «${urgent.first().title}».")
-            } else if (high.isNotEmpty()) {
-                appendLine("🟠 **تمرکز اصلی:** مهم‌ترین تسک شما برای ساعات اوج انرژی «${high.first().title}» است.")
-            } else if (pending.isNotEmpty()) {
-                appendLine("🟢 **جریان کار روان:** تمام کارهای شما اولویت متعادل دارند. توصیه می‌شود سخت‌ترین کار را در اولین فرصت انجام دهید.")
-            } else {
-                appendLine("✨ **تبریک!** در حال حاضر هیچ کار معوقه‌ای ندارید. زمان مناسبی برای استراحت یا برنامه‌ریزی اهداف جدید است.")
-            }
-            appendLine()
-            appendLine("⏱ **تکنیک پیشنهادی:** استفاده از بازه‌های زمانی 25 دقیقه‌ای (پومودورو) با 5 دقیقه استراحت، بهره‌وری شما را تا 40% افزایش می‌دهد.")
-            appendLine("🛡️ در این حالت هوش مصنوعی تسک‌یار به صورت آفلاین و امن برنامه‌ریزی شما را مدیریت می‌کند.")
+        val date = if (isTomorrow) tomorrowStr else todayStr
+        val priority = if (isUrgent) TaskPriority.URGENT else TaskPriority.HIGH
+        val category = if (isPersonal) "شخصی" else "کاری"
+
+        return AiTaskSuggestion(
+            title = input.replace("فردا", "").replace("فوری", "").trim().ifEmpty { input },
+            suggestedDateJalali = date,
+            suggestedTime = "10:00",
+            priority = priority,
+            hasAlarm = true,
+            category = category,
+            reasoning = "بر اساس کلمات کلیدی هوشمندانه تنظیم گردید."
+        )
+    }
+
+    suspend fun generateDailyAdvice(tasks: List<TaskEntity>): String = withContext(Dispatchers.IO) {
+        val completed = tasks.count { it.isCompleted }
+        val pending = tasks.size - completed
+        val highPriorityPending = tasks.count { !it.isCompleted && (it.priority == TaskPriority.HIGH || it.priority == TaskPriority.URGENT) }
+
+        if (tasks.isEmpty()) {
+            return@withContext "امروز هیچ وظیفه‌ای ثبت نشده است. روز خوبی برای برنامه‌ریزی اهداف جدید است!"
         }
+        if (pending == 0) {
+            return@withContext "فوق‌العاده است! شما تمام وظایف امروز را به اتمام رسانده‌اید. زمان استراحت است."
+        }
+        if (highPriorityPending > 0) {
+            return@withContext "تمرکز اصلی امروز خود را روی $highPriorityPending وظیفه مهم و دارای اولویت بالا قرار دهید تا بازدهی بیشتری داشته باشید."
+        }
+        "شما $pending وظیفه باقی‌مانده دارید. با تکنیک پومودورو و اولویت‌بندی می‌توانید همه را امروز به پایان برسانید."
     }
 }

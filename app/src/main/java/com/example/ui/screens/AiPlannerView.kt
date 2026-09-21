@@ -1,248 +1,242 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Psychology
-import androidx.compose.material.icons.filled.TipsAndUpdates
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ai.AiTaskSuggestion
 import com.example.ai.GeminiAiAssistant
-import com.example.calendar.JalaliCalendar
 import com.example.data.TaskEntity
+import com.example.ui.TaskViewModel
 import kotlinx.coroutines.launch
 
 @Composable
 fun AiPlannerView(
-    tasks: List<TaskEntity>,
-    aiAdvice: String?,
-    isLoading: Boolean,
-    onRequestAdvice: () -> Unit
+    viewModel: TaskViewModel,
+    modifier: Modifier = Modifier
 ) {
-    val coroutineScope = rememberCoroutineScope()
-    var customTaskToBreakdown by remember { mutableStateOf("") }
-    var generatedSteps by remember { mutableStateOf<List<String>>(emptyList()) }
-    var isBreakdownLoading by remember { mutableStateOf(false) }
+    var userInput by remember { mutableStateOf("") }
+    var isLoading by remember { mutableStateOf(false) }
+    var suggestion by remember { mutableStateOf<AiTaskSuggestion?>(null) }
+    var dailyAdvice by remember { mutableStateOf<String?>(null) }
+    var isSavedSnackbar by remember { mutableStateOf(false) }
 
-    LazyColumn(
-        modifier = Modifier
+    val coroutineScope = rememberCoroutineScope()
+    val todayTasks by viewModel.todayTasks.collectAsState()
+
+    LaunchedEffect(Unit) {
+        dailyAdvice = GeminiAiAssistant.generateDailyAdvice(todayTasks)
+    }
+
+    Column(
+        modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp),
-        contentPadding = PaddingValues(top = 12.dp, bottom = 104.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .padding(16.dp)
+            .verticalScroll(rememberScrollState())
     ) {
-        item {
-            // Header Surface
+        // Daily Smart Advice Card
+        if (dailyAdvice != null) {
             Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Column(
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Lightbulb,
+                        contentDescription = "مشاور هوشمند",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = dailyAdvice ?: "",
+                        style = MaterialTheme.typography.bodyMedium,
+                        lineHeight = 20.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+
+        // AI Task Parser Input
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 2.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.AutoAwesome,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "دستیار تبدیل متن به تسک هوشمند",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text(
+                    text = "کارهای خود را به زبان عامیانه بنویسید (مثلاً: فردا ساعت ۵ عصر جلسه کاری مهم با تیم دارم)",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                OutlinedTextField(
+                    value = userInput,
+                    onValueChange = { userInput = it },
+                    placeholder = { Text("متن وظیفه را اینجا بنویسید...") },
+                    maxLines = 3,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp)
+                        .testTag("ai_task_input")
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Button(
+                    onClick = {
+                        if (userInput.isNotBlank()) {
+                            isLoading = true
+                            coroutineScope.launch {
+                                suggestion = GeminiAiAssistant.analyzeTaskInput(userInput)
+                                isLoading = false
+                            }
+                        }
+                    },
+                    enabled = userInput.isNotBlank() && !isLoading,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("ai_analyze_button")
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.AutoAwesome,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp)
+                    if (isLoading) {
+                        CircularProgressIndicator(
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.dp
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "دستیار و یادآور هوشمند زمان",
-                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "بهینه‌سازی زمان، چینش هوشمند اولویت‌ها و شکستن وظایف پیچیده",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
-
-        // Call to action button
-        item {
-            Button(
-                onClick = onRequestAdvice,
-                enabled = !isLoading,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(54.dp)
-                    .testTag("ai_analyze_button"),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                if (isLoading) {
-                    CircularProgressIndicator(modifier = Modifier.size(22.dp), color = MaterialTheme.colorScheme.onPrimary)
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text("در حال تحلیل با هوش مصنوعی...")
-                } else {
-                    Icon(Icons.Default.Psychology, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("تحلیل هوشمند وضعیت برنامه‌ها و زمان‌بندی")
-                }
-            }
-        }
-
-        // AI Advice Card
-        if (aiAdvice != null) {
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                ) {
-                    Column(modifier = Modifier.padding(18.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.TipsAndUpdates, contentDescription = null, tint = Color(0xFFF59E0B))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "توصیه‌های هوشمند برای امروز",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        Text(
-                            text = aiAdvice,
-                            style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 24.sp),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
+                        Text("در حال تحلیل با هوش مصنوعی...")
+                    } else {
+                        Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("تحلیل و استخراج هوشمند")
                     }
                 }
             }
         }
 
-        // Smart Task Breakdown Section
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // AI Suggestion Result Card
+        suggestion?.let { sug ->
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
+                tonalElevation = 3.dp,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(18.dp)) {
+                Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "تقسیم وظایف سنگین به گام‌های ساده",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = "اگر کاری سخت یا بزرگ به نظر می‌رسد، نام آن را بنویسید تا هوش مصنوعی آن را به گام‌های کوچک تبدیل کند:",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    OutlinedTextField(
-                        value = customTaskToBreakdown,
-                        onValueChange = { customTaskToBreakdown = it },
-                        placeholder = { Text("مثال: آماده‌سازی پروپوزال دانشگاهی") },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        singleLine = true
+                        text = "پیش‌نویس استخراج‌شده",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
                     )
 
                     Spacer(modifier = Modifier.height(10.dp))
 
+                    Text(
+                        text = "عنوان: ${sug.title}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "تاریخ: ${sug.suggestedDateJalali} | ساعت: ${sug.suggestedTime}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "اولویت: ${sug.priority.titleFa} | دسته: ${sug.category}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "تحلیل: ${sug.reasoning}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
                     Button(
                         onClick = {
-                            if (customTaskToBreakdown.isNotBlank()) {
-                                coroutineScope.launch {
-                                    isBreakdownLoading = true
-                                    generatedSteps = GeminiAiAssistant.breakdownTask(customTaskToBreakdown)
-                                    isBreakdownLoading = false
-                                }
-                            }
-                        },
-                        enabled = !isBreakdownLoading && customTaskToBreakdown.isNotBlank(),
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp)
-                    ) {
-                        if (isBreakdownLoading) {
-                            CircularProgressIndicator(modifier = Modifier.size(18.dp), color = MaterialTheme.colorScheme.onPrimary)
-                        } else {
-                            Text("تولید گام‌های اجرایی")
-                        }
-                    }
-
-                    if (generatedSteps.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(14.dp))
-                        Text(
-                            text = "گام‌های مشخص شده:",
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        for (step in generatedSteps) {
-                            Surface(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 3.dp),
-                                shape = RoundedCornerShape(8.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant
-                            ) {
-                                Text(
-                                    text = step,
-                                    modifier = Modifier.padding(10.dp),
-                                    style = MaterialTheme.typography.bodyMedium
+                            viewModel.saveTask(
+                                TaskEntity(
+                                    title = sug.title,
+                                    dueDateJalali = sug.suggestedDateJalali,
+                                    dueTime = sug.suggestedTime,
+                                    priority = sug.priority,
+                                    hasAlarm = sug.hasAlarm,
+                                    category = sug.category
                                 )
-                            }
-                        }
+                            )
+                            isSavedSnackbar = true
+                            userInput = ""
+                            suggestion = null
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("تایید و ذخیره در وظایف")
                     }
                 }
             }
         }
 
-        item {
-            Spacer(modifier = Modifier.height(80.dp))
+        if (isSavedSnackbar) {
+            Spacer(modifier = Modifier.height(12.dp))
+            Snackbar(
+                action = {
+                    TextButton(onClick = { isSavedSnackbar = false }) {
+                        Text("باشه")
+                    }
+                }
+            ) {
+                Text("وظیفه با موفقیت ذخیره و در برنامه‌ریزی درج گردید.")
+            }
         }
     }
 }
