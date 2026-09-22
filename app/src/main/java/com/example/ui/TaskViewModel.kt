@@ -26,6 +26,7 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
     private val KEY_TWO_COLUMN = booleanPreferencesKey("pref_two_column")
     private val KEY_FONT_SCALE = floatPreferencesKey("pref_font_scale")
     private val KEY_BIOMETRIC_LOCK = booleanPreferencesKey("pref_biometric_lock")
+    private val KEY_SOUND_EFFECT = booleanPreferencesKey("pref_sound_effect")
 
     val isDarkTheme: StateFlow<Boolean> = context.dataStore.data
         .map { it[KEY_DARK_THEME] ?: false }
@@ -42,6 +43,10 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
     val isBiometricLockEnabled: StateFlow<Boolean> = context.dataStore.data
         .map { it[KEY_BIOMETRIC_LOCK] ?: false }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val isSoundEffectEnabled: StateFlow<Boolean> = context.dataStore.data
+        .map { it[KEY_SOUND_EFFECT] ?: true }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
     private val _isAppUnlocked = MutableStateFlow(false)
     val isAppUnlocked: StateFlow<Boolean> = _isAppUnlocked.asStateFlow()
@@ -145,6 +150,12 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun setSoundEffectEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            context.dataStore.edit { it[KEY_SOUND_EFFECT] = enabled }
+        }
+    }
+
     fun dismissConfettiBurst() {
         _showConfettiBurst.value = false
     }
@@ -162,6 +173,11 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
             repository.updateTask(updated)
 
             if (isCompleted) {
+                // Play subtle sound feedback if enabled
+                if (isSoundEffectEnabled.value) {
+                    com.example.util.SoundEffectManager.playTaskCompletionSound(context)
+                }
+
                 // Trigger quick confetti burst
                 _showConfettiBurst.value = true
 
@@ -243,5 +259,28 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
             list.add(DayProgressData(weekDayName, completed, tasksOnDay.size))
         }
         return list
+    }
+
+    suspend fun exportTasksToJson(): String {
+        val tasks = repository.getAllTasksSync()
+        return com.example.util.TaskBackupManager.exportTasksToJson(tasks)
+    }
+
+    suspend fun importTasksFromJson(jsonString: String, replaceExisting: Boolean): Result<Int> {
+        return try {
+            val parsedTasks = com.example.util.TaskBackupManager.parseTasksFromJson(jsonString, resetIdsForImport = !replaceExisting)
+            if (parsedTasks.isEmpty()) {
+                Result.failure(Exception("هیچ وظیفه‌ای در فایل برای وارد کردن یافت نشد."))
+            } else {
+                if (replaceExisting) {
+                    repository.replaceAllTasks(parsedTasks)
+                } else {
+                    repository.importTasks(parsedTasks)
+                }
+                Result.success(parsedTasks.size)
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
     }
 }

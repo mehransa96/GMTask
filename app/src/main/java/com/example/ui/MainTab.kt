@@ -14,6 +14,5 @@ enum class MainTab(
     CALENDAR("تقویم", Icons.Filled.CalendarMonth, Icons.Outlined.CalendarMonth),
     NOTES("یادداشت‌ها", Icons.Filled.EditNote, Icons.Outlined.EditNote),
     AI_PLANNER("هوش مصنوعی", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome),
-    WEEKLY_REPORT("گزارش", Icons.Filled.BarChart, Icons.Outlined.BarChart),
-    SETTINGS("تنظیمات", Icons.Filled.Settings, Icons.Outlined.Settings)
+    WEEKLY_REPORT("گزارش", Icons.Filled.BarChart, Icons.Outlined.BarChart)
 }

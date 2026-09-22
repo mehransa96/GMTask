@@ -12,13 +12,16 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -39,6 +42,7 @@ fun TaskListView(
     viewModel: TaskViewModel,
     onEditTask: (TaskEntity) -> Unit,
     onAddNewTask: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val allTasks by viewModel.allTasks.collectAsState()
@@ -66,17 +70,87 @@ fun TaskListView(
         filteredTasks.filter { it.dueDateJalali != today.formatNumeric(false) }
     }
 
+    val lazyListState = rememberLazyListState()
+    val gridState = rememberLazyGridState()
+
+    val isFabExpanded by remember {
+        derivedStateOf {
+            if (isTwoColumn) {
+                gridState.firstVisibleItemIndex == 0
+            } else {
+                lazyListState.firstVisibleItemIndex == 0
+            }
+        }
+    }
+
     Scaffold(
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = "تسک‌یار",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "امروز: ${today.formatDetailed()}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(
+                        onClick = onOpenSettings,
+                        modifier = Modifier
+                            .padding(end = 8.dp)
+                            .testTag("btn_open_settings")
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Settings,
+                                    contentDescription = "تنظیمات برنامه",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                        }
+                    }
+                },
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background
+                )
+            )
+        },
         floatingActionButton = {
-            FloatingActionButton(
+            ExtendedFloatingActionButton(
                 onClick = onAddNewTask,
+                expanded = isFabExpanded,
+                icon = {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "افزودن وظیفه"
+                    )
+                },
+                text = {
+                    Text(
+                        text = "وظیفه جدید",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp
+                    )
+                },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.testTag("fab_add_task")
-            ) {
-                Icon(Icons.Default.Add, contentDescription = "افزودن وظیفه")
-            }
+            )
         },
+        floatingActionButtonPosition = FabPosition.End,
         modifier = modifier.fillMaxSize()
     ) { padding ->
         Column(
@@ -137,6 +211,7 @@ fun TaskListView(
                 )
             } else if (isTwoColumn) {
                 LazyVerticalGrid(
+                    state = gridState,
                     columns = GridCells.Fixed(2),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -147,12 +222,14 @@ fun TaskListView(
                             task = task,
                             onToggleCompleted = { viewModel.toggleTaskCompletion(task, it) },
                             onClick = { onEditTask(task) },
-                            onDelete = { viewModel.deleteTask(task) }
+                            onDelete = { viewModel.deleteTask(task) },
+                            modifier = Modifier.animateItem()
                         )
                     }
                 }
             } else {
                 LazyColumn(
+                    state = lazyListState,
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
@@ -171,7 +248,8 @@ fun TaskListView(
                                 task = task,
                                 onToggleCompleted = { viewModel.toggleTaskCompletion(task, it) },
                                 onClick = { onEditTask(task) },
-                                onDelete = { viewModel.deleteTask(task) }
+                                onDelete = { viewModel.deleteTask(task) },
+                                modifier = Modifier.animateItem()
                             )
                         }
                     }
@@ -191,7 +269,8 @@ fun TaskListView(
                                 task = task,
                                 onToggleCompleted = { viewModel.toggleTaskCompletion(task, it) },
                                 onClick = { onEditTask(task) },
-                                onDelete = { viewModel.deleteTask(task) }
+                                onDelete = { viewModel.deleteTask(task) },
+                                modifier = Modifier.animateItem()
                             )
                         }
                     }

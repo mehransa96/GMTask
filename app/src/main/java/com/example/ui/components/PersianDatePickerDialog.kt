@@ -105,16 +105,26 @@ fun PersianDatePickerDialog(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 // Week day headers (Saturday to Friday)
-                val weekDays = listOf("ش", "ی", "د", "س", "چ", "پ", "ج")
+                val weekDays = listOf(
+                    "ش" to false,
+                    "ی" to false,
+                    "د" to false,
+                    "س" to false,
+                    "چ" to false,
+                    "پ" to false,
+                    "ج" to true
+                )
+                val holidayColor = Color(0xFFE53935)
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceAround
                 ) {
-                    weekDays.forEach { dayName ->
+                    weekDays.forEach { (dayName, isWeekend) ->
                         Text(
                             text = dayName,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (isWeekend) holidayColor else MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.width(36.dp),
                             textAlign = TextAlign.Center
@@ -141,6 +151,9 @@ fun PersianDatePickerDialog(
                             val isToday = (selectedYear == JalaliCalendar.now().year &&
                                     selectedMonth == JalaliCalendar.now().month &&
                                     dayNum == JalaliCalendar.now().day)
+                            val holidayInfo = com.example.calendar.PersianHolidays.getHoliday(selectedYear, selectedMonth, dayNum)
+                            val isFriday = (index % 7 == 6)
+                            val isHoliday = (holidayInfo != null || isFriday)
 
                             Box(
                                 modifier = Modifier
@@ -151,6 +164,7 @@ fun PersianDatePickerDialog(
                                         when {
                                             isSelected -> MaterialTheme.colorScheme.primary
                                             isToday -> MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                                            isHoliday -> holidayColor.copy(alpha = 0.08f)
                                             else -> Color.Transparent
                                         }
                                     )
@@ -162,14 +176,28 @@ fun PersianDatePickerDialog(
                                 Text(
                                     text = "$dayNum",
                                     fontSize = 13.sp,
-                                    fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary
-                                    else if (isToday) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurface
+                                    fontWeight = if (isSelected || isToday || isHoliday) FontWeight.Bold else FontWeight.Normal,
+                                    color = when {
+                                        isSelected -> MaterialTheme.colorScheme.onPrimary
+                                        isHoliday -> holidayColor
+                                        isToday -> MaterialTheme.colorScheme.primary
+                                        else -> MaterialTheme.colorScheme.onSurface
+                                    }
                                 )
                             }
                         }
                     }
+                }
+
+                val currentSelectedHoliday = com.example.calendar.PersianHolidays.getHoliday(selectedYear, selectedMonth, selectedDay)
+                if (currentSelectedHoliday != null) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "🎉 تعطیل رسمی: ${currentSelectedHoliday.title}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = holidayColor,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))

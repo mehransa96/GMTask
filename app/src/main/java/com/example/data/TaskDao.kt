@@ -26,6 +26,12 @@ interface TaskDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertTask(task: TaskEntity): Long
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertTasks(tasks: List<TaskEntity>)
+
+    @Query("SELECT * FROM tasks ORDER BY dueDateJalali ASC, priority DESC, id ASC")
+    suspend fun getAllTasksSync(): List<TaskEntity>
+
     @Update
     suspend fun updateTask(task: TaskEntity)
 
@@ -34,4 +40,7 @@ interface TaskDao {
 
     @Query("DELETE FROM tasks WHERE id = :id")
     suspend fun deleteTaskById(id: Long)
+
+    @Query("DELETE FROM tasks")
+    suspend fun deleteAllTasks()
 }

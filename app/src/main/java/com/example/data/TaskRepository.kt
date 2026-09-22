@@ -39,6 +39,19 @@ class TaskRepository(
         TodayHighPriorityWidgetProvider.updateAllWidgets(context)
     }
 
+    suspend fun getAllTasksSync(): List<TaskEntity> = taskDao.getAllTasksSync()
+
+    suspend fun importTasks(tasks: List<TaskEntity>) {
+        taskDao.insertTasks(tasks)
+        TodayHighPriorityWidgetProvider.updateAllWidgets(context)
+    }
+
+    suspend fun replaceAllTasks(tasks: List<TaskEntity>) {
+        taskDao.deleteAllTasks()
+        taskDao.insertTasks(tasks)
+        TodayHighPriorityWidgetProvider.updateAllWidgets(context)
+    }
+
     fun getAllNotes(): Flow<List<NoteEntity>> = noteDao.getAllNotes()
 
     fun getNoteByDate(date: String): Flow<NoteEntity?> = noteDao.getNoteByDate(date)
