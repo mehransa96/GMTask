@@ -1,41 +1,96 @@
 package com.example.ui.screens
 
+import android.app.TimePickerDialog
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ai.AiTaskSuggestion
 import com.example.ai.GeminiAiAssistant
+import com.example.calendar.JalaliCalendar
+import com.example.calendar.JalaliDate
 import com.example.data.TaskEntity
+import com.example.data.TaskPriority
 import com.example.ui.TaskViewModel
+import com.example.ui.components.PersianDatePickerDialog
+import com.example.ui.theme.*
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 @Composable
 fun AiPlannerView(
     viewModel: TaskViewModel,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     var userInput by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(false) }
     var suggestion by remember { mutableStateOf<AiTaskSuggestion?>(null) }
     var dailyAdvice by remember { mutableStateOf<String?>(null) }
     var isSavedSnackbar by remember { mutableStateOf(false) }
 
+    // Interactive preview editable state
+    var editTitle by remember { mutableStateOf("") }
+    var editDateJalali by remember { mutableStateOf("") }
+    var editDueTime by remember { mutableStateOf<String?>(null) }
+    var editPriority by remember { mutableStateOf(TaskPriority.MEDIUM) }
+    var editCategory by remember { mutableStateOf("عمومی") }
+    var editHasAlarm by remember { mutableStateOf(false) }
+    var showDatePicker by remember { mutableStateOf(false) }
+
+    LaunchedEffect(suggestion) {
+        suggestion?.let { sug ->
+            editTitle = sug.title
+            editDateJalali = sug.suggestedDateJalali
+            editDueTime = sug.suggestedTime
+            editPriority = sug.priority
+            editCategory = sug.category
+            editHasAlarm = sug.hasAlarm
+        }
+    }
+
     val coroutineScope = rememberCoroutineScope()
     val todayTasks by viewModel.todayTasks.collectAsState()
+
+    // 3 Quick prompt suggestions
+    val samplePrompts = listOf(
+        "جلسه کاری فردا ساعت ۴ عصر",
+        "خرید دارو تا آخر هفته با اولویت بالا",
+        "تماس با مشتری روز دوشنبه ساعت ۱۰:۳۰"
+    )
+
+    // Persian Date Picker Dialog
+    if (showDatePicker) {
+        val parsed = JalaliDate.parse(editDateJalali) ?: JalaliCalendar.now()
+        PersianDatePickerDialog(
+            initialDate = parsed,
+            onDateSelected = { selected ->
+                editDateJalali = selected.formatNumeric(false)
+                showDatePicker = false
+            },
+            onDismiss = { showDatePicker = false }
+        )
+    }
 
     LaunchedEffect(Unit) {
         dailyAdvice = GeminiAiAssistant.generateDailyAdvice(todayTasks)
@@ -102,12 +157,49 @@ fun AiPlannerView(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "کارهای خود را به زبان عامیانه بنویسید (مثلاً: فردا ساعت ۵ عصر جلسه کاری مهم با تیم دارم)",
+                    text = "کارهای خود را به زبان عامیانه بنویسید یا از پیشنهادهای آماده زیر استفاده کنید:",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Prompt Chips (نمونه متن‌های آماده برای درک آسان در اولین تجربه)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    samplePrompts.forEach { prompt ->
+                        SuggestionChip(
+                            onClick = { userInput = prompt },
+                            label = {
+                                Text(
+                                    text = prompt,
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Default.AutoAwesome,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            },
+                            colors = SuggestionChipDefaults.suggestionChipColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
+                                labelColor = MaterialTheme.colorScheme.onSurface
+                            ),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
 
                 OutlinedTextField(
                     value = userInput,
@@ -155,7 +247,7 @@ fun AiPlannerView(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // AI Suggestion Result Card
+        // Interactive Preview Card (پیش‌نمایش تعاملی با قابلیت تپ روی تاریخ یا ساعت برای اصلاح سریع)
         suggestion?.let { sug ->
             Surface(
                 shape = RoundedCornerShape(16.dp),
@@ -165,57 +257,182 @@ fun AiPlannerView(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "پیش‌نویس استخراج‌شده",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Default.AutoAwesome,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "پیش‌نمایش تعاملی وظیفه",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        Text(
+                            text = "قابل ویرایش با تپ",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // Title editable field
+                    OutlinedTextField(
+                        value = editTitle,
+                        onValueChange = { editTitle = it },
+                        label = { Text("عنوان وظیفه") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
                     )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // Interactive Date & Time Row with Tap-to-Edit
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        // Interactive Date Pill
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable { showDatePicker = true }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.CalendarToday,
+                                    contentDescription = "انتخاب تاریخ",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Column {
+                                    Text("تاریخ (لمس برای تغییر)", fontSize = 10.sp, color = MaterialTheme.colorScheme.primary)
+                                    Text(
+                                        text = editDateJalali.ifBlank { "انتخاب تاریخ" },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+
+                        // Interactive Time Pill
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f)),
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable {
+                                    val parts = (editDueTime ?: "12:00").split(":")
+                                    val h = parts.getOrNull(0)?.toIntOrNull() ?: 12
+                                    val m = parts.getOrNull(1)?.toIntOrNull() ?: 0
+                                    TimePickerDialog(
+                                        context,
+                                        { _, hourOfDay, minute ->
+                                            editDueTime = String.format(Locale.US, "%02d:%02d", hourOfDay, minute)
+                                        },
+                                        h,
+                                        m,
+                                        true
+                                    ).show()
+                                }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Schedule,
+                                    contentDescription = "انتخاب ساعت",
+                                    tint = MaterialTheme.colorScheme.secondary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Column {
+                                    Text("ساعت (لمس برای تغییر)", fontSize = 10.sp, color = MaterialTheme.colorScheme.secondary)
+                                    Text(
+                                        text = editDueTime ?: "بدون ساعت",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // Priority Chips Selector
+                    Text("اولویت استخراج‌شده (لمس برای تغییر)", style = MaterialTheme.typography.labelSmall)
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        TaskPriority.entries.forEach { p ->
+                            FilterChip(
+                                selected = editPriority == p,
+                                onClick = { editPriority = p },
+                                label = { Text(p.titleFa, fontSize = 11.sp) }
+                            )
+                        }
+                    }
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    Text(
-                        text = "عنوان: ${sug.title}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "تاریخ: ${sug.suggestedDateJalali} | ساعت: ${sug.suggestedTime}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "اولویت: ${sug.priority.titleFa} | دسته: ${sug.category}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "تحلیل: ${sug.reasoning}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    // AI Reasoning
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "تحلیل هوش مصنوعی: ${sug.reasoning}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(8.dp)
+                        )
+                    }
 
                     Spacer(modifier = Modifier.height(14.dp))
 
                     Button(
                         onClick = {
-                            viewModel.saveTask(
-                                TaskEntity(
-                                    title = sug.title,
-                                    dueDateJalali = sug.suggestedDateJalali,
-                                    dueTime = sug.suggestedTime,
-                                    priority = sug.priority,
-                                    hasAlarm = sug.hasAlarm,
-                                    category = sug.category
+                            if (editTitle.isNotBlank()) {
+                                viewModel.saveTask(
+                                    TaskEntity(
+                                        title = editTitle.trim(),
+                                        dueDateJalali = editDateJalali,
+                                        dueTime = editDueTime,
+                                        priority = editPriority,
+                                        hasAlarm = editHasAlarm,
+                                        category = editCategory
+                                    )
                                 )
-                            )
-                            isSavedSnackbar = true
-                            userInput = ""
-                            suggestion = null
+                                isSavedSnackbar = true
+                                userInput = ""
+                                suggestion = null
+                            }
                         },
+                        enabled = editTitle.isNotBlank(),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))

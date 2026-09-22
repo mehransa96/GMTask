@@ -34,7 +34,20 @@ data class JalaliDate(
     }
 
     fun formatDetailed(): String {
-        return "$day ${getMonthName()} $year"
+        return "${getDayOfWeekName()}، $day ${getMonthName()} $year"
+    }
+
+    fun getDayOfWeekName(): String {
+        return when (JalaliCalendar.getDayOfWeek(year, month, day)) {
+            0 -> "شنبه"
+            1 -> "یکشنبه"
+            2 -> "دوشنبه"
+            3 -> "سه‌شنبه"
+            4 -> "چهارشنبه"
+            5 -> "پنج‌شنبه"
+            6 -> "جمعه"
+            else -> ""
+        }
     }
 
     fun plusDays(days: Int): JalaliDate {

@@ -1,5 +1,9 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,8 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.NoteAdd
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -28,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.calendar.JalaliCalendar
 import com.example.calendar.JalaliDate
+import com.example.calendar.PersianHolidays
 import com.example.data.TaskEntity
 import com.example.ui.TaskViewModel
 import com.example.ui.components.EmptyTasksState
@@ -51,8 +55,12 @@ fun CalendarView(
     var currentYear by remember { mutableIntStateOf(selectedDate.year) }
     var currentMonth by remember { mutableIntStateOf(selectedDate.month) }
 
+    val today = remember { JalaliCalendar.now() }
     val daysInMonth = JalaliCalendar.getDaysInMonth(currentYear, currentMonth)
     val startDayOfWeek = JalaliCalendar.getDayOfWeek(currentYear, currentMonth, 1)
+
+    // Holiday red accent color
+    val holidayColor = Color(0xFFE53935)
 
     Column(
         modifier = modifier
@@ -61,71 +69,124 @@ fun CalendarView(
     ) {
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Month Selector Header
+        // Month Selector Header Card
         Surface(
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(18.dp),
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 2.dp,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = {
-                    if (currentMonth == 1) {
-                        currentMonth = 12
-                        currentYear -= 1
-                    } else {
-                        currentMonth -= 1
-                    }
-                }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "ماه قبل")
+                IconButton(
+                    onClick = {
+                        if (currentMonth == 1) {
+                            currentMonth = 12
+                            currentYear -= 1
+                        } else {
+                            currentMonth -= 1
+                        }
+                    },
+                    modifier = Modifier.testTag("calendar_prev_month")
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = "ماه قبل",
+                        tint = MaterialTheme.colorScheme.onSurface
+                    )
                 }
 
-                Text(
-                    text = "${JalaliDate(currentYear, currentMonth, 1).getMonthName()} $currentYear",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "${JalaliDate(currentYear, currentMonth, 1).getMonthName()} $currentYear",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
 
-                IconButton(onClick = {
-                    if (currentMonth == 12) {
-                        currentMonth = 1
-                        currentYear += 1
-                    } else {
-                        currentMonth += 1
+                    // Quick Return to Today pill if browsing another month/year
+                    if (currentYear != today.year || currentMonth != today.month) {
+                        FilledTonalButton(
+                            onClick = {
+                                currentYear = today.year
+                                currentMonth = today.month
+                                viewModel.setSelectedDate(today)
+                            },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                            modifier = Modifier.height(28.dp)
+                        ) {
+                            Text("امروز", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
-                }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "ماه بعد")
+                }
+
+                IconButton(
+                    onClick = {
+                        if (currentMonth == 12) {
+                            currentMonth = 1
+                            currentYear += 1
+                        } else {
+                            currentMonth += 1
+                        }
+                    },
+                    modifier = Modifier.testTag("calendar_next_month")
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "ماه بعد",
+                        tint = MaterialTheme.colorScheme.onSurface
+                    )
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
-        // Day Headers (RTL: Shambeh -> Jomeh)
-        val weekDays = listOf("ش", "ی", "د", "س", "چ", "پ", "ج")
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceAround
+        // Weekday Headers (RTL: Shambeh -> Jomeh)
+        val weekDays = listOf(
+            "ش" to false,
+            "ی" to false,
+            "د" to false,
+            "س" to false,
+            "چ" to false,
+            "پ" to false,
+            "ج" to true // Friday is weekend holiday in Iran
+        )
+
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+            modifier = Modifier.fillMaxWidth()
         ) {
-            weekDays.forEach { d ->
-                Text(
-                    text = d,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.width(36.dp),
-                    textAlign = TextAlign.Center
-                )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceAround
+            ) {
+                weekDays.forEach { (d, isWeekend) ->
+                    Text(
+                        text = d,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isWeekend) holidayColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.width(36.dp),
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(6.dp))
 
         // Month Grid
         val totalCells = startDayOfWeek + daysInMonth
@@ -133,52 +194,93 @@ fun CalendarView(
             columns = GridCells.Fixed(7),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(230.dp)
+                .height(240.dp)
         ) {
             items(totalCells) { idx ->
                 if (idx < startDayOfWeek) {
-                    Spacer(modifier = Modifier.size(36.dp))
+                    Spacer(modifier = Modifier.size(38.dp))
                 } else {
                     val dayNum = idx - startDayOfWeek + 1
                     val dateObj = JalaliDate(currentYear, currentMonth, dayNum)
                     val dateStr = dateObj.formatNumeric(false)
+
                     val isSelected = (selectedDate.year == currentYear && selectedDate.month == currentMonth && selectedDate.day == dayNum)
-                    val isToday = (JalaliCalendar.now().year == currentYear && JalaliCalendar.now().month == currentMonth && JalaliCalendar.now().day == dayNum)
+                    val isToday = (today.year == currentYear && today.month == currentMonth && today.day == dayNum)
+                    val holidayInfo = PersianHolidays.getHoliday(currentYear, currentMonth, dayNum)
+                    val isFriday = (idx % 7 == 6)
+                    val isHoliday = (holidayInfo != null || isFriday)
                     val hasTasks = allTasks.any { it.dueDateJalali == dateStr }
 
                     Box(
                         modifier = Modifier
                             .padding(2.dp)
-                            .height(34.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .height(38.dp)
+                            .clip(RoundedCornerShape(10.dp))
                             .background(
                                 when {
                                     isSelected -> MaterialTheme.colorScheme.primary
-                                    isToday -> MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                                    isToday -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                                    isHoliday -> holidayColor.copy(alpha = 0.07f)
                                     else -> Color.Transparent
                                 }
                             )
+                            .then(
+                                if (isToday && !isSelected) {
+                                    Modifier.border(
+                                        1.dp,
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                                        RoundedCornerShape(10.dp)
+                                    )
+                                } else Modifier
+                            )
                             .clickable {
                                 viewModel.setSelectedDate(dateObj)
-                            },
+                            }
+                            .testTag("calendar_day_$dayNum"),
                         contentAlignment = Alignment.Center
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            // English numeral cleanly displayed
                             Text(
                                 text = "$dayNum",
-                                fontSize = 12.sp,
-                                fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Normal,
-                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary
-                                else if (isToday) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.onSurface
+                                fontSize = 13.sp,
+                                fontWeight = if (isSelected || isToday || isHoliday) FontWeight.Bold else FontWeight.SemiBold,
+                                color = when {
+                                    isSelected -> MaterialTheme.colorScheme.onPrimary
+                                    isHoliday -> holidayColor
+                                    isToday -> MaterialTheme.colorScheme.primary
+                                    else -> MaterialTheme.colorScheme.onSurface
+                                }
                             )
-                            if (hasTasks) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(4.dp)
-                                        .clip(CircleShape)
-                                        .background(if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.secondary)
-                                )
+
+                            // Status dots: Red for holiday, Primary/OnPrimary for tasks
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.height(5.dp)
+                            ) {
+                                if (holidayInfo != null) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(4.dp)
+                                            .clip(CircleShape)
+                                            .background(if (isSelected) MaterialTheme.colorScheme.onPrimary else holidayColor)
+                                    )
+                                }
+                                if (hasTasks) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(4.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                if (isSelected) MaterialTheme.colorScheme.onPrimary
+                                                else MaterialTheme.colorScheme.primary
+                                            )
+                                    )
+                                }
                             }
                         }
                     }
@@ -186,84 +288,187 @@ fun CalendarView(
             }
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
-        // Selected Date Section with Tasks & Daily Note
+        // Selected Date Section Header & Actions
+        val selectedHoliday = PersianHolidays.getHoliday(selectedDate.year, selectedDate.month, selectedDate.day)
+        val isSelectedDateFriday = PersianHolidays.isFriday(selectedDate.year, selectedDate.month, selectedDate.day)
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "${selectedDate.day} ${selectedDate.getMonthName()} ${selectedDate.year}",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
+            Column {
+                Text(
+                    text = "${selectedDate.getDayOfWeekName()}، ${selectedDate.day} ${selectedDate.getMonthName()} ${selectedDate.year}",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (selectedHoliday != null || isSelectedDateFriday) holidayColor else MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = "${selectedDateTasks.size} وظیفه برای این روز",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
 
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                IconButton(
+                // Daily Note Button
+                FilledTonalIconButton(
                     onClick = { isEditingNote = !isEditingNote },
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(36.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.NoteAdd,
+                        imageVector = if (dailyNote?.content?.isNotBlank() == true) Icons.Default.EditNote else Icons.Default.NoteAdd,
                         contentDescription = "یادداشت روزانه",
-                        tint = MaterialTheme.colorScheme.secondary
+                        tint = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
 
-                IconButton(
+                // Add Task for this date
+                FilledIconButton(
                     onClick = { onAddNewTaskWithDate(selectedDate) },
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(36.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Add,
                         contentDescription = "افزودن وظیفه",
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
         }
 
-        // Daily Note Box if opened
-        if (isEditingNote) {
+        // Official Holiday / Weekend Announcement Card
+        if (selectedHoliday != null) {
             Spacer(modifier = Modifier.height(6.dp))
             Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant,
+                shape = RoundedCornerShape(14.dp),
+                color = holidayColor.copy(alpha = 0.1f),
+                border = BorderStroke(1.dp, holidayColor.copy(alpha = 0.35f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(10.dp)) {
-                    OutlinedTextField(
-                        value = noteText,
-                        onValueChange = { noteText = it },
-                        placeholder = { Text("یادداشت روزانه برای این تاریخ...") },
-                        maxLines = 3,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(holidayColor.copy(alpha = 0.18f)),
+                        contentAlignment = Alignment.Center
                     ) {
-                        TextButton(onClick = { isEditingNote = false }) {
-                            Text("بستن")
-                        }
-                        Button(onClick = {
-                            viewModel.saveDailyNote(selectedDate.formatNumeric(false), noteText)
-                            isEditingNote = false
-                        }) {
-                            Text("ذخیره یادداشت")
+                        Icon(
+                            imageVector = Icons.Default.Celebration,
+                            contentDescription = null,
+                            tint = holidayColor,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column {
+                        Text(
+                            text = "تعطیل رسمی",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = holidayColor
+                        )
+                        Text(
+                            text = selectedHoliday.title,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            }
+        } else if (isSelectedDateFriday) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(26.dp)
+                            .clip(CircleShape)
+                            .background(holidayColor.copy(alpha = 0.12f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Weekend,
+                            contentDescription = null,
+                            tint = holidayColor,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = "تعطیلی هفتگی (جمعه)",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium,
+                        color = holidayColor
+                    )
+                }
+            }
+        }
+
+        // Daily Note Expansion
+        AnimatedVisibility(
+            visible = isEditingNote,
+            enter = fadeIn(),
+            exit = fadeOut()
+        ) {
+            Column {
+                Spacer(modifier = Modifier.height(6.dp))
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        OutlinedTextField(
+                            value = noteText,
+                            onValueChange = { noteText = it },
+                            placeholder = { Text("یادداشت روزانه برای این تاریخ...") },
+                            maxLines = 3,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End
+                        ) {
+                            TextButton(onClick = { isEditingNote = false }) {
+                                Text("بستن")
+                            }
+                            Button(onClick = {
+                                viewModel.saveDailyNote(selectedDate.formatNumeric(false), noteText)
+                                isEditingNote = false
+                            }) {
+                                Text("ذخیره یادداشت")
+                            }
                         }
                     }
                 }
             }
-        } else if (dailyNote?.content?.isNotBlank() == true) {
+        }
+
+        if (!isEditingNote && dailyNote?.content?.isNotBlank() == true) {
             Spacer(modifier = Modifier.height(6.dp))
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { isEditingNote = true }
@@ -295,7 +500,8 @@ fun CalendarView(
                         task = task,
                         onToggleCompleted = { viewModel.toggleTaskCompletion(task, it) },
                         onClick = { onEditTask(task) },
-                        onDelete = { viewModel.deleteTask(task) }
+                        onDelete = { viewModel.deleteTask(task) },
+                        modifier = Modifier.animateItem()
                     )
                 }
                 item { Spacer(modifier = Modifier.height(72.dp)) }

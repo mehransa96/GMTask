@@ -1,6 +1,7 @@
 package com.example
 
 import android.os.Bundle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -55,6 +56,7 @@ class MainActivity : FragmentActivity() {
             var isAddDialogOpen by remember { mutableStateOf(shouldOpenAddTask) }
             var addTaskInitialDate by remember { mutableStateOf(JalaliCalendar.now()) }
             var authErrorMessage by remember { mutableStateOf<String?>(null) }
+            var isSettingsOpen by remember { mutableStateOf(false) }
 
             val isLocked = isBiometricLockEnabled && !isAppUnlocked
 
@@ -132,10 +134,13 @@ class MainActivity : FragmentActivity() {
                                     tonalElevation = 6.dp
                                 ) {
                                     MainTab.entries.forEach { tab ->
-                                        val isSelected = currentTab == tab
+                                        val isSelected = !isSettingsOpen && currentTab == tab
                                         NavigationBarItem(
                                             selected = isSelected,
-                                            onClick = { viewModel.setTab(tab) },
+                                            onClick = {
+                                                isSettingsOpen = false
+                                                viewModel.setTab(tab)
+                                            },
                                             icon = {
                                                 Icon(
                                                     imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
@@ -145,7 +150,7 @@ class MainActivity : FragmentActivity() {
                                             label = {
                                                 Text(
                                                     text = tab.title,
-                                                    fontSize = 11.sp,
+                                                    fontSize = 12.sp,
                                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
                                                 )
                                             }
@@ -160,27 +165,37 @@ class MainActivity : FragmentActivity() {
                                     .fillMaxSize()
                                     .padding(innerPadding)
                             ) {
-                                when (currentTab) {
-                                    MainTab.TASKS -> TaskListView(
+                                if (isSettingsOpen) {
+                                    BackHandler {
+                                        isSettingsOpen = false
+                                    }
+                                    SettingsView(
                                         viewModel = viewModel,
-                                        onEditTask = { task -> editingTask = task },
-                                        onAddNewTask = {
-                                            addTaskInitialDate = JalaliCalendar.now()
-                                            isAddDialogOpen = true
-                                        }
+                                        onBack = { isSettingsOpen = false }
                                     )
-                                    MainTab.CALENDAR -> CalendarView(
-                                        viewModel = viewModel,
-                                        onEditTask = { task -> editingTask = task },
-                                        onAddNewTaskWithDate = { date ->
-                                            addTaskInitialDate = date
-                                            isAddDialogOpen = true
-                                        }
-                                    )
-                                    MainTab.NOTES -> NotesView(viewModel = viewModel)
-                                    MainTab.AI_PLANNER -> AiPlannerView(viewModel = viewModel)
-                                    MainTab.WEEKLY_REPORT -> WeeklyReportView(viewModel = viewModel)
-                                    MainTab.SETTINGS -> SettingsView(viewModel = viewModel)
+                                } else {
+                                    when (currentTab) {
+                                        MainTab.TASKS -> TaskListView(
+                                            viewModel = viewModel,
+                                            onEditTask = { task -> editingTask = task },
+                                            onAddNewTask = {
+                                                addTaskInitialDate = JalaliCalendar.now()
+                                                isAddDialogOpen = true
+                                            },
+                                            onOpenSettings = { isSettingsOpen = true }
+                                        )
+                                        MainTab.CALENDAR -> CalendarView(
+                                            viewModel = viewModel,
+                                            onEditTask = { task -> editingTask = task },
+                                            onAddNewTaskWithDate = { date ->
+                                                addTaskInitialDate = date
+                                                isAddDialogOpen = true
+                                            }
+                                        )
+                                        MainTab.NOTES -> NotesView(viewModel = viewModel)
+                                        MainTab.AI_PLANNER -> AiPlannerView(viewModel = viewModel)
+                                        MainTab.WEEKLY_REPORT -> WeeklyReportView(viewModel = viewModel)
+                                    }
                                 }
 
                                 if (isAddDialogOpen) {
