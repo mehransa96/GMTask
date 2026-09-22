@@ -1,8 +1,10 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -13,9 +15,9 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -34,12 +36,16 @@ private sealed interface DeadlineUrgency {
     data object Overdue : DeadlineUrgency
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TaskItemCard(
     task: TaskEntity,
     onToggleCompleted: (Boolean) -> Unit,
     onClick: () -> Unit,
     onDelete: () -> Unit,
+    isSelected: Boolean = false,
+    isSelectionMode: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val priorityColor = when (task.priority) {
@@ -85,18 +91,28 @@ fun TaskItemCard(
 
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = if (task.isCompleted) LowEmerald.copy(alpha = 0.05f)
-        else MaterialTheme.colorScheme.surface,
-        tonalElevation = if (task.isCompleted) 0.dp else 2.dp,
+        color = when {
+            isSelected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+            task.isCompleted -> LowEmerald.copy(alpha = 0.05f)
+            else -> MaterialTheme.colorScheme.surface
+        },
+        tonalElevation = if (isSelected) 4.dp else if (task.isCompleted) 0.dp else 2.dp,
         border = BorderStroke(
-            1.dp,
-            if (task.isCompleted) LowEmerald.copy(alpha = 0.35f)
-            else MaterialTheme.colorScheme.outlineVariant
+            if (isSelected) 2.dp else 1.dp,
+            when {
+                isSelected -> MaterialTheme.colorScheme.primary
+                task.isCompleted -> LowEmerald.copy(alpha = 0.35f)
+                else -> MaterialTheme.colorScheme.outlineVariant
+            }
         ),
         modifier = modifier
             .fillMaxWidth()
             .testTag("task_item_${task.id}")
-            .clickable { onClick() }
+            .clip(RoundedCornerShape(16.dp))
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick
+            )
     ) {
         Row(
             modifier = Modifier
@@ -104,28 +120,41 @@ fun TaskItemCard(
                 .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Checkbox with anchored soft-green circular accent when completed
-            Surface(
-                shape = CircleShape,
-                color = if (task.isCompleted) LowEmerald.copy(alpha = 0.16f)
-                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                border = BorderStroke(
-                    1.dp,
-                    if (task.isCompleted) LowEmerald.copy(alpha = 0.5f)
-                    else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-                ),
-                modifier = Modifier.size(34.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    LottieAnimatedCheckbox(
-                        checked = task.isCompleted,
-                        onCheckedChange = onToggleCompleted,
-                        modifier = Modifier.testTag("task_checkbox_${task.id}")
-                    )
+            if (isSelectionMode) {
+                Checkbox(
+                    checked = isSelected,
+                    onCheckedChange = { onClick() },
+                    colors = CheckboxDefaults.colors(
+                        checkedColor = MaterialTheme.colorScheme.primary,
+                        uncheckedColor = MaterialTheme.colorScheme.outline
+                    ),
+                    modifier = Modifier.testTag("select_checkbox_${task.id}")
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+            } else {
+                // Checkbox with anchored soft-green circular accent when completed
+                Surface(
+                    shape = CircleShape,
+                    color = if (task.isCompleted) LowEmerald.copy(alpha = 0.16f)
+                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                    border = BorderStroke(
+                        1.dp,
+                        if (task.isCompleted) LowEmerald.copy(alpha = 0.5f)
+                        else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                    ),
+                    modifier = Modifier.size(34.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        LottieAnimatedCheckbox(
+                            checked = task.isCompleted,
+                            onCheckedChange = onToggleCompleted,
+                            modifier = Modifier.testTag("task_checkbox_${task.id}")
+                        )
+                    }
                 }
-            }
 
-            Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(12.dp))
+            }
 
             Column(
                 modifier = Modifier.weight(1f)
@@ -324,16 +353,18 @@ fun TaskItemCard(
                 }
             }
 
-            IconButton(
-                onClick = onDelete,
-                modifier = Modifier.testTag("delete_task_${task.id}")
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Delete,
-                    contentDescription = "حذف وظیفه",
-                    tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f),
-                    modifier = Modifier.size(20.dp)
-                )
+            if (!isSelectionMode) {
+                IconButton(
+                    onClick = onDelete,
+                    modifier = Modifier.testTag("delete_task_${task.id}")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = "حذف وظیفه",
+                        tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f),
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
         }
     }

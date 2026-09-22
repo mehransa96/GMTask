@@ -37,6 +37,7 @@ fun TaskEditDialog(
     var dueTime by remember { mutableStateOf(task?.dueTime ?: "10:00") }
     var hasAlarm by remember { mutableStateOf(task?.hasAlarm ?: false) }
     var recurrence by remember { mutableStateOf(task?.recurrence ?: TaskRecurrence.NONE) }
+    var showVoiceDialog by remember { mutableStateOf(false) }
 
     var showDatePicker by remember { mutableStateOf(false) }
     val categories = listOf("کاری", "شخصی", "تحصیلی", "خرید", "سلامت", "عمومی")
@@ -82,6 +83,18 @@ fun TaskEditDialog(
                     onValueChange = { title = it },
                     label = { Text("عنوان وظیفه *") },
                     singleLine = true,
+                    trailingIcon = {
+                        IconButton(
+                            onClick = { showVoiceDialog = true },
+                            modifier = Modifier.testTag("task_edit_voice_btn")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Mic,
+                                contentDescription = "تکمیل صوتی با هوش مصنوعی",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("task_title_input")
@@ -262,5 +275,21 @@ fun TaskEditDialog(
                 }
             }
         }
+    }
+
+    if (showVoiceDialog) {
+        VoiceToTaskDialog(
+            isOpen = showVoiceDialog,
+            onDismiss = { showVoiceDialog = false },
+            onSaveTask = { aiTask ->
+                title = aiTask.title
+                dueDateJalali = aiTask.dueDateJalali
+                dueTime = aiTask.dueTime ?: dueTime
+                priority = aiTask.priority
+                category = aiTask.category
+                hasAlarm = aiTask.hasAlarm
+                showVoiceDialog = false
+            }
+        )
     }
 }

@@ -29,8 +29,18 @@ class TaskRepository(
         TodayHighPriorityWidgetProvider.updateAllWidgets(context)
     }
 
+    suspend fun updateTasks(tasks: List<TaskEntity>) {
+        taskDao.updateTasks(tasks)
+        TodayHighPriorityWidgetProvider.updateAllWidgets(context)
+    }
+
     suspend fun deleteTask(task: TaskEntity) {
         taskDao.deleteTask(task)
+        TodayHighPriorityWidgetProvider.updateAllWidgets(context)
+    }
+
+    suspend fun deleteTasks(tasks: List<TaskEntity>) {
+        taskDao.deleteTasks(tasks)
         TodayHighPriorityWidgetProvider.updateAllWidgets(context)
     }
 

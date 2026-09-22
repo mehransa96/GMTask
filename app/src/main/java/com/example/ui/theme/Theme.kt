@@ -15,10 +15,12 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.view.WindowCompat
 
 private val DarkColorScheme = darkColorScheme(
-    primary = PrimaryBlue,
-    onPrimary = LightBackground,
-    primaryContainer = PrimaryBlueDark,
+    primary = PrimaryBlueLight,
+    onPrimary = LightSurface,
+    primaryContainer = PrimaryContainerDark,
+    onPrimaryContainer = PrimaryBlueLight,
     secondary = AccentTeal,
+    tertiary = AccentPurple,
     background = DarkBackground,
     surface = DarkSurface,
     surfaceVariant = DarkSurfaceVariant,
@@ -31,8 +33,10 @@ private val DarkColorScheme = darkColorScheme(
 private val LightColorScheme = lightColorScheme(
     primary = PrimaryBlue,
     onPrimary = LightSurface,
-    primaryContainer = LightSurfaceVariant,
+    primaryContainer = PrimaryContainerLight,
+    onPrimaryContainer = PrimaryBlueDark,
     secondary = AccentTeal,
+    tertiary = AccentPurple,
     background = LightBackground,
     surface = LightSurface,
     surfaceVariant = LightSurfaceVariant,

@@ -51,6 +51,7 @@ class MainActivity : FragmentActivity() {
             val isAppUnlocked by viewModel.isAppUnlocked.collectAsStateWithLifecycle()
             val showConfettiBurst by viewModel.showConfettiBurst.collectAsStateWithLifecycle()
             val showAllDoneCelebration by viewModel.showAllDoneCelebration.collectAsStateWithLifecycle()
+            val todayPendingCount by viewModel.todayPendingCount.collectAsStateWithLifecycle()
 
             var editingTask by remember { mutableStateOf<TaskEntity?>(null) }
             var isAddDialogOpen by remember { mutableStateOf(shouldOpenAddTask) }
@@ -142,10 +143,23 @@ class MainActivity : FragmentActivity() {
                                                 viewModel.setTab(tab)
                                             },
                                             icon = {
-                                                Icon(
-                                                    imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
-                                                    contentDescription = tab.title
-                                                )
+                                                BadgedBox(
+                                                    badge = {
+                                                        if (tab == MainTab.TASKS && todayPendingCount > 0) {
+                                                            Badge(
+                                                                containerColor = MaterialTheme.colorScheme.primary,
+                                                                contentColor = MaterialTheme.colorScheme.onPrimary
+                                                            ) {
+                                                                Text("$todayPendingCount")
+                                                            }
+                                                        }
+                                                    }
+                                                ) {
+                                                    Icon(
+                                                        imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
+                                                        contentDescription = tab.title
+                                                    )
+                                                }
                                             },
                                             label = {
                                                 Text(
