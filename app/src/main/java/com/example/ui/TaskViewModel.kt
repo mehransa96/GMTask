@@ -15,6 +15,12 @@ import com.example.ui.components.DayProgressData
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
+enum class TaskStatusFilter(val titleFa: String) {
+    ALL("همه"),
+    PENDING("در انتظار"),
+    COMPLETED("انجام‌شده")
+}
+
 val Context.dataStore by preferencesDataStore(name = "settings_pref")
 
 class TaskViewModel(application: Application) : AndroidViewModel(application) {
@@ -63,6 +69,9 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
     private val _selectedCategoryFilter = MutableStateFlow<String?>("همه")
     val selectedCategoryFilter: StateFlow<String?> = _selectedCategoryFilter.asStateFlow()
 
+    private val _selectedStatusFilter = MutableStateFlow(TaskStatusFilter.ALL)
+    val selectedStatusFilter: StateFlow<TaskStatusFilter> = _selectedStatusFilter.asStateFlow()
+
     // Lottie Celebrations State
     private val _showConfettiBurst = MutableStateFlow(false)
     val showConfettiBurst: StateFlow<Boolean> = _showConfettiBurst.asStateFlow()
@@ -72,6 +81,8 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
 
     val allTasks: StateFlow<List<TaskEntity>>
     val todayTasks: StateFlow<List<TaskEntity>>
+    val todayPendingCount: StateFlow<Int>
+    val totalPendingCount: StateFlow<Int>
     val allNotes: StateFlow<List<NoteEntity>>
     val todayNote: StateFlow<NoteEntity?>
     val selectedDateTasks: StateFlow<List<TaskEntity>>
@@ -94,6 +105,12 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         todayTasks = repository.getTasksByDate(todayStr)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+        todayPendingCount = todayTasks.map { tasks -> tasks.count { !it.isCompleted } }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+        totalPendingCount = allTasks.map { tasks -> tasks.count { !it.isCompleted } }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
         todayNote = repository.getNoteByDate(todayStr)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
@@ -104,6 +121,10 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         selectedDateNote = _selectedDate.flatMapLatest { date ->
             repository.getNoteByDate(date.formatNumeric(false))
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+    }
+
+    fun setStatusFilter(filter: TaskStatusFilter) {
+        _selectedStatusFilter.value = filter
     }
 
     fun setAppUnlocked(unlocked: Boolean) {
@@ -207,6 +228,31 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
     fun deleteTask(task: TaskEntity) {
         viewModelScope.launch {
             repository.deleteTask(task)
+        }
+    }
+
+    fun batchDeleteTasks(tasks: List<TaskEntity>) {
+        viewModelScope.launch {
+            repository.deleteTasks(tasks)
+        }
+    }
+
+    fun batchSetCompleted(tasks: List<TaskEntity>, isCompleted: Boolean) {
+        viewModelScope.launch {
+            val updated = tasks.map {
+                it.copy(
+                    isCompleted = isCompleted,
+                    completedTimestamp = if (isCompleted) System.currentTimeMillis() else null
+                )
+            }
+            repository.updateTasks(updated)
+
+            if (isCompleted) {
+                if (isSoundEffectEnabled.value) {
+                    com.example.util.SoundEffectManager.playTaskCompletionSound(context)
+                }
+                _showConfettiBurst.value = true
+            }
         }
     }
 

@@ -36,6 +36,7 @@ import com.example.calendar.JalaliCalendar
 import com.example.calendar.JalaliDate
 import com.example.data.NoteEntity
 import com.example.ui.TaskViewModel
+import com.example.ui.components.EmptyNotesState
 import com.example.ui.components.PersianDatePickerDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -154,42 +155,20 @@ fun NotesView(
                         .weight(1f),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                        modifier = Modifier.padding(24.dp)
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                            modifier = Modifier.size(72.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.EditNote,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(36.dp)
-                                )
+                    EmptyNotesState(
+                        title = if (noteSearchQuery.isBlank()) "هنوز یادداشتی ثبت نشده است" else "یادداشتی با این عبارت یافت نشد",
+                        subtitle = if (noteSearchQuery.isBlank())
+                            "با زدن دکمه زیر، اولین یادداشت یا ایده خود را ثبت کنید"
+                        else
+                            "جستجوی خود را تغییر دهید یا یادداشت جدیدی بنویسید",
+                        actionText = if (noteSearchQuery.isBlank()) "ایجاد یادداشت جدید" else null,
+                        onActionClick = if (noteSearchQuery.isBlank()) {
+                            {
+                                editingNote = null
+                                showAddNoteDialog = true
                             }
-                        }
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            text = if (noteSearchQuery.isBlank()) "هنوز یادداشتی ثبت نشده است" else "یادداشتی با این عبارت یافت نشد",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = if (noteSearchQuery.isBlank())
-                                "با زدن دکمه + یادداشت‌های مهم روزانه خود را ذخیره کنید."
-                            else
-                                "جستجوی خود را تغییر دهید یا یادداشت جدیدی بنویسید.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                        } else null
+                    )
                 }
             } else {
                 LazyColumn(

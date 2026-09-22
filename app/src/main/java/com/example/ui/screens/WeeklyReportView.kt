@@ -1,24 +1,30 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.TaskPriority
 import com.example.ui.TaskViewModel
 import com.example.ui.components.WeeklyTaskBarChart
-import com.example.ui.theme.LowEmerald
-import com.example.ui.theme.PrimaryBlue
+import com.example.ui.theme.*
 
 @Composable
 fun WeeklyReportView(
@@ -26,11 +32,37 @@ fun WeeklyReportView(
     modifier: Modifier = Modifier
 ) {
     val allTasks by viewModel.allTasks.collectAsState()
+    val allNotes by viewModel.allNotes.collectAsState()
     val weeklyData = viewModel.getWeeklyReportData()
 
     val totalWeeklyTasks = weeklyData.sumOf { it.totalCount }
     val completedWeeklyTasks = weeklyData.sumOf { it.completedCount }
     val completionPercentage = if (totalWeeklyTasks > 0) (completedWeeklyTasks * 100) / totalWeeklyTasks else 0
+
+    // Lifetime stats
+    val totalAllTasks = allTasks.size
+    val completedAllTasks = allTasks.count { it.isCompleted }
+    val lifetimeCompletionPercentage = if (totalAllTasks > 0) (completedAllTasks * 100) / totalAllTasks else 0
+
+    // Category breakdown
+    val categories = listOf("کاری", "شخصی", "تحصیلی", "خرید", "سلامت", "عمومی")
+    val categoryStats = remember(allTasks) {
+        categories.map { cat ->
+            val tasksInCat = allTasks.filter { it.category == cat }
+            val completedInCat = tasksInCat.count { it.isCompleted }
+            Triple(cat, completedInCat, tasksInCat.size)
+        }.filter { it.third > 0 }
+    }
+
+    // Priority breakdown
+    val priorityStats = remember(allTasks) {
+        listOf(
+            Triple(TaskPriority.URGENT, allTasks.count { it.priority == TaskPriority.URGENT && !it.isCompleted }, UrgentRed),
+            Triple(TaskPriority.HIGH, allTasks.count { it.priority == TaskPriority.HIGH && !it.isCompleted }, HighOrange),
+            Triple(TaskPriority.MEDIUM, allTasks.count { it.priority == TaskPriority.MEDIUM && !it.isCompleted }, MediumAmber),
+            Triple(TaskPriority.LOW, allTasks.count { it.priority == TaskPriority.LOW && !it.isCompleted }, LowEmerald)
+        )
+    }
 
     Column(
         modifier = modifier
@@ -44,32 +76,52 @@ fun WeeklyReportView(
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary
         )
+        Text(
+            text = "تحلیل روند پیشرفت هفتگی و شاخص‌های بهره‌وری",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
 
         Spacer(modifier = Modifier.height(16.dp))
 
         // Summary Cards Grid
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.surface,
                 tonalElevation = 2.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                 modifier = Modifier.weight(1f)
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.padding(12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("کل وظایف هفته", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(PrimaryBlue.copy(alpha = 0.12f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Assignment,
+                            contentDescription = null,
+                            tint = PrimaryBlue,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = "$totalWeeklyTasks",
-                        fontSize = 24.sp,
+                        fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
                         color = PrimaryBlue
                     )
+                    Text("کل وظایف هفته", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
 
@@ -77,20 +129,35 @@ fun WeeklyReportView(
                 shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.surface,
                 tonalElevation = 2.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                 modifier = Modifier.weight(1f)
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.padding(12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("انجام‌شده", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(LowEmerald.copy(alpha = 0.12f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CheckCircle,
+                            contentDescription = null,
+                            tint = LowEmerald,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = "$completedWeeklyTasks",
-                        fontSize = 24.sp,
+                        fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
                         color = LowEmerald
                     )
+                    Text("انجام‌شده", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
 
@@ -98,48 +165,74 @@ fun WeeklyReportView(
                 shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.surface,
                 tonalElevation = 2.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                 modifier = Modifier.weight(1f)
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.padding(12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("نرخ موفقیت", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(AccentTeal.copy(alpha = 0.12f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.TrendingUp,
+                            contentDescription = null,
+                            tint = AccentTeal,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = "$completionPercentage٪",
-                        fontSize = 24.sp,
+                        fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = AccentTeal
                     )
+                    Text("نرخ موفقیت", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         // Weekly Bar Chart
         WeeklyTaskBarChart(daysData = weeklyData)
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         // Productivity Insight
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = "تحلیل بهره‌وری شما",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.AutoAwesome,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "تحلیل بهره‌وری شما",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = when {
                         completionPercentage >= 80 -> "عملکرد شما در این هفته فوق‌العاده بوده است! پایداری در انجام وظایف به شما کمک می‌کند به اهداف بزرگ‌تر برسید."
                         completionPercentage >= 50 -> "شما بیش از نیمی از اهداف هفته را محقق کرده‌اید. با کاهش وظایف با اولویت پایین می‌توانید به ۱۰۰٪ برسید."
+                        totalWeeklyTasks == 0 -> "در ۷ روز اخیر وظیفه‌ای ثبت نکرده‌اید. با ثبت اولین وظایف هفته، برنامه‌ریزی منظم خود را آغاز کنید."
                         else -> "برای افزایش بازدهی، وظایف روزانه را به بخش‌های کوچک‌تر خرد کرده و از اولویت‌های حیاتی شروع کنید."
                     },
                     style = MaterialTheme.typography.bodyMedium,
@@ -148,5 +241,142 @@ fun WeeklyReportView(
                 )
             }
         }
+
+        // Category Breakdown Card
+        if (categoryStats.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 1.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = "توزیع وظایف بر اساس دسته‌بندی",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    categoryStats.forEach { (catName, done, total) ->
+                        val ratio = if (total > 0) done.toFloat() / total.toFloat() else 0f
+                        Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(catName, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                                Text("$done از $total انجام شده (${(ratio * 100).toInt()}٪)", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Spacer(modifier = Modifier.height(4.dp))
+                            LinearProgressIndicator(
+                                progress = { ratio },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(6.dp)
+                                    .clip(RoundedCornerShape(3.dp)),
+                                color = when (catName) {
+                                    "کاری" -> CategoryWork
+                                    "شخصی" -> CategoryPersonal
+                                    "تحصیلی" -> CategoryStudy
+                                    "خرید" -> CategoryShopping
+                                    "سلامت" -> CategoryHealth
+                                    else -> CategoryGeneral
+                                },
+                                trackColor = MaterialTheme.colorScheme.surfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Priority Breakdown Card
+        Spacer(modifier = Modifier.height(16.dp))
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 1.dp,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = "وظایف در انتظار بر اساس اولویت",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    priorityStats.forEach { (priority, count, color) ->
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = color.copy(alpha = 0.1f),
+                            border = BorderStroke(1.dp, color.copy(alpha = 0.3f)),
+                            modifier = Modifier.weight(1f).padding(horizontal = 4.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(vertical = 10.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = "$count",
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = color
+                                )
+                                Text(
+                                    text = priority.titleFa,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = color
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Lifetime Overall Stats
+        Spacer(modifier = Modifier.height(16.dp))
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.SpaceAround,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("$totalAllTasks", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    Text("کل وظایف", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Box(modifier = Modifier.width(1.dp).height(30.dp).background(MaterialTheme.colorScheme.outlineVariant))
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("$completedAllTasks", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = LowEmerald)
+                    Text("کل انجام‌شده", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Box(modifier = Modifier.width(1.dp).height(30.dp).background(MaterialTheme.colorScheme.outlineVariant))
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("${allNotes.size}", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = AccentPurple)
+                    Text("یادداشت‌ها", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(72.dp))
     }
 }
+

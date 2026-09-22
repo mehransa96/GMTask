@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.*
@@ -33,6 +34,7 @@ import com.example.data.TaskEntity
 import com.example.data.TaskPriority
 import com.example.ui.TaskViewModel
 import com.example.ui.components.PersianDatePickerDialog
+import com.example.ui.components.VoiceToTaskDialog
 import com.example.ui.theme.*
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -48,6 +50,7 @@ fun AiPlannerView(
     var suggestion by remember { mutableStateOf<AiTaskSuggestion?>(null) }
     var dailyAdvice by remember { mutableStateOf<String?>(null) }
     var isSavedSnackbar by remember { mutableStateOf(false) }
+    var showVoiceDialog by remember { mutableStateOf(false) }
 
     // Interactive preview editable state
     var editTitle by remember { mutableStateOf("") }
@@ -204,8 +207,20 @@ fun AiPlannerView(
                 OutlinedTextField(
                     value = userInput,
                     onValueChange = { userInput = it },
-                    placeholder = { Text("متن وظیفه را اینجا بنویسید...") },
+                    placeholder = { Text("متن وظیفه را بنویسید یا دکمه میکروفون را لمس کنید...") },
                     maxLines = 3,
+                    trailingIcon = {
+                        IconButton(
+                            onClick = { showVoiceDialog = true },
+                            modifier = Modifier.testTag("ai_mic_icon_btn")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Mic,
+                                contentDescription = "بیان صوتی وظیفه",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("ai_task_input")
@@ -213,36 +228,74 @@ fun AiPlannerView(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                Button(
-                    onClick = {
-                        if (userInput.isNotBlank()) {
-                            isLoading = true
-                            coroutineScope.launch {
-                                suggestion = GeminiAiAssistant.analyzeTaskInput(userInput)
-                                isLoading = false
-                            }
-                        }
-                    },
-                    enabled = userInput.isNotBlank() && !isLoading,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("ai_analyze_button")
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (isLoading) {
-                        CircularProgressIndicator(
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(20.dp),
-                            strokeWidth = 2.dp
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("در حال تحلیل با هوش مصنوعی...")
-                    } else {
-                        Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("تحلیل و استخراج هوشمند")
+                    Button(
+                        onClick = {
+                            if (userInput.isNotBlank()) {
+                                isLoading = true
+                                coroutineScope.launch {
+                                    suggestion = GeminiAiAssistant.analyzeTaskInput(userInput)
+                                    isLoading = false
+                                }
+                            }
+                        },
+                        enabled = userInput.isNotBlank() && !isLoading,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("ai_analyze_button")
+                    ) {
+                        if (isLoading) {
+                            CircularProgressIndicator(
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("در حال تحلیل...", fontSize = 13.sp)
+                        } else {
+                            Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("تحلیل متن", fontSize = 13.sp)
+                        }
+                    }
+
+                    FilledTonalButton(
+                        onClick = { showVoiceDialog = true },
+                        modifier = Modifier.testTag("ai_voice_button")
+                    ) {
+                        Icon(Icons.Default.Mic, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("دستور صوتی", fontSize = 13.sp)
                     }
                 }
             }
+        }
+
+        if (showVoiceDialog) {
+            VoiceToTaskDialog(
+                isOpen = showVoiceDialog,
+                onDismiss = { showVoiceDialog = false },
+                onSaveTask = { task ->
+                    viewModel.saveTask(task)
+                    isSavedSnackbar = true
+                },
+                onOpenManualEdit = { task ->
+                    userInput = task.title
+                    suggestion = AiTaskSuggestion(
+                        title = task.title,
+                        suggestedDateJalali = task.dueDateJalali,
+                        suggestedTime = task.dueTime ?: "10:00",
+                        priority = task.priority,
+                        hasAlarm = task.hasAlarm,
+                        category = task.category,
+                        reasoning = "استخراج شده از گفتار صوتی شما با جمینای"
+                    )
+                }
+            )
         }
 
         Spacer(modifier = Modifier.height(16.dp))

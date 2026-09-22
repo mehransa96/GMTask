@@ -18,29 +18,32 @@ data class AiTaskSuggestion(
 )
 
 object GeminiAiAssistant {
-    // Uses standard Google Gemini flash model
-    private const val MODEL_NAME = "gemini-2.5-flash"
+    // Uses Google Gemini 3.5 flash model per gemini-api skill
+    private const val MODEL_NAME = "gemini-3.5-flash"
 
     suspend fun analyzeTaskInput(userInput: String): AiTaskSuggestion = withContext(Dispatchers.IO) {
         val today = JalaliCalendar.now()
         val todayStr = today.formatNumeric(persianDigits = false)
         val tomorrow = today.plusDays(1)
         val tomorrowStr = tomorrow.formatNumeric(persianDigits = false)
+        val afterTomorrow = today.plusDays(2)
+        val afterTomorrowStr = afterTomorrow.formatNumeric(persianDigits = false)
 
         val prompt = """
-            You are a smart Persian task planner assistant.
+            You are an expert Persian voice task parsing assistant for the Android app Taskyar.
             Today's Jalali date is $todayStr (${today.day} ${today.getMonthName()} ${today.year}).
             Tomorrow's Jalali date is $tomorrowStr.
+            Day after tomorrow is $afterTomorrowStr.
 
-            User raw task input: "$userInput"
+            User spoken voice/text input: "$userInput"
 
             Extract:
-            1. Clean concise task title (Persian)
-            2. Due date in Jalali format YYYY/MM/DD (Latin digits 0-9). If not specified, choose $todayStr or $tomorrowStr if context implies tomorrow.
-            3. Due time in HH:mm (e.g. 09:00, 14:30, 20:00). Default to 10:00 if unspecified.
-            4. Priority: LOW, MEDIUM, HIGH, or URGENT.
+            1. Clean concise task title (Persian, remove time/date words like 'فردا ساعت ۴', just the action or item)
+            2. Due date in Jalali format YYYY/MM/DD (Latin digits 0-9). Accurately calculate relative dates (امروز, فردا, پس‌فردا, روزهای هفته).
+            3. Due time in HH:mm 24-hour format (e.g. 09:00, 14:30, 16:00, 20:00). Understand 'صبح', 'عصر', 'بعدازظهر', 'شب'. Default to 10:00 if unspecified.
+            4. Priority: exactly one of LOW, MEDIUM, HIGH, or URGENT.
             5. Alarm: true or false (true if has specific time or importance).
-            6. Category: "کاری", "شخصی", "تحصیلی", "خرید", "سلامت", or "عمومی".
+            6. Category: exactly one of "کاری", "شخصی", "تحصیلی", "خرید", "سلامت", or "عمومی".
             7. Brief 1-sentence reasoning in Persian.
 
             Respond ONLY in JSON format:
@@ -74,10 +77,10 @@ object GeminiAiAssistant {
                 val text = response.text ?: ""
                 parseAiJson(text, userInput, todayStr)
             } else {
-                fallbackParser(userInput, todayStr, tomorrowStr)
+                fallbackParser(userInput, today, todayStr, tomorrowStr, afterTomorrowStr)
             }
         } catch (e: Exception) {
-            fallbackParser(userInput, todayStr, tomorrowStr)
+            fallbackParser(userInput, today, todayStr, tomorrowStr, afterTomorrowStr)
         }
     }
 
@@ -91,31 +94,93 @@ object GeminiAiAssistant {
             val priority = try { TaskPriority.valueOf(priorityStr.uppercase()) } catch (e: Exception) { TaskPriority.HIGH }
             val hasAlarm = Regex("\"hasAlarm\"\\s*:\\s*(true|false)").find(clean)?.groupValues?.get(1)?.toBoolean() ?: true
             val category = Regex("\"category\"\\s*:\\s*\"([^\"]+)\"").find(clean)?.groupValues?.get(1) ?: "کاری"
-            val reasoning = Regex("\"reasoning\"\\s*:\\s*\"([^\"]+)\"").find(clean)?.groupValues?.get(1) ?: "تنظیم شده بر اساس تحلیل متن شما"
+            val reasoning = Regex("\"reasoning\"\\s*:\\s*\"([^\"]+)\"").find(clean)?.groupValues?.get(1) ?: "تنظیم هوشمند با جمینای"
 
             return AiTaskSuggestion(title, date, time, priority, hasAlarm, category, reasoning)
         } catch (e: Exception) {
-            return fallbackParser(originalInput, defaultDate, defaultDate)
+            val today = JalaliCalendar.now()
+            return fallbackParser(originalInput, today, defaultDate, defaultDate, defaultDate)
         }
     }
 
-    private fun fallbackParser(input: String, todayStr: String, tomorrowStr: String): AiTaskSuggestion {
-        val isTomorrow = input.contains("فردا")
-        val isUrgent = input.contains("فوری") || input.contains("حیاتی") || input.contains("مهم")
-        val isPersonal = input.contains("خرید") || input.contains("خانه") || input.contains("ورزش")
+    private fun fallbackParser(
+        input: String,
+        today: com.example.calendar.JalaliDate,
+        todayStr: String,
+        tomorrowStr: String,
+        afterTomorrowStr: String
+    ): AiTaskSuggestion {
+        val lower = input.lowercase()
 
-        val date = if (isTomorrow) tomorrowStr else todayStr
-        val priority = if (isUrgent) TaskPriority.URGENT else TaskPriority.HIGH
-        val category = if (isPersonal) "شخصی" else "کاری"
+        // Date detection
+        val date = when {
+            lower.contains("پس فردا") || lower.contains("پس‌فردا") -> afterTomorrowStr
+            lower.contains("فردا") -> tomorrowStr
+            else -> todayStr
+        }
+
+        // Time detection
+        var extractedTime = "10:00"
+        val isPm = lower.contains("عصر") || lower.contains("بعد از ظهر") || lower.contains("بعدازظهر") || lower.contains("غروب") || lower.contains("شب")
+        val hourMatch = Regex("(?:ساعت|ساعته)?\\s*(\\d{1,2})").find(lower)
+        if (hourMatch != null) {
+            val rawH = hourMatch.groupValues[1].toIntOrNull()
+            if (rawH != null && rawH in 1..24) {
+                val finalH = if (isPm && rawH in 1..11) rawH + 12 else rawH
+                val minute = if (lower.contains("نیم")) "30" else if (lower.contains("ربع")) "15" else "00"
+                extractedTime = String.format("%02d:%s", finalH.coerceIn(0, 23), minute)
+            }
+        } else if (lower.contains("ساعت چهار") || lower.contains("ساعت ۴")) {
+            extractedTime = if (isPm) "16:00" else "04:00"
+        } else if (lower.contains("ساعت پنج") || lower.contains("ساعت ۵")) {
+            extractedTime = if (isPm) "17:00" else "05:00"
+        } else if (lower.contains("ساعت شش") || lower.contains("ساعت ۶")) {
+            extractedTime = if (isPm) "18:00" else "06:00"
+        } else if (lower.contains("عصر")) {
+            extractedTime = "17:00"
+        } else if (lower.contains("صبح")) {
+            extractedTime = "09:00"
+        } else if (lower.contains("شب")) {
+            extractedTime = "20:00"
+        }
+
+        // Priority detection
+        val priority = when {
+            lower.contains("فوری") || lower.contains("خیلی مهم") || lower.contains("حیاتی") || lower.contains("ضروری") -> TaskPriority.URGENT
+            lower.contains("مهم") || lower.contains("اولویت بالا") -> TaskPriority.HIGH
+            lower.contains("پایین") || lower.contains("عادی") || lower.contains("فرصت هست") -> TaskPriority.LOW
+            else -> TaskPriority.MEDIUM
+        }
+
+        // Category detection
+        val category = when {
+            lower.contains("خرید") || lower.contains("سوپرمارکت") || lower.contains("نان") || lower.contains("میوه") || lower.contains("فروشگاه") -> "خرید"
+            lower.contains("دکتر") || lower.contains("پزشک") || lower.contains("آزمایش") || lower.contains("دارو") || lower.contains("ورزش") || lower.contains("سلامت") || lower.contains("قرص") -> "سلامت"
+            lower.contains("درس") || lower.contains("دانشگاه") || lower.contains("مدرسه") || lower.contains("امتحان") || lower.contains("تحصیلی") || lower.contains("پروژه دانشگاه") || lower.contains("مقاله") -> "تحصیلی"
+            lower.contains("جلسه") || lower.contains("کاری") || lower.contains("شرکت") || lower.contains("مدیر") || lower.contains("همکار") || lower.contains("قرارداد") || lower.contains("اداری") || lower.contains("فایل") -> "کاری"
+            lower.contains("خانواده") || lower.contains("خانه") || lower.contains("شخصی") || lower.contains("تلفن") || lower.contains("تبریک") -> "شخصی"
+            else -> "عمومی"
+        }
+
+        // Clean title
+        var cleanTitle = input
+        val removeWords = listOf("فردا", "پس فردا", "پس‌فردا", "امروز", "ساعت", "صبح", "عصر", "شب", "بعد از ظهر", "فوری", "مهم", "دارم", "باید", "لطفا", "حتما")
+        for (w in removeWords) {
+            cleanTitle = cleanTitle.replace(w, "")
+        }
+        cleanTitle = cleanTitle.replace(Regex("\\d{1,2}:\\d{2}"), "")
+            .replace(Regex("\\d{1,2}"), "")
+            .trim()
+            .ifBlank { input }
 
         return AiTaskSuggestion(
-            title = input.replace("فردا", "").replace("فوری", "").trim().ifEmpty { input },
+            title = cleanTitle,
             suggestedDateJalali = date,
-            suggestedTime = "10:00",
+            suggestedTime = extractedTime,
             priority = priority,
             hasAlarm = true,
             category = category,
-            reasoning = "بر اساس کلمات کلیدی هوشمندانه تنظیم گردید."
+            reasoning = "تشخیص هوشمند مشخصات، زمان و اولویت از صوت شما"
         )
     }
 
