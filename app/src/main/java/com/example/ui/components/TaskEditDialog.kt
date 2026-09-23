@@ -1,6 +1,8 @@
 package com.example.ui.components
 
+import android.app.TimePickerDialog
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -11,15 +13,21 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.calendar.JalaliCalendar
 import com.example.calendar.JalaliDate
 import com.example.data.TaskEntity
 import com.example.data.TaskPriority
 import com.example.data.TaskRecurrence
+import com.example.data.TaskCategories
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -27,8 +35,10 @@ fun TaskEditDialog(
     task: TaskEntity? = null,
     initialDate: JalaliDate = JalaliCalendar.now(),
     onSave: (TaskEntity) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onDelete: ((TaskEntity) -> Unit)? = null
 ) {
+    val context = LocalContext.current
     var title by remember { mutableStateOf(task?.title ?: "") }
     var description by remember { mutableStateOf(task?.description ?: "") }
     var category by remember { mutableStateOf(task?.category ?: "کاری") }
@@ -69,12 +79,19 @@ fun TaskEditDialog(
                     .padding(20.dp)
                     .verticalScroll(rememberScrollState())
             ) {
-                Text(
-                    text = if (task == null) "افزودن وظیفه جدید" else "ویرایش وظیفه",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (task == null) "افزودن وظیفه جدید" else "ویرایش وظیفه",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    CreatorTagBadge()
+                }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -107,6 +124,17 @@ fun TaskEditDialog(
                     onValueChange = { description = it },
                     label = { Text("توضیحات (اختیاری)") },
                     maxLines = 3,
+                    trailingIcon = {
+                        VoiceDictationIconButton(
+                            onSpokenText = { spoken ->
+                                description = if (description.isBlank()) spoken else "$description $spoken"
+                            },
+                            promptFa = "توضیحات وظیفه را بیان کنید...",
+                            contentDescription = "ثبت صوتی توضیحات با میکروفون",
+                            tint = MaterialTheme.colorScheme.secondary,
+                            testTag = "task_desc_voice_btn"
+                        )
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("task_description_input")
@@ -140,26 +168,67 @@ fun TaskEditDialog(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Time Row
+                // Time Row with interactive TimePicker dialog
+                OutlinedTextField(
+                    value = dueTime,
+                    onValueChange = { dueTime = it },
+                    label = { Text("ساعت انجام (مثال: 14:30)") },
+                    singleLine = true,
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Schedule,
+                            contentDescription = "زمان",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    },
+                    trailingIcon = {
+                        IconButton(
+                            onClick = {
+                                val parts = dueTime.split(":")
+                                val initialHour = parts.getOrNull(0)?.toIntOrNull() ?: 10
+                                val initialMinute = parts.getOrNull(1)?.toIntOrNull() ?: 0
+                                TimePickerDialog(
+                                    context,
+                                    { _, hourOfDay, minute ->
+                                        dueTime = String.format(Locale.US, "%02d:%02d", hourOfDay, minute)
+                                    },
+                                    initialHour,
+                                    initialMinute,
+                                    true
+                                ).show()
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.AccessTime,
+                                contentDescription = "انتخاب ساعت از ساعت عقربه‌ای",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("task_time_input")
+                )
+
+                // Quick Preset Time Chips
+                Spacer(modifier = Modifier.height(6.dp))
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Schedule,
-                        contentDescription = "زمان",
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    OutlinedTextField(
-                        value = dueTime,
-                        onValueChange = { dueTime = it },
-                        label = { Text("ساعت (مثال: 14:30)") },
-                        singleLine = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("task_time_input")
-                    )
+                    listOf(
+                        "۰۹:۰۰" to "09:00",
+                        "۱۲:۰۰" to "12:00",
+                        "۱۶:۰۰" to "16:00",
+                        "۲۰:۰۰" to "20:00"
+                    ).forEach { (display, rawTime) ->
+                        SuggestionChip(
+                            onClick = { dueTime = rawTime },
+                            label = { Text(display, fontSize = 11.sp) }
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(14.dp))
@@ -184,19 +253,29 @@ fun TaskEditDialog(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // Category Selection
-                Text("دسته‌بندی", style = MaterialTheme.typography.labelSmall)
+                // Category Selection with Color Tagging
+                Text("دسته‌بندی موضوعی و رنگ", style = MaterialTheme.typography.labelSmall)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 4.dp),
+                        .padding(top = 4.dp)
+                        .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    categories.take(4).forEach { cat ->
+                    TaskCategories.ALL_CATEGORIES.forEach { cat ->
+                        val isSelected = (category == cat.titleFa)
                         FilterChip(
-                            selected = category == cat,
-                            onClick = { category = cat },
-                            label = { Text(cat, style = MaterialTheme.typography.labelSmall) }
+                            selected = isSelected,
+                            onClick = { category = cat.titleFa },
+                            label = { Text(cat.titleFa, style = MaterialTheme.typography.labelSmall) },
+                            leadingIcon = {
+                                Box(
+                                    modifier = Modifier
+                                        .size(10.dp)
+                                        .background(cat.color, CircleShape)
+                                )
+                            },
+                            modifier = Modifier.testTag("edit_category_${cat.id}")
                         )
                     }
                 }
@@ -240,37 +319,58 @@ fun TaskEditDialog(
                 // Actions
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextButton(onClick = onDismiss) {
-                        Text("انصراف")
+                    if (task != null && onDelete != null) {
+                        TextButton(
+                            onClick = { onDelete(task) },
+                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.DeleteOutline,
+                                contentDescription = "حذف وظیفه",
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("حذف")
+                        }
+                    } else {
+                        Spacer(modifier = Modifier.width(1.dp))
                     }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Button(
-                        onClick = {
-                            if (title.isNotBlank()) {
-                                onSave(
-                                    TaskEntity(
-                                        id = task?.id ?: 0,
-                                        title = title.trim(),
-                                        description = description.trim(),
-                                        category = category,
-                                        priority = priority,
-                                        dueDateJalali = dueDateJalali,
-                                        dueTime = dueTime.ifBlank { null },
-                                        isCompleted = task?.isCompleted ?: false,
-                                        completedTimestamp = task?.completedTimestamp,
-                                        hasAlarm = hasAlarm,
-                                        recurrence = recurrence,
-                                        parentRecurringTaskId = task?.parentRecurringTaskId
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = onDismiss) {
+                            Text("انصراف")
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Button(
+                            onClick = {
+                                if (title.isNotBlank()) {
+                                    onSave(
+                                        TaskEntity(
+                                            id = task?.id ?: 0,
+                                            title = title.trim(),
+                                            description = description.trim(),
+                                            category = category,
+                                            categoryColor = TaskCategories.getColorHex(category),
+                                            priority = priority,
+                                            dueDateJalali = dueDateJalali,
+                                            dueTime = dueTime.ifBlank { null },
+                                            isCompleted = task?.isCompleted ?: false,
+                                            completedTimestamp = task?.completedTimestamp,
+                                            hasAlarm = hasAlarm,
+                                            recurrence = recurrence,
+                                            parentRecurringTaskId = task?.parentRecurringTaskId
+                                        )
                                     )
-                                )
-                            }
-                        },
-                        enabled = title.isNotBlank(),
-                        modifier = Modifier.testTag("save_task_button")
-                    ) {
-                        Text("ذخیره")
+                                }
+                            },
+                            enabled = title.isNotBlank(),
+                            modifier = Modifier.testTag("save_task_button")
+                        ) {
+                            Text("ذخیره")
+                        }
                     }
                 }
             }
@@ -280,6 +380,7 @@ fun TaskEditDialog(
     if (showVoiceDialog) {
         VoiceToTaskDialog(
             isOpen = showVoiceDialog,
+            initialDate = initialDate,
             onDismiss = { showVoiceDialog = false },
             onSaveTask = { aiTask ->
                 title = aiTask.title

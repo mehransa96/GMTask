@@ -26,6 +26,11 @@ object TaskBackupManager {
             obj.put("title", task.title)
             obj.put("description", task.description)
             obj.put("category", task.category)
+            if (task.categoryColor != null) {
+                obj.put("categoryColor", task.categoryColor)
+            } else {
+                obj.put("categoryColor", JSONObject.NULL)
+            }
             obj.put("priority", task.priority.name)
             obj.put("dueDateJalali", task.dueDateJalali)
             if (task.dueTime != null) {
@@ -77,6 +82,9 @@ object TaskBackupManager {
 
             val description = obj.optString("description", "")
             val category = obj.optString("category", "عمومی")
+            val categoryColor = if (obj.has("categoryColor") && !obj.isNull("categoryColor")) {
+                obj.optString("categoryColor")
+            } else null
             val priorityStr = obj.optString("priority", TaskPriority.MEDIUM.name)
             val priority = try {
                 TaskPriority.valueOf(priorityStr)
@@ -114,6 +122,7 @@ object TaskBackupManager {
                     title = title,
                     description = description,
                     category = category,
+                    categoryColor = categoryColor,
                     priority = priority,
                     dueDateJalali = dueDateJalali,
                     dueTime = dueTime,

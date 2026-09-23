@@ -28,6 +28,7 @@ import com.example.data.TaskEntity
 import com.example.security.BiometricAuthManager
 import com.example.ui.MainTab
 import com.example.ui.TaskViewModel
+import com.example.ui.components.BiometricScreenLock
 import com.example.ui.components.LottieCompletionCelebrationOverlay
 import com.example.ui.components.TaskEditDialog
 import com.example.ui.screens.*
@@ -60,12 +61,18 @@ class MainActivity : FragmentActivity() {
             var isSettingsOpen by remember { mutableStateOf(false) }
 
             val isLocked = isBiometricLockEnabled && !isAppUnlocked
+            val biometricManager = remember { BiometricAuthManager(this@MainActivity) }
+            val biometricCap = remember {
+                runCatching { biometricManager.checkCapability() }
+                    .getOrDefault(com.example.security.BiometricCapability.NOT_SUPPORTED)
+            }
 
-            LaunchedEffect(isBiometricLockEnabled) {
-                if (isBiometricLockEnabled && !isAppUnlocked) {
-                    val biometricManager = BiometricAuthManager(this@MainActivity)
+            val triggerAuthentication = remember(biometricManager) {
+                {
                     biometricManager.authenticate(
                         activity = this@MainActivity,
+                        title = "ورود امن به GMTask",
+                        subtitle = "برای دسترسی به وظایف، تقویم و یادداشت‌ها هویت خود را تایید کنید",
                         onSuccess = {
                             viewModel.setAppUnlocked(true)
                             authErrorMessage = null
@@ -77,56 +84,24 @@ class MainActivity : FragmentActivity() {
                 }
             }
 
+            // Auto-trigger biometric prompt on startup if locked
+            LaunchedEffect(isBiometricLockEnabled, isAppUnlocked) {
+                if (isBiometricLockEnabled && !isAppUnlocked) {
+                    triggerAuthentication()
+                }
+            }
+
             TaskyarTheme(darkTheme = isDarkTheme) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
                     if (isLocked) {
-                        // Biometric Lock Screen
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(32.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Fingerprint,
-                                contentDescription = "قفل بیومتریک",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(80.dp)
-                            )
-                            Spacer(modifier = Modifier.height(24.dp))
-                            Text(
-                                text = "برنامه قفل است",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = authErrorMessage ?: "برای دسترسی به تسک‌یار، هویت خود را تایید کنید",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center
-                            )
-                            Spacer(modifier = Modifier.height(24.dp))
-                            Button(
-                                onClick = {
-                                    val biometricManager = BiometricAuthManager(this@MainActivity)
-                                    biometricManager.authenticate(
-                                        activity = this@MainActivity,
-                                        onSuccess = {
-                                            viewModel.setAppUnlocked(true)
-                                            authErrorMessage = null
-                                        },
-                                        onError = { authErrorMessage = it }
-                                    )
-                                }
-                            ) {
-                                Text("احراز هویت مجدد")
-                            }
-                        }
+                        BiometricScreenLock(
+                            onUnlockClick = { triggerAuthentication() },
+                            errorMessage = authErrorMessage,
+                            biometricCapability = biometricCap
+                        )
                     } else {
                         Scaffold(
                             bottomBar = {
@@ -188,6 +163,11 @@ class MainActivity : FragmentActivity() {
                                         onBack = { isSettingsOpen = false }
                                     )
                                 } else {
+                                    if (currentTab != MainTab.TASKS) {
+                                        BackHandler {
+                                            viewModel.setTab(MainTab.TASKS)
+                                        }
+                                    }
                                     when (currentTab) {
                                         MainTab.TASKS -> TaskListView(
                                             viewModel = viewModel,
@@ -230,7 +210,11 @@ class MainActivity : FragmentActivity() {
                                             viewModel.saveTask(updated)
                                             editingTask = null
                                         },
-                                        onDismiss = { editingTask = null }
+                                        onDismiss = { editingTask = null },
+                                        onDelete = { toDelete ->
+                                            viewModel.deleteTask(toDelete)
+                                            editingTask = null
+                                        }
                                     )
                                 }
 

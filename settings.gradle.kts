@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Taskyar"
+rootProject.name = "GMTask"
 include(":app")

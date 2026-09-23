@@ -33,7 +33,7 @@ class NotificationWorker(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 channelId,
-                "یادآورهای وظایف تسک‌یار",
+                "یادآورهای وظایف GMTask",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 description = "اعلان‌های مربوط به زمان انجام وظایف"

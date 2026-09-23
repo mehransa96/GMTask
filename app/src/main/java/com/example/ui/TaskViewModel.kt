@@ -5,15 +5,21 @@ import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.calendar.JalaliCalendar
 import com.example.calendar.JalaliDate
 import com.example.data.*
+import com.example.ai.*
+import com.example.sync.FirebaseSyncManager
+import com.example.sync.SyncState
+import com.example.sync.SyncStatus
 import com.example.ui.components.DayProgressData
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 
 enum class TaskStatusFilter(val titleFa: String) {
     ALL("همه"),
@@ -26,13 +32,24 @@ val Context.dataStore by preferencesDataStore(name = "settings_pref")
 class TaskViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository: TaskRepository
+    private val aiSettingsRepository: AiSettingsRepository
+    private val aiChatDao: AiChatDao
+    private val aiMemoryDao: AiMemoryDao
+    private val syncManager: FirebaseSyncManager
     private val context = application.applicationContext
+
+    val syncStatus: StateFlow<SyncStatus>
 
     private val KEY_DARK_THEME = booleanPreferencesKey("pref_dark_theme")
     private val KEY_TWO_COLUMN = booleanPreferencesKey("pref_two_column")
     private val KEY_FONT_SCALE = floatPreferencesKey("pref_font_scale")
     private val KEY_BIOMETRIC_LOCK = booleanPreferencesKey("pref_biometric_lock")
     private val KEY_SOUND_EFFECT = booleanPreferencesKey("pref_sound_effect")
+    private val KEY_RECENT_VOICE_COMMANDS = stringPreferencesKey("pref_recent_voice_commands_json")
+
+    val aiConfig: StateFlow<AiRequestConfig>
+    val allAiSettings: StateFlow<AllAiSettings>
+    val aiMemories: StateFlow<List<AiUserMemoryEntity>>
 
     val isDarkTheme: StateFlow<Boolean> = context.dataStore.data
         .map { it[KEY_DARK_THEME] ?: false }
@@ -54,6 +71,18 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         .map { it[KEY_SOUND_EFFECT] ?: true }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
+    val recentVoiceCommands: StateFlow<List<RecentVoiceCommand>> = context.dataStore.data
+        .map { prefs ->
+            val jsonStr = prefs[KEY_RECENT_VOICE_COMMANDS]
+            if (!jsonStr.isNullOrBlank()) {
+                val parsed = RecentVoiceCommand.listFromJsonString(jsonStr)
+                if (parsed.isNotEmpty()) parsed else RecentVoiceCommand.getDefaultInitialCommands()
+            } else {
+                RecentVoiceCommand.getDefaultInitialCommands()
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), RecentVoiceCommand.getDefaultInitialCommands())
+
     private val _isAppUnlocked = MutableStateFlow(false)
     val isAppUnlocked: StateFlow<Boolean> = _isAppUnlocked.asStateFlow()
 
@@ -69,8 +98,53 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
     private val _selectedCategoryFilter = MutableStateFlow<String?>("همه")
     val selectedCategoryFilter: StateFlow<String?> = _selectedCategoryFilter.asStateFlow()
 
+    private val _taskSortOrder = MutableStateFlow(TaskSortOrder.DEFAULT)
+    val taskSortOrder: StateFlow<TaskSortOrder> = _taskSortOrder.asStateFlow()
+
+    fun setTaskSortOrder(sortOrder: TaskSortOrder) {
+        _taskSortOrder.value = sortOrder
+    }
+
+    fun toggleCategorySorting() {
+        _taskSortOrder.value = if (_taskSortOrder.value == TaskSortOrder.CATEGORY) {
+            TaskSortOrder.DEFAULT
+        } else {
+            TaskSortOrder.CATEGORY
+        }
+    }
+
     private val _selectedStatusFilter = MutableStateFlow(TaskStatusFilter.ALL)
     val selectedStatusFilter: StateFlow<TaskStatusFilter> = _selectedStatusFilter.asStateFlow()
+
+    private val _isFocusMode = MutableStateFlow(false)
+    val isFocusMode: StateFlow<Boolean> = _isFocusMode.asStateFlow()
+
+    // Pagination & Infinite Scrolling
+    companion object {
+        const val INITIAL_PAGE_SIZE = 20
+        const val PAGE_INCREMENT = 20
+    }
+
+    private val _visibleTaskLimit = MutableStateFlow(INITIAL_PAGE_SIZE)
+    val visibleTaskLimit: StateFlow<Int> = _visibleTaskLimit.asStateFlow()
+
+    fun loadMoreTasks() {
+        _visibleTaskLimit.update { it + PAGE_INCREMENT }
+    }
+
+    fun resetPagination() {
+        _visibleTaskLimit.value = INITIAL_PAGE_SIZE
+    }
+
+    fun toggleFocusMode() {
+        resetPagination()
+        _isFocusMode.value = !_isFocusMode.value
+    }
+
+    fun setFocusMode(enabled: Boolean) {
+        resetPagination()
+        _isFocusMode.value = enabled
+    }
 
     // Lottie Celebrations State
     private val _showConfettiBurst = MutableStateFlow(false)
@@ -80,6 +154,8 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
     val showAllDoneCelebration: StateFlow<Boolean> = _showAllDoneCelebration.asStateFlow()
 
     val allTasks: StateFlow<List<TaskEntity>>
+    val allCategories: StateFlow<List<String>>
+    val tasksSortedByDate: StateFlow<List<TaskEntity>>
     val todayTasks: StateFlow<List<TaskEntity>>
     val todayPendingCount: StateFlow<Int>
     val totalPendingCount: StateFlow<Int>
@@ -91,11 +167,40 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
     private val _noteSearchQuery = MutableStateFlow("")
     val noteSearchQuery: StateFlow<String> = _noteSearchQuery.asStateFlow()
 
+    private val _noteSelectedTag = MutableStateFlow<String?>(null)
+    val noteSelectedTag: StateFlow<String?> = _noteSelectedTag.asStateFlow()
+
+    private val _dailyPulse = MutableStateFlow<DailyPulse?>(null)
+    val dailyPulse: StateFlow<DailyPulse?> = _dailyPulse.asStateFlow()
+
+    private val _isDailyPulseLoading = MutableStateFlow(false)
+    val isDailyPulseLoading: StateFlow<Boolean> = _isDailyPulseLoading.asStateFlow()
+
     init {
         val db = AppDatabase.getDatabase(context)
         repository = TaskRepository(context, db.taskDao(), db.noteDao())
+        syncManager = FirebaseSyncManager.getInstance(context, db.taskDao(), db.noteDao())
+        syncStatus = syncManager.syncStatus
+        aiChatDao = db.aiChatDao()
+        aiMemoryDao = db.aiMemoryDao()
+        aiSettingsRepository = AiSettingsRepository(context)
+
+        aiConfig = aiSettingsRepository.aiConfigFlow
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AiRequestConfig())
+
+        allAiSettings = aiSettingsRepository.allAiSettingsFlow
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AllAiSettings())
+
+        aiMemories = aiMemoryDao.getAllMemories()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
         allTasks = repository.getAllTasks()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+        allCategories = repository.getAllCategories()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+        tasksSortedByDate = repository.getAllTasksSortedByDate()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
         allNotes = repository.getAllNotes()
@@ -121,9 +226,73 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         selectedDateNote = _selectedDate.flatMapLatest { date ->
             repository.getNoteByDate(date.formatNumeric(false))
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+        // Automatically observe task changes and compute/update the Daily Pulse
+        viewModelScope.launch {
+            allTasks.combine(todayTasks) { all, today -> Pair(all, today) }
+                .collectLatest { (all, today) ->
+                    calculateDailyPulse(all, today, allNotes.value)
+                }
+        }
+
+        // Initialize default AI knowledge base & greeting in Room if first launch
+        viewModelScope.launch {
+            val existingMemories = aiMemoryDao.getAllMemoriesSync()
+            if (existingMemories.isEmpty()) {
+                val defaultMemories = listOf(
+                    AiUserMemoryEntity(
+                        memoryKey = "PROFILE",
+                        titleFa = "هویت و ایمیل کاربر",
+                        content = "نام: مهران | ایمیل: Mehran.sabzali96@gmail.com | نقش: مدیر ارشد پروژه و توسعه‌دهنده نرم‌افزار",
+                        category = "هویت"
+                    ),
+                    AiUserMemoryEntity(
+                        memoryKey = "WORK_STYLE",
+                        titleFa = "سبک کاری و ترجیحات زمانی",
+                        content = "علاقه‌مند به تکنیک پومودورو، دسته‌بندی با ماتریس آیزنهاور، اولویت‌بندی کارهای بحرانی در ساعات اوج صبح و حفظ تمرکز عمیق",
+                        category = "سبک کار"
+                    ),
+                    AiUserMemoryEntity(
+                        memoryKey = "COMMUNICATION",
+                        titleFa = "سبک پاسخگویی منشی هوشمند",
+                        content = "پاسخ‌ها به زبان فارسی ساختاریافته، رسمی و مؤدبانه، همراه با تیترهای مشخص، بولت‌پوینت‌های دقیق و استخراج خودکار تسک‌ها برای تقویم",
+                        category = "شخصی‌سازی"
+                    )
+                )
+                defaultMemories.forEach { aiMemoryDao.insertOrUpdateMemory(it) }
+            }
+
+            val existingMessages = aiChatDao.getAllMessagesSync()
+            if (existingMessages.isEmpty()) {
+                initSecretaryGreetingIfNeeded()
+            }
+        }
+    }
+
+    fun refreshDailyPulse() {
+        viewModelScope.launch {
+            calculateDailyPulse(allTasks.value, todayTasks.value, allNotes.value)
+        }
+    }
+
+    private suspend fun calculateDailyPulse(
+        all: List<TaskEntity>,
+        today: List<TaskEntity>,
+        notes: List<NoteEntity>
+    ) {
+        _isDailyPulseLoading.value = true
+        try {
+            val pulse = GeminiAiAssistant.generateDailyPulse(all, today, notes)
+            _dailyPulse.value = pulse
+        } catch (e: Exception) {
+            // Silently retain last known pulse or fallback
+        } finally {
+            _isDailyPulseLoading.value = false
+        }
     }
 
     fun setStatusFilter(filter: TaskStatusFilter) {
+        resetPagination()
         _selectedStatusFilter.value = filter
     }
 
@@ -140,10 +309,12 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setSearchQuery(query: String) {
+        resetPagination()
         _searchQuery.value = query
     }
 
     fun setCategoryFilter(category: String?) {
+        resetPagination()
         _selectedCategoryFilter.value = category
     }
 
@@ -192,6 +363,7 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
                 completedTimestamp = if (isCompleted) System.currentTimeMillis() else null
             )
             repository.updateTask(updated)
+            syncManager.pushTaskToCloud(updated)
 
             if (isCompleted) {
                 // Play subtle sound feedback if enabled
@@ -215,12 +387,30 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun insertTask(task: TaskEntity, onResult: ((Long) -> Unit)? = null) {
+        viewModelScope.launch {
+            val id = repository.insertTask(task)
+            val insertedTask = task.copy(id = id)
+            syncManager.pushTaskToCloud(insertedTask)
+            onResult?.invoke(id)
+        }
+    }
+
+    fun updateTask(task: TaskEntity) {
+        viewModelScope.launch {
+            repository.updateTask(task)
+            syncManager.pushTaskToCloud(task)
+        }
+    }
+
     fun saveTask(task: TaskEntity) {
         viewModelScope.launch {
             if (task.id == 0L) {
-                repository.insertTask(task)
+                val id = repository.insertTask(task)
+                syncManager.pushTaskToCloud(task.copy(id = id))
             } else {
                 repository.updateTask(task)
+                syncManager.pushTaskToCloud(task)
             }
         }
     }
@@ -228,12 +418,65 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
     fun deleteTask(task: TaskEntity) {
         viewModelScope.launch {
             repository.deleteTask(task)
+            syncManager.deleteTaskFromCloud(task.id)
+        }
+    }
+
+    fun deleteTaskById(id: Long) {
+        viewModelScope.launch {
+            repository.deleteTaskById(id)
+            syncManager.deleteTaskFromCloud(id)
         }
     }
 
     fun batchDeleteTasks(tasks: List<TaskEntity>) {
         viewModelScope.launch {
             repository.deleteTasks(tasks)
+            tasks.forEach { syncManager.deleteTaskFromCloud(it.id) }
+        }
+    }
+
+    // =============================================================================================
+    // CLOUD SYNCHRONIZATION & BACKUP (FIREBASE FIRESTORE)
+    // =============================================================================================
+
+    fun syncNow() {
+        viewModelScope.launch {
+            syncManager.syncNow()
+        }
+    }
+
+    fun backupToCloud(onComplete: ((Boolean, String) -> Unit)? = null) {
+        viewModelScope.launch {
+            val result = syncManager.backupToCloud()
+            if (result.isSuccess) {
+                onComplete?.invoke(true, "پشتیبان‌گیری ابری با موفقیت انجام شد.")
+            } else {
+                onComplete?.invoke(false, result.exceptionOrNull()?.localizedMessage ?: "خطا در ارتباط با سرور ابری")
+            }
+        }
+    }
+
+    fun restoreFromCloud(onComplete: ((Boolean, String) -> Unit)? = null) {
+        viewModelScope.launch {
+            val result = syncManager.restoreFromCloud()
+            if (result.isSuccess) {
+                onComplete?.invoke(true, "اطلاعات با موفقیت از فضای ابری بازیابی شد.")
+            } else {
+                onComplete?.invoke(false, result.exceptionOrNull()?.localizedMessage ?: "خطا در بازیابی اطلاعات")
+            }
+        }
+    }
+
+    fun setSyncCode(newCode: String) {
+        viewModelScope.launch {
+            syncManager.setSyncCode(newCode)
+        }
+    }
+
+    fun setAutoSyncEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            syncManager.setAutoSyncEnabled(enabled)
         }
     }
 
@@ -258,6 +501,20 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setNoteSearchQuery(query: String) {
         _noteSearchQuery.value = query
+    }
+
+    fun setNoteSelectedTag(tag: String?) {
+        _noteSelectedTag.value = tag
+    }
+
+    fun saveNote(note: NoteEntity) {
+        viewModelScope.launch {
+            if (note.content.isBlank() && note.title.isBlank()) {
+                repository.deleteNote(note)
+            } else {
+                repository.saveNote(note.copy(updatedAt = System.currentTimeMillis()))
+            }
+        }
     }
 
     fun saveDailyNote(date: String, content: String) {
@@ -327,6 +584,419 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
             }
         } catch (e: Exception) {
             Result.failure(e)
+        }
+    }
+
+    // --- Secretary / Smart Assistant Chat State (Backed by Room Database) ---
+    val secretaryMessages: StateFlow<List<AssistantChatMessage>> by lazy {
+        aiChatDao.getAllMessages()
+            .map { entities ->
+                entities.map { entity ->
+                    val suggestedTask = entity.suggestedTaskJson?.let { jsonStr ->
+                        try {
+                            val json = JSONObject(jsonStr)
+                            TaskEntity(
+                                title = json.optString("title"),
+                                dueDateJalali = json.optString("dueDateJalali"),
+                                dueTime = json.optString("dueTime").takeIf { it.isNotBlank() },
+                                priority = try { TaskPriority.valueOf(json.optString("priority", "HIGH")) } catch (e: Exception) { TaskPriority.HIGH },
+                                category = json.optString("category", "کاری"),
+                                hasAlarm = json.optBoolean("hasAlarm", true)
+                            )
+                        } catch (e: Exception) {
+                            null
+                        }
+                    }
+                    AssistantChatMessage(
+                        id = entity.messageId,
+                        role = if (entity.role == "user") ChatRole.USER else ChatRole.ASSISTANT,
+                        content = entity.content,
+                        timestamp = entity.timestamp,
+                        suggestedTask = suggestedTask,
+                        isTaskSaved = entity.isTaskSaved
+                    )
+                }
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
+
+    private val _isSecretaryThinking = MutableStateFlow(false)
+    val isSecretaryThinking: StateFlow<Boolean> = _isSecretaryThinking.asStateFlow()
+
+    fun initSecretaryGreetingIfNeeded() {
+        viewModelScope.launch {
+            val existing = aiChatDao.getAllMessagesSync()
+            if (existing.isEmpty()) {
+                val today = JalaliCalendar.now()
+                val tasks = todayTasks.value
+                val pending = tasks.count { !it.isCompleted }
+                val completed = tasks.count { it.isCompleted }
+                val overdue = allTasks.value.count { it.dueDateJalali < today.formatNumeric(false) && !it.isCompleted }
+
+                val greetingText = buildString {
+                    appendLine("سلام و درود! من دستیار و منشی هوشمند اختصاصی شما در **GMTask** هستم. 🤖✨")
+                    appendLine("👤 مدیریت اجرایی: **Mehran.sabzali96@gmail.com**")
+                    appendLine("📅 امروز: **${today.formatDetailed()}**")
+                    appendLine()
+                    if (tasks.isEmpty()) {
+                        appendLine("📌 در حال حاضر برای امروز برنامه فعالی ثبت نشده است. مایلید جلسات، قرارهای کاری یا وظایف جدید را با هم زمان‌بندی کنیم؟")
+                    } else {
+                        appendLine("📊 **گزارش راهبردی و وضعیت روزانه شما:**")
+                        appendLine("• وظایف در انتظار امروز: **$pending** مورد")
+                        appendLine("• وظایف انجام‌شده: **$completed** مورد")
+                        if (overdue > 0) {
+                            appendLine("• وظایف معوقه نیازمند اقدام: **$overdue** مورد ⚠️")
+                        }
+                        appendLine()
+                        appendLine("من برای تحلیل اولویت‌ها، تدوین جدول زمان‌بندی ساعت‌به‌ساعت، تقسیم کارهای سنگین و حفظ تمرکز حداکثری در خدمت شما هستم. از دکمه‌های سریع زیر یا پیام صوتی و متنی استفاده کنید!")
+                    }
+                }
+
+                aiChatDao.insertMessage(
+                    AiChatMessageEntity(
+                        role = "assistant",
+                        content = greetingText,
+                        providerName = aiConfig.value.provider.displayNameFa,
+                        modelName = aiConfig.value.getEffectiveModel()
+                    )
+                )
+            }
+        }
+    }
+
+    fun sendSecretaryMessage(text: String) {
+        if (text.isBlank()) return
+        val cleanText = text.trim()
+
+        viewModelScope.launch {
+            val userMsgEntity = AiChatMessageEntity(
+                role = "user",
+                content = cleanText,
+                providerName = aiConfig.value.provider.displayNameFa,
+                modelName = aiConfig.value.getEffectiveModel()
+            )
+            aiChatDao.insertMessage(userMsgEntity)
+            _isSecretaryThinking.value = true
+
+            try {
+                val currentHistory = secretaryMessages.value
+                val currentConfig = aiConfig.value
+                val currentMemories = aiMemories.value
+
+                val response = GeminiAiAssistant.chatWithSecretary(
+                    userMessage = cleanText,
+                    conversationHistory = currentHistory,
+                    allTasks = allTasks.value,
+                    todayTasks = todayTasks.value,
+                    notes = allNotes.value,
+                    config = currentConfig,
+                    memories = currentMemories
+                )
+
+                val taskJson = response.suggestedTask?.let { t ->
+                    JSONObject().apply {
+                        put("title", t.title)
+                        put("dueDateJalali", t.dueDateJalali)
+                        put("dueTime", t.dueTime ?: "")
+                        put("priority", t.priority.name)
+                        put("category", t.category)
+                        put("hasAlarm", t.hasAlarm)
+                    }.toString()
+                }
+
+                aiChatDao.insertMessage(
+                    AiChatMessageEntity(
+                        messageId = response.id,
+                        role = "assistant",
+                        content = response.content,
+                        providerName = currentConfig.provider.displayNameFa,
+                        modelName = currentConfig.getEffectiveModel(),
+                        suggestedTaskJson = taskJson,
+                        isTaskSaved = response.isTaskSaved
+                    )
+                )
+            } catch (e: Exception) {
+                val fallback = GeminiAiAssistant.generateLocalSecretaryResponse(
+                    input = cleanText,
+                    allTasks = allTasks.value,
+                    todayTasks = todayTasks.value,
+                    notes = allNotes.value
+                )
+                aiChatDao.insertMessage(
+                    AiChatMessageEntity(
+                        role = "assistant",
+                        content = fallback.content,
+                        providerName = "محلی (Local)",
+                        modelName = "هوشمند محلی"
+                    )
+                )
+            } finally {
+                _isSecretaryThinking.value = false
+            }
+        }
+    }
+
+    fun saveSuggestedTaskFromSecretary(messageId: String, task: TaskEntity) {
+        viewModelScope.launch {
+            saveTask(task)
+            val allMsgs = aiChatDao.getAllMessagesSync()
+            val target = allMsgs.firstOrNull { it.messageId == messageId }
+            if (target != null) {
+                aiChatDao.markTaskSaved(target.id)
+            }
+        }
+    }
+
+    fun clearSecretaryChat() {
+        viewModelScope.launch {
+            aiChatDao.clearAllMessages()
+            initSecretaryGreetingIfNeeded()
+        }
+    }
+
+    /**
+     * Automatically organizes and assigns realistic time slots for today's tasks
+     * according to chronotype energy peaks and task priorities.
+     */
+    fun autoOptimizeTodaySchedule(onComplete: (Int) -> Unit) {
+        viewModelScope.launch {
+            val tasks = todayTasks.value
+            if (tasks.isEmpty()) {
+                onComplete(0)
+                return@launch
+            }
+            val optimized = GeminiAiAssistant.autoAssignOptimalTimes(tasks)
+            repository.updateTasks(optimized)
+
+            val count = optimized.size
+            val msg = "من وظایف امروز شما ($count مورد) را بر مبنای ساعات اوج تمرکز، ریتم انرژی زیستی و اولویت‌ها زمان‌بندی کردم. اکنون جدول زمانی در تب برنامه‌ریزی به‌روزرسانی شده است."
+            aiChatDao.insertMessage(
+                AiChatMessageEntity(
+                    role = "assistant",
+                    content = msg,
+                    providerName = aiConfig.value.provider.displayNameFa,
+                    modelName = aiConfig.value.getEffectiveModel()
+                )
+            )
+            onComplete(count)
+        }
+    }
+
+    /**
+     * Requests high-value creative advice and actionable coaching based on the user's current workload.
+     */
+    fun requestCreativeAdvice(categoryHint: String = "عمومی", onResult: (String) -> Unit) {
+        viewModelScope.launch {
+            _isSecretaryThinking.value = true
+            try {
+                val all = allTasks.value
+                val today = todayTasks.value
+                val overdue = all.filter { !it.isCompleted && it.dueDateJalali < JalaliCalendar.now().formatNumeric(false) }
+
+                val prompt = buildString {
+                    appendLine("به عنوان مشاور ارشد بهره‌وری و مربی فردی خلاق:")
+                    appendLine("کاربر در سیستم مدیریت وظایف GMTask دارای مشخصات زیر است:")
+                    appendLine("- تعداد وظایف امروز: ${today.size} (در انتظار: ${today.count { !it.isCompleted }}، انجام‌شده: ${today.count { it.isCompleted }})")
+                    appendLine("- تعداد وظایف معوقه: ${overdue.size}")
+                    appendLine("- حیطه درخواستی: $categoryHint")
+                    if (today.any { !it.isCompleted }) {
+                        appendLine("عناوین کارهای در انتظار امروز:")
+                        today.filter { !it.isCompleted }.take(5).forEach {
+                            appendLine("• ${it.title} (اولویت: ${it.priority.titleFa})")
+                        }
+                    }
+                    appendLine("\nلطفاً یک راهنمای بسیار خلاقانه، الهام‌بخش، ساختاریافته و کاملاً کاربردی (شامل ۱. بینش روانشناختی/ایده نو، ۲. اقدام عملی ۲ دقیقه‌ای، ۳. توصیه برای تعادل ذهن) به زبان فارسی شیوا ارائه بده.")
+                }
+
+                val config = aiConfig.value
+                val reply = try {
+                    UniversalAiClient.generateChatResponse(
+                        config = config,
+                        systemPrompt = "شما یک مربی و مشاور فوق‌العاده خلاق، حکیم و راهنمای استراتژیک فردی هستید که با متدهای روز دنیا (مثل قانون ۲ دقیقه، تفکر اصول اولیه، تمرکز عمیق و ریتم بیولوژیکی) به مدیران راهکار می‌دهید.",
+                        history = emptyList(),
+                        userMessage = prompt
+                    )
+                } catch (e: Exception) {
+                    GeminiAiAssistant.generateLocalCreativeAdvice(categoryHint, today, overdue)
+                }
+                onResult(reply)
+            } finally {
+                _isSecretaryThinking.value = false
+            }
+        }
+    }
+
+    // --- AI Multi-Provider Configuration Methods ---
+    fun selectAiProvider(provider: AiProviderType) {
+        viewModelScope.launch {
+            aiSettingsRepository.saveProvider(provider)
+        }
+    }
+
+    fun saveProviderSettings(
+        provider: AiProviderType,
+        apiKey: String,
+        baseUrl: String,
+        model: String,
+        setAsActive: Boolean = true
+    ) {
+        viewModelScope.launch {
+            aiSettingsRepository.saveProviderSettings(
+                provider = provider,
+                apiKey = apiKey.trim(),
+                baseUrl = baseUrl.trim(),
+                model = model.trim(),
+                setAsActive = setAsActive
+            )
+        }
+    }
+
+    fun saveGeminiConfig(apiKey: String, model: String) {
+        viewModelScope.launch {
+            aiSettingsRepository.saveGeminiConfig(apiKey.trim(), model.trim())
+        }
+    }
+
+    fun saveOpenAiConfig(apiKey: String, baseUrl: String, model: String) {
+        viewModelScope.launch {
+            aiSettingsRepository.saveOpenAiConfig(apiKey.trim(), baseUrl.trim(), model.trim())
+        }
+    }
+
+    fun saveOpenRouterConfig(apiKey: String, model: String) {
+        viewModelScope.launch {
+            aiSettingsRepository.saveOpenRouterConfig(apiKey.trim(), model.trim())
+        }
+    }
+
+    fun saveClaudeConfig(apiKey: String, baseUrl: String, model: String) {
+        viewModelScope.launch {
+            aiSettingsRepository.saveClaudeConfig(apiKey.trim(), baseUrl.trim(), model.trim())
+        }
+    }
+
+    fun saveCustomAiConfig(apiKey: String, baseUrl: String, model: String) {
+        viewModelScope.launch {
+            aiSettingsRepository.saveCustomConfig(apiKey.trim(), baseUrl.trim(), model.trim())
+        }
+    }
+
+    fun testAiConnection(config: AiRequestConfig, onResult: (Result<String>) -> Unit) {
+        viewModelScope.launch {
+            val result = UniversalAiClient.testConnection(config)
+            onResult(result)
+        }
+    }
+
+    // --- AI User Memory / Knowledge Base Management Methods ---
+    fun addOrUpdateMemory(memory: AiUserMemoryEntity) {
+        viewModelScope.launch {
+            aiMemoryDao.insertOrUpdateMemory(memory.copy(updatedAt = System.currentTimeMillis()))
+        }
+    }
+
+    fun deleteMemory(id: Long) {
+        viewModelScope.launch {
+            aiMemoryDao.deleteMemoryById(id)
+        }
+    }
+
+    fun resetMemoriesToDefault() {
+        viewModelScope.launch {
+            aiMemoryDao.clearAllMemories()
+            val defaultMemories = listOf(
+                AiUserMemoryEntity(
+                    memoryKey = "PROFILE",
+                    titleFa = "هویت و ایمیل کاربر",
+                    content = "نام: مهران | ایمیل: Mehran.sabzali96@gmail.com | نقش: مدیر ارشد پروژه و توسعه‌دهنده نرم‌افزار",
+                    category = "هویت"
+                ),
+                AiUserMemoryEntity(
+                    memoryKey = "WORK_STYLE",
+                    titleFa = "سبک کاری و ترجیحات زمانی",
+                    content = "علاقه‌مند به تکنیک پومودورو، دسته‌بندی با ماتریس آیزنهاور، اولویت‌بندی کارهای بحرانی در ساعات اوج صبح و حفظ تمرکز عمیق",
+                    category = "سبک کار"
+                ),
+                AiUserMemoryEntity(
+                    memoryKey = "COMMUNICATION",
+                    titleFa = "سبک پاسخگویی منشی هوشمند",
+                    content = "پاسخ‌ها به زبان فارسی ساختاریافته، رسمی و مؤدبانه، همراه با تیترهای مشخص، بولت‌پوینت‌های دقیق و استخراج خودکار تسک‌ها برای تقویم",
+                    category = "شخصی‌سازی"
+                )
+            )
+            defaultMemories.forEach { aiMemoryDao.insertOrUpdateMemory(it) }
+        }
+    }
+
+    fun addRecentVoiceCommand(commandText: String, categoryHint: String? = null) {
+        val cleanText = commandText.trim()
+        if (cleanText.isBlank()) return
+
+        viewModelScope.launch {
+            context.dataStore.edit { prefs ->
+                val currentJson = prefs[KEY_RECENT_VOICE_COMMANDS]
+                val currentList = if (!currentJson.isNullOrBlank()) {
+                    RecentVoiceCommand.listFromJsonString(currentJson).toMutableList()
+                } else {
+                    RecentVoiceCommand.getDefaultInitialCommands().toMutableList()
+                }
+
+                val existingIndex = currentList.indexOfFirst { it.commandText.trim().equals(cleanText, ignoreCase = true) }
+                if (existingIndex != -1) {
+                    val existing = currentList[existingIndex]
+                    currentList.removeAt(existingIndex)
+                    currentList.add(0, existing.copy(
+                        timestamp = System.currentTimeMillis(),
+                        executionCount = existing.executionCount + 1,
+                        categoryHint = categoryHint ?: existing.categoryHint
+                    ))
+                } else {
+                    currentList.add(0, RecentVoiceCommand(
+                        commandText = cleanText,
+                        timestamp = System.currentTimeMillis(),
+                        categoryHint = categoryHint ?: guessCategoryFromText(cleanText),
+                        executionCount = 1
+                    ))
+                }
+
+                val trimmedList = currentList.take(25)
+                prefs[KEY_RECENT_VOICE_COMMANDS] = RecentVoiceCommand.listToJsonString(trimmedList)
+            }
+        }
+    }
+
+    fun removeRecentVoiceCommand(commandId: String) {
+        viewModelScope.launch {
+            context.dataStore.edit { prefs ->
+                val currentJson = prefs[KEY_RECENT_VOICE_COMMANDS]
+                val currentList = if (!currentJson.isNullOrBlank()) {
+                    RecentVoiceCommand.listFromJsonString(currentJson).toMutableList()
+                } else {
+                    RecentVoiceCommand.getDefaultInitialCommands().toMutableList()
+                }
+                currentList.removeAll { it.id == commandId }
+                prefs[KEY_RECENT_VOICE_COMMANDS] = RecentVoiceCommand.listToJsonString(currentList)
+            }
+        }
+    }
+
+    fun clearRecentVoiceCommands() {
+        viewModelScope.launch {
+            context.dataStore.edit { prefs ->
+                prefs[KEY_RECENT_VOICE_COMMANDS] = "[]"
+            }
+        }
+    }
+
+    private fun guessCategoryFromText(text: String): String {
+        return when {
+            text.contains("جلسه") || text.contains("کاری") || text.contains("پروژه") || text.contains("مدیر") || text.contains("تیم") -> "کاری"
+            text.contains("دارو") || text.contains("دکتر") || text.contains("بیمارستان") || text.contains("ورزش") || text.contains("سلامت") -> "سلامت"
+            text.contains("مالی") || text.contains("بانک") || text.contains("قسط") || text.contains("چک") || text.contains("حساب") -> "مالی"
+            text.contains("خرید") || text.contains("سوپرمارکت") || text.contains("فروشگاه") -> "خرید"
+            text.contains("درس") || text.contains("امتحان") || text.contains("مطالعه") || text.contains("کتاب") -> "آموزش"
+            text.contains("تماس") || text.contains("زنگ") || text.contains("پیام") -> "تماس"
+            else -> "عمومی"
         }
     }
 }

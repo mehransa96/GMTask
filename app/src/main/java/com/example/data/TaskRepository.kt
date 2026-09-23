@@ -11,7 +11,20 @@ class TaskRepository(
 ) {
     fun getAllTasks(): Flow<List<TaskEntity>> = taskDao.getAllTasks()
 
+    fun getAllTasksOrderedByDate(): Flow<List<TaskEntity>> = taskDao.getAllTasksOrderedByDate()
+
+    fun getAllTasksSortedByDate(): Flow<List<TaskEntity>> = taskDao.getAllTasksSortedByDate()
+
+    fun getTasksPaged(limit: Int, offset: Int): Flow<List<TaskEntity>> = taskDao.getTasksPaged(limit, offset)
+
     fun getTasksByDate(date: String): Flow<List<TaskEntity>> = taskDao.getTasksByDate(date)
+ 
+    fun getTasksByCategory(category: String): Flow<List<TaskEntity>> = taskDao.getTasksByCategory(category)
+
+    fun getTasksByDateAndCategory(date: String, category: String): Flow<List<TaskEntity>> =
+        taskDao.getTasksByDateAndCategory(date, category)
+
+    fun getAllCategories(): Flow<List<String>> = taskDao.getAllCategories()
 
     fun getHighPriorityTasksForDate(date: String): Flow<List<TaskEntity>> =
         taskDao.getHighPriorityTasksForDate(date)

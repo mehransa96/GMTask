@@ -1,6 +1,6 @@
 {
-  "name": "تسک‌یار (Taskyar)",
-  "description": "برنامه‌ریز هوشمند و مدیریت وظایف با تقویم شمسی، تبدیل صوت به تسک و هوش مصنوعی جمینای",
+  "name": "GMTask",
+  "description": "GMTask - دستیار و برنامه‌ریز هوشمند شخصی، تقویم و مدیریت جامع وظایف | Created by Mehran Sabzali",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

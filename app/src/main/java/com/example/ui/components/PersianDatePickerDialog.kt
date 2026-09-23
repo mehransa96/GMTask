@@ -152,7 +152,7 @@ fun PersianDatePickerDialog(
                                     selectedMonth == JalaliCalendar.now().month &&
                                     dayNum == JalaliCalendar.now().day)
                             val holidayInfo = com.example.calendar.PersianHolidays.getHoliday(selectedYear, selectedMonth, dayNum)
-                            val isFriday = (index % 7 == 6)
+                            val isFriday = com.example.calendar.PersianHolidays.isFriday(selectedYear, selectedMonth, dayNum)
                             val isHoliday = (holidayInfo != null || isFriday)
 
                             Box(
@@ -164,7 +164,8 @@ fun PersianDatePickerDialog(
                                         when {
                                             isSelected -> MaterialTheme.colorScheme.primary
                                             isToday -> MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
-                                            isHoliday -> holidayColor.copy(alpha = 0.08f)
+                                            holidayInfo != null -> holidayColor.copy(alpha = 0.12f)
+                                            isFriday -> holidayColor.copy(alpha = 0.06f)
                                             else -> Color.Transparent
                                         }
                                     )
@@ -179,7 +180,7 @@ fun PersianDatePickerDialog(
                                     fontWeight = if (isSelected || isToday || isHoliday) FontWeight.Bold else FontWeight.Normal,
                                     color = when {
                                         isSelected -> MaterialTheme.colorScheme.onPrimary
-                                        isHoliday -> holidayColor
+                                        holidayInfo != null || isFriday -> holidayColor
                                         isToday -> MaterialTheme.colorScheme.primary
                                         else -> MaterialTheme.colorScheme.onSurface
                                     }
@@ -190,6 +191,7 @@ fun PersianDatePickerDialog(
                 }
 
                 val currentSelectedHoliday = com.example.calendar.PersianHolidays.getHoliday(selectedYear, selectedMonth, selectedDay)
+                val isSelectedDayFriday = com.example.calendar.PersianHolidays.isFriday(selectedYear, selectedMonth, selectedDay)
                 if (currentSelectedHoliday != null) {
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
@@ -197,6 +199,14 @@ fun PersianDatePickerDialog(
                         style = MaterialTheme.typography.bodySmall,
                         color = holidayColor,
                         fontWeight = FontWeight.SemiBold
+                    )
+                } else if (isSelectedDayFriday) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "☕ جمعه (تعطیلی هفتگی)",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = holidayColor,
+                        fontWeight = FontWeight.Medium
                     )
                 }
 

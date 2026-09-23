@@ -1,23 +1,25 @@
 package com.example.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -28,6 +30,7 @@ import com.example.calendar.JalaliCalendar
 import com.example.data.TaskEntity
 import com.example.data.TaskPriority
 import com.example.data.TaskRecurrence
+import com.example.data.TaskCategories
 import com.example.ui.theme.*
 
 private sealed interface DeadlineUrgency {
@@ -36,7 +39,7 @@ private sealed interface DeadlineUrgency {
     data object Overdue : DeadlineUrgency
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun TaskItemCard(
     task: TaskEntity,
@@ -46,8 +49,11 @@ fun TaskItemCard(
     isSelected: Boolean = false,
     isSelectionMode: Boolean = false,
     onLongClick: (() -> Unit)? = null,
+    isGrid: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+    val haptic = LocalHapticFeedback.current
+
     val priorityColor = when (task.priority) {
         TaskPriority.URGENT -> UrgentRed
         TaskPriority.HIGH -> HighOrange
@@ -63,10 +69,8 @@ fun TaskItemCard(
             val todayStr = JalaliCalendar.now().formatNumeric(false)
             val dateComparison = task.dueDateJalali.compareTo(todayStr)
             if (dateComparison < 0) {
-                // Past due date
                 DeadlineUrgency.Overdue
             } else if (dateComparison == 0) {
-                // Due date is today; compare time against current hour and minute
                 val timeParts = task.dueTime.split(":")
                 if (timeParts.size == 2) {
                     val dueHour = timeParts[0].toIntOrNull() ?: 0
@@ -89,281 +93,588 @@ fun TaskItemCard(
         }
     }
 
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = when {
-            isSelected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-            task.isCompleted -> LowEmerald.copy(alpha = 0.05f)
-            else -> MaterialTheme.colorScheme.surface
-        },
-        tonalElevation = if (isSelected) 4.dp else if (task.isCompleted) 0.dp else 2.dp,
-        border = BorderStroke(
-            if (isSelected) 2.dp else 1.dp,
-            when {
-                isSelected -> MaterialTheme.colorScheme.primary
-                task.isCompleted -> LowEmerald.copy(alpha = 0.35f)
-                else -> MaterialTheme.colorScheme.outlineVariant
-            }
-        ),
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag("task_item_${task.id}")
-            .clip(RoundedCornerShape(16.dp))
-            .combinedClickable(
-                onClick = onClick,
-                onLongClick = onLongClick
-            )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+    val dismissState = rememberSwipeToDismissBoxState(
+        confirmValueChange = { dismissValue ->
             if (isSelectionMode) {
-                Checkbox(
-                    checked = isSelected,
-                    onCheckedChange = { onClick() },
-                    colors = CheckboxDefaults.colors(
-                        checkedColor = MaterialTheme.colorScheme.primary,
-                        uncheckedColor = MaterialTheme.colorScheme.outline
-                    ),
-                    modifier = Modifier.testTag("select_checkbox_${task.id}")
-                )
-                Spacer(modifier = Modifier.width(4.dp))
+                false
             } else {
-                // Checkbox with anchored soft-green circular accent when completed
-                Surface(
-                    shape = CircleShape,
-                    color = if (task.isCompleted) LowEmerald.copy(alpha = 0.16f)
-                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                    border = BorderStroke(
-                        1.dp,
-                        if (task.isCompleted) LowEmerald.copy(alpha = 0.5f)
-                        else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-                    ),
-                    modifier = Modifier.size(34.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        LottieAnimatedCheckbox(
-                            checked = task.isCompleted,
-                            onCheckedChange = onToggleCompleted,
-                            modifier = Modifier.testTag("task_checkbox_${task.id}")
+                when (dismissValue) {
+                    SwipeToDismissBoxValue.StartToEnd -> {
+                        // Swipe Right / Start-to-End: Toggle Complete with haptic feedback
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onToggleCompleted(!task.isCompleted)
+                        false // Snap card back smoothly
+                    }
+                    SwipeToDismissBoxValue.EndToStart -> {
+                        // Swipe Left / End-to-Start: Delete Task with haptic feedback
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onDelete()
+                        true // Dismiss card
+                    }
+                    SwipeToDismissBoxValue.Settled -> false
+                }
+            }
+        },
+        positionalThreshold = { totalDistance -> totalDistance * 0.35f }
+    )
+
+    SwipeToDismissBox(
+        state = dismissState,
+        enableDismissFromStartToEnd = !isSelectionMode,
+        enableDismissFromEndToStart = !isSelectionMode,
+        modifier = modifier.fillMaxWidth(),
+        backgroundContent = {
+            val direction = dismissState.dismissDirection
+            val isCompleting = direction == SwipeToDismissBoxValue.StartToEnd
+            val isDeleting = direction == SwipeToDismissBoxValue.EndToStart
+
+            val bgColor by animateColorAsState(
+                targetValue = when (dismissState.targetValue) {
+                    SwipeToDismissBoxValue.StartToEnd -> LowEmerald
+                    SwipeToDismissBoxValue.EndToStart -> MaterialTheme.colorScheme.error
+                    SwipeToDismissBoxValue.Settled -> when (direction) {
+                        SwipeToDismissBoxValue.StartToEnd -> LowEmerald.copy(alpha = 0.88f)
+                        SwipeToDismissBoxValue.EndToStart -> MaterialTheme.colorScheme.error.copy(alpha = 0.88f)
+                        else -> Color.Transparent
+                    }
+                },
+                label = "swipe_bg_color"
+            )
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(bgColor)
+                    .padding(horizontal = 16.dp),
+                contentAlignment = if (isCompleting) Alignment.CenterStart else Alignment.CenterEnd
+            ) {
+                if (isCompleting) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (task.isCompleted) Icons.Default.RemoveDone else Icons.Default.CheckCircle,
+                            contentDescription = "تکمیل وظیفه",
+                            tint = Color.White,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Text(
+                            text = if (task.isCompleted) "علامت به عنوان در انتظار" else "تکمیل وظیفه",
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp
+                        )
+                    }
+                } else if (isDeleting) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "حذف وظیفه",
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp
+                        )
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = "حذف وظیفه",
+                            tint = Color.White,
+                            modifier = Modifier.size(24.dp)
                         )
                     }
                 }
-
-                Spacer(modifier = Modifier.width(12.dp))
             }
-
-            Column(
-                modifier = Modifier.weight(1f)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+        }
+    ) {
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = when {
+                isSelected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                task.isCompleted -> LowEmerald.copy(alpha = 0.05f)
+                else -> MaterialTheme.colorScheme.surface
+            },
+            tonalElevation = if (isSelected) 3.dp else if (task.isCompleted) 0.dp else 1.5.dp,
+            border = BorderStroke(
+                if (isSelected) 2.dp else 1.dp,
+                when {
+                    isSelected -> MaterialTheme.colorScheme.primary
+                    task.isCompleted -> LowEmerald.copy(alpha = 0.35f)
+                    else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+                }
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("task_item_${task.id}")
+                .clip(RoundedCornerShape(14.dp))
+                .combinedClickable(
+                    onClick = onClick,
+                    onLongClick = onLongClick
+                )
+        ) {
+            if (isGrid) {
+                // Specialized 2-Column Grid Layout (Vertically organized, zero overflow)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(10.dp)
                 ) {
+                    // Top Action & Status Row
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (isSelectionMode) {
+                            Checkbox(
+                                checked = isSelected,
+                                onCheckedChange = { onClick() },
+                                modifier = Modifier
+                                    .size(24.dp)
+                                    .testTag("select_checkbox_${task.id}")
+                            )
+                        } else {
+                            Surface(
+                                shape = CircleShape,
+                                color = if (task.isCompleted) LowEmerald.copy(alpha = 0.16f)
+                                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (task.isCompleted) LowEmerald.copy(alpha = 0.5f)
+                                    else MaterialTheme.colorScheme.outlineVariant
+                                ),
+                                modifier = Modifier.size(28.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    LottieAnimatedCheckbox(
+                                        checked = task.isCompleted,
+                                        onCheckedChange = onToggleCompleted,
+                                        modifier = Modifier.testTag("task_checkbox_${task.id}")
+                                    )
+                                }
+                            }
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            // Priority Pill
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = if (task.isCompleted) priorityColor.copy(alpha = 0.1f) else priorityColor.copy(alpha = 0.18f)
+                            ) {
+                                Text(
+                                    text = task.priority.titleFa,
+                                    color = priorityColor,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+                                )
+                            }
+
+                            if (!isSelectionMode) {
+                                IconButton(
+                                    onClick = onDelete,
+                                    modifier = Modifier
+                                        .size(24.dp)
+                                        .testTag("delete_task_${task.id}")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Delete,
+                                        contentDescription = "حذف",
+                                        tint = MaterialTheme.colorScheme.error.copy(alpha = 0.6f),
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    // Title
                     Text(
                         text = task.title,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.bodyMedium,
                         fontWeight = if (task.isCompleted) FontWeight.Normal else FontWeight.SemiBold,
                         textDecoration = if (task.isCompleted) TextDecoration.LineThrough else TextDecoration.None,
                         color = if (task.isCompleted) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
                         else MaterialTheme.colorScheme.onSurface,
                         maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        lineHeight = 18.sp
                     )
-                }
 
-                if (task.description.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(3.dp))
-                    Text(
-                        text = task.description,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                    if (task.description.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = task.description,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    // Completed status badge
-                    if (task.isCompleted) {
+                    // Bottom Metadata Chips (FlowRow ensures no clipping)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        // Category with Color Tagging
+                        val categoryColor = TaskCategories.getColor(task.category, task.categoryColor)
                         Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = LowEmerald.copy(alpha = 0.15f)
+                            shape = RoundedCornerShape(5.dp),
+                            color = categoryColor.copy(alpha = 0.12f),
+                            border = BorderStroke(0.8.dp, categoryColor.copy(alpha = 0.35f))
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(3.dp),
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.5.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = null,
-                                    tint = LowEmerald,
-                                    modifier = Modifier.size(12.dp)
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .background(categoryColor, CircleShape)
                                 )
                                 Text(
-                                    text = "انجام شد",
-                                    color = LowEmerald,
+                                    text = task.category,
+                                    color = categoryColor,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 10.sp
+                                )
+                            }
+                        }
+
+                        // Due Time & Urgency
+                        if (task.dueTime != null) {
+                            val isOverdue = urgencyStatus is DeadlineUrgency.Overdue
+                            val isImminent = urgencyStatus is DeadlineUrgency.Imminent
+                            val badgeColor = when {
+                                isOverdue -> UrgentRed
+                                isImminent -> MediumAmber
+                                else -> MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+
+                            Surface(
+                                shape = RoundedCornerShape(5.dp),
+                                color = when {
+                                    isOverdue -> UrgentRed.copy(alpha = 0.12f)
+                                    isImminent -> MediumAmber.copy(alpha = 0.14f)
+                                    else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+                                }
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Schedule,
+                                        contentDescription = null,
+                                        tint = badgeColor,
+                                        modifier = Modifier.size(11.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(2.dp))
+                                    Text(
+                                        text = task.dueTime,
+                                        fontSize = 10.sp,
+                                        fontWeight = if (isOverdue || isImminent) FontWeight.Bold else FontWeight.Normal,
+                                        color = badgeColor
+                                    )
+                                }
+                            }
+                        }
+
+                        if (task.hasAlarm) {
+                            Icon(
+                                imageVector = Icons.Default.NotificationsActive,
+                                contentDescription = "اعلان",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(13.dp)
+                            )
+                        }
+
+                        if (task.recurrence != TaskRecurrence.NONE) {
+                            Icon(
+                                imageVector = Icons.Default.Repeat,
+                                contentDescription = "تکرار",
+                                tint = AccentTeal,
+                                modifier = Modifier.size(13.dp)
+                            )
+                        }
+                    }
+                }
+            } else {
+                // Standard Single-Column List Layout
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (isSelectionMode) {
+                        Checkbox(
+                            checked = isSelected,
+                            onCheckedChange = { onClick() },
+                            colors = CheckboxDefaults.colors(
+                                checkedColor = MaterialTheme.colorScheme.primary,
+                                uncheckedColor = MaterialTheme.colorScheme.outline
+                            ),
+                            modifier = Modifier.testTag("select_checkbox_${task.id}")
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                    } else {
+                        Surface(
+                            shape = CircleShape,
+                            color = if (task.isCompleted) LowEmerald.copy(alpha = 0.16f)
+                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                            border = BorderStroke(
+                                1.dp,
+                                if (task.isCompleted) LowEmerald.copy(alpha = 0.5f)
+                                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                            ),
+                            modifier = Modifier.size(34.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                LottieAnimatedCheckbox(
+                                    checked = task.isCompleted,
+                                    onCheckedChange = onToggleCompleted,
+                                    modifier = Modifier.testTag("task_checkbox_${task.id}")
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.width(12.dp))
+                    }
+
+                    Column(
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = task.title,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = if (task.isCompleted) FontWeight.Normal else FontWeight.SemiBold,
+                            textDecoration = if (task.isCompleted) TextDecoration.LineThrough else TextDecoration.None,
+                            color = if (task.isCompleted) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+                            else MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+
+                        if (task.description.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(3.dp))
+                            Text(
+                                text = task.description,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        // Wrap badges in FlowRow
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            // Completed badge
+                            if (task.isCompleted) {
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = LowEmerald.copy(alpha = 0.15f)
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Check,
+                                            contentDescription = null,
+                                            tint = LowEmerald,
+                                            modifier = Modifier.size(12.dp)
+                                        )
+                                        Text(
+                                            text = "انجام شد",
+                                            color = LowEmerald,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+                            }
+
+                            // Priority chip
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = if (task.isCompleted) priorityColor.copy(alpha = 0.08f) else priorityColor.copy(alpha = 0.15f)
+                            ) {
+                                Text(
+                                    text = task.priority.titleFa,
+                                    color = if (task.isCompleted) priorityColor.copy(alpha = 0.65f) else priorityColor,
                                     fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+
+                            // Category with Color Tagging
+                            val compactCatColor = TaskCategories.getColor(task.category, task.categoryColor)
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = compactCatColor.copy(alpha = 0.12f),
+                                border = BorderStroke(0.8.dp, compactCatColor.copy(alpha = 0.35f))
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(6.dp)
+                                            .background(compactCatColor, CircleShape)
+                                    )
+                                    Text(
+                                        text = task.category,
+                                        color = compactCatColor,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 11.sp
+                                    )
+                                }
+                            }
+
+                            // Due Time chip with Urgency Indicator
+                            if (task.dueTime != null) {
+                                when (urgencyStatus) {
+                                    is DeadlineUrgency.Overdue -> {
+                                        Surface(
+                                            shape = RoundedCornerShape(6.dp),
+                                            color = UrgentRed.copy(alpha = 0.14f),
+                                            border = BorderStroke(1.dp, UrgentRed.copy(alpha = 0.45f))
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Schedule,
+                                                    contentDescription = "زمان گذشته از موعد",
+                                                    tint = UrgentRed,
+                                                    modifier = Modifier.size(12.dp)
+                                                )
+                                                Text(
+                                                    text = "${task.dueTime} (گذشته از موعد)",
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = UrgentRed
+                                                )
+                                            }
+                                        }
+                                    }
+                                    is DeadlineUrgency.Imminent -> {
+                                        val remainingText = if (urgencyStatus.minutesRemaining <= 60) {
+                                            "${urgencyStatus.minutesRemaining} دقیقه مانده"
+                                        } else {
+                                            "کمتر از ۲ ساعت"
+                                        }
+                                        Surface(
+                                            shape = RoundedCornerShape(6.dp),
+                                            color = MediumAmber.copy(alpha = 0.16f),
+                                            border = BorderStroke(1.dp, MediumAmber.copy(alpha = 0.5f))
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Schedule,
+                                                    contentDescription = "نزدیک موعد ددلاین",
+                                                    tint = MediumAmber,
+                                                    modifier = Modifier.size(12.dp)
+                                                )
+                                                Text(
+                                                    text = "${task.dueTime} ($remainingText)",
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = MediumAmber
+                                                )
+                                            }
+                                        }
+                                    }
+                                    DeadlineUrgency.Normal -> {
+                                        Surface(
+                                            shape = RoundedCornerShape(6.dp),
+                                            color = MaterialTheme.colorScheme.surfaceVariant
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Schedule,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.size(12.dp)
+                                                )
+                                                Text(
+                                                    text = task.dueTime,
+                                                    fontSize = 11.sp,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (task.hasAlarm) {
+                                Icon(
+                                    imageVector = Icons.Default.NotificationsActive,
+                                    contentDescription = "دارای اعلان",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+
+                            if (task.recurrence != TaskRecurrence.NONE) {
+                                Icon(
+                                    imageVector = Icons.Default.Repeat,
+                                    contentDescription = "تکرار شونده",
+                                    tint = AccentTeal,
+                                    modifier = Modifier.size(14.dp)
                                 )
                             }
                         }
                     }
 
-                    // Priority chip
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = if (task.isCompleted) priorityColor.copy(alpha = 0.08f) else priorityColor.copy(alpha = 0.15f)
-                    ) {
-                        Text(
-                            text = task.priority.titleFa,
-                            color = if (task.isCompleted) priorityColor.copy(alpha = 0.65f) else priorityColor,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
-                    }
-
-                    // Category
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant
-                    ) {
-                        Text(
-                            text = task.category,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 11.sp,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
-                    }
-
-                    // Due Time chip with Urgency Indicator
-                    if (task.dueTime != null) {
-                        when (urgencyStatus) {
-                            is DeadlineUrgency.Overdue -> {
-                                Surface(
-                                    shape = RoundedCornerShape(6.dp),
-                                    color = UrgentRed.copy(alpha = 0.14f),
-                                    border = BorderStroke(1.dp, UrgentRed.copy(alpha = 0.45f))
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(3.dp),
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Schedule,
-                                            contentDescription = "زمان گذشته از موعد",
-                                            tint = UrgentRed,
-                                            modifier = Modifier.size(12.dp)
-                                        )
-                                        Text(
-                                            text = "${task.dueTime} (گذشته از موعد)",
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = UrgentRed
-                                        )
-                                    }
-                                }
-                            }
-                            is DeadlineUrgency.Imminent -> {
-                                val remainingText = if (urgencyStatus.minutesRemaining <= 60) {
-                                    "${urgencyStatus.minutesRemaining} دقیقه مانده"
-                                } else {
-                                    "کمتر از ۲ ساعت"
-                                }
-                                Surface(
-                                    shape = RoundedCornerShape(6.dp),
-                                    color = MediumAmber.copy(alpha = 0.16f),
-                                    border = BorderStroke(1.dp, MediumAmber.copy(alpha = 0.5f))
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(3.dp),
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Schedule,
-                                            contentDescription = "نزدیک موعد ددلاین",
-                                            tint = MediumAmber,
-                                            modifier = Modifier.size(12.dp)
-                                        )
-                                        Text(
-                                            text = "${task.dueTime} ($remainingText)",
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MediumAmber
-                                        )
-                                    }
-                                }
-                            }
-                            DeadlineUrgency.Normal -> {
-                                Surface(
-                                    shape = RoundedCornerShape(6.dp),
-                                    color = MaterialTheme.colorScheme.surfaceVariant
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(3.dp),
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Schedule,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(12.dp)
-                                        )
-                                        Text(
-                                            text = task.dueTime,
-                                            fontSize = 11.sp,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                            }
+                    if (!isSelectionMode) {
+                        IconButton(
+                            onClick = onDelete,
+                            modifier = Modifier.testTag("delete_task_${task.id}")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Delete,
+                                contentDescription = "حذف وظیفه",
+                                tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f),
+                                modifier = Modifier.size(20.dp)
+                            )
                         }
                     }
-
-                    if (task.hasAlarm) {
-                        Icon(
-                            imageVector = Icons.Default.NotificationsActive,
-                            contentDescription = "دارای اعلان",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(14.dp)
-                        )
-                    }
-
-                    if (task.recurrence != TaskRecurrence.NONE) {
-                        Icon(
-                            imageVector = Icons.Default.Repeat,
-                            contentDescription = "تکرار شونده",
-                            tint = AccentTeal,
-                            modifier = Modifier.size(14.dp)
-                        )
-                    }
-                }
-            }
-
-            if (!isSelectionMode) {
-                IconButton(
-                    onClick = onDelete,
-                    modifier = Modifier.testTag("delete_task_${task.id}")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = "حذف وظیفه",
-                        tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f),
-                        modifier = Modifier.size(20.dp)
-                    )
                 }
             }
         }
