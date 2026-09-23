@@ -8,6 +8,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -26,6 +27,8 @@ import com.example.data.TaskEntity
 import com.example.security.BiometricAuthManager
 import com.example.security.BiometricCapability
 import com.example.ui.TaskViewModel
+import com.example.ui.components.CreatorTagBadge
+import com.example.ui.components.FirebaseCloudSyncCard
 import com.example.util.TaskBackupManager
 import kotlinx.coroutines.launch
 
@@ -45,6 +48,7 @@ fun SettingsView(
     val isBiometricEnabled by viewModel.isBiometricLockEnabled.collectAsState()
     val isSoundEnabled by viewModel.isSoundEffectEnabled.collectAsState()
     val fontScale by viewModel.fontScale.collectAsState()
+    val syncStatus by viewModel.syncStatus.collectAsState()
 
     val biometricManager = remember { BiometricAuthManager(context) }
     val biometricCap = remember { biometricManager.checkCapability() }
@@ -107,11 +111,17 @@ fun SettingsView(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        text = "تنظیمات برنامه",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "تنظیمات GMTask",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        CreatorTagBadge()
+                    }
                 },
                 navigationIcon = {
                     if (onBack != null) {
@@ -241,8 +251,38 @@ fun SettingsView(
 
             Spacer(modifier = Modifier.height(20.dp))
 
+            // Cloud Synchronization & Backup Section (Firebase Firestore)
+            Text(
+                "همگام‌سازی ابری و چند دستگاهی (Firebase)",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+
+            FirebaseCloudSyncCard(
+                syncStatus = syncStatus,
+                onSyncNow = { viewModel.syncNow() },
+                onBackupToCloud = {
+                    viewModel.backupToCloud { success, msg ->
+                        coroutineScope.launch { snackbarHostState.showSnackbar(msg) }
+                    }
+                },
+                onRestoreFromCloud = {
+                    viewModel.restoreFromCloud { success, msg ->
+                        coroutineScope.launch { snackbarHostState.showSnackbar(msg) }
+                    }
+                },
+                onSetSyncCode = { code ->
+                    viewModel.setSyncCode(code)
+                    coroutineScope.launch { snackbarHostState.showSnackbar("اتصال به کد همگام‌سازی انجام شد") }
+                },
+                onToggleAutoSync = { enabled -> viewModel.setAutoSyncEnabled(enabled) }
+            )
+
+            Spacer(modifier = Modifier.height(20.dp))
+
             // Backup and Restore Section (JSON)
-            Text("پشتیبان‌گیری و بازیابی اطلاعات (Backup)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("پشتیبان‌گیری و بازیابی محلی (JSON)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Spacer(modifier = Modifier.height(8.dp))
 
             Surface(
@@ -323,20 +363,93 @@ fun SettingsView(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("قفل بیومتریک / اثر انگشت", fontWeight = FontWeight.SemiBold)
-                            Text(
-                                text = if (biometricCap == BiometricCapability.NOT_SUPPORTED) "دستگاه شما پشتیبانی نمی‌کند"
-                                else "ورود به برنامه با اثر انگشت یا رمز دستگاه",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+                                modifier = Modifier.size(40.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.Fingerprint,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column {
+                                Text("قفل برنامه با اثر انگشت یا رمز (PIN)", fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    text = when (biometricCap) {
+                                        BiometricCapability.NOT_SUPPORTED -> "سخت‌افزار بیومتریک در دستگاه شما شناسایی نشد"
+                                        BiometricCapability.NONE_ENROLLED -> "اثر انگشت تعریف نشده؛ قفل با رمز/الگوی دستگاه فعال است"
+                                        BiometricCapability.AVAILABLE -> "احراز هویت بیومتریک و رمز هنگام اجرای برنامه"
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                         Switch(
                             checked = isBiometricEnabled,
-                            onCheckedChange = { viewModel.setBiometricLock(it) },
+                            onCheckedChange = { enabled ->
+                                viewModel.setBiometricLock(enabled)
+                                coroutineScope.launch {
+                                    snackbarHostState.showSnackbar(
+                                        if (enabled) "قفل بیومتریک و رمز برنامه فعال شد."
+                                        else "قفل برنامه غیرفعال شد."
+                                    )
+                                }
+                            },
                             enabled = biometricCap != BiometricCapability.NOT_SUPPORTED
                         )
+                    }
+
+                    if (isBiometricEnabled) {
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "تست فوری احراز هویت بیومتریک",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            OutlinedButton(
+                                onClick = {
+                                    (context as? androidx.fragment.app.FragmentActivity)?.let { act ->
+                                        biometricManager.authenticate(
+                                            activity = act,
+                                            title = "تست احراز هویت بیومتریک",
+                                            subtitle = "برای اطمینان از عملکرد صحیح قفل، احراز هویت کنید",
+                                            onSuccess = {
+                                                coroutineScope.launch {
+                                                    snackbarHostState.showSnackbar("احراز هویت بیومتریک با موفقیت انجام شد ✅")
+                                                }
+                                            },
+                                            onError = { err ->
+                                                coroutineScope.launch {
+                                                    snackbarHostState.showSnackbar(err)
+                                                }
+                                            }
+                                        )
+                                    }
+                                },
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                            ) {
+                                Icon(Icons.Default.Security, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("تست سنسور", fontSize = 12.sp)
+                            }
+                        }
                     }
                 }
             }
@@ -361,7 +474,59 @@ fun SettingsView(
                     }
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "برای دسترسی سریع، انگشت خود را روی صفحه اصلی گوشی نگه داشته و ویجت «تسک‌یار: وظایف مهم امروز» را اضافه کنید. از طریق ویجت می‌توانید تسک‌ها را مستقیماً انجام دهید.",
+                        text = "برای دسترسی سریع، انگشت خود را روی صفحه اصلی گوشی نگه داشته و ویجت «GMTask: وظایف مهم امروز» را اضافه کنید. از طریق ویجت می‌توانید تسک‌ها را مستقیماً انجام دهید.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        lineHeight = 20.sp
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            // About GMTask
+            Text("درباره برنامه", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 2.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(38.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = "GM",
+                                        fontWeight = FontWeight.Black,
+                                        fontSize = 15.sp,
+                                        color = MaterialTheme.colorScheme.onPrimary
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column {
+                                Text("GMTask", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                                Text("Mehran.sabzali96@gmail.com", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                            }
+                        }
+
+                        CreatorTagBadge()
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = "برنامه مدیریت هوشمند وظایف، برنامه‌ریزی روزانه با هوش مصنوعی، تقویم جلالی، ماتریس آیزنهاور و دستیار اجرایی پیشرفته.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         lineHeight = 20.sp

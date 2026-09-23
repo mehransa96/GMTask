@@ -9,6 +9,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
@@ -27,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.calendar.JalaliCalendar
@@ -34,8 +36,10 @@ import com.example.calendar.JalaliDate
 import com.example.calendar.PersianHolidays
 import com.example.data.TaskEntity
 import com.example.ui.TaskViewModel
+import com.example.ui.components.CreatorTagBadge
 import com.example.ui.components.EmptyTasksState
 import com.example.ui.components.TaskItemCard
+import com.example.ui.components.VoiceToTaskDialog
 
 @Composable
 fun CalendarView(
@@ -51,6 +55,7 @@ fun CalendarView(
 
     var noteText by remember(dailyNote) { mutableStateOf(dailyNote?.content ?: "") }
     var isEditingNote by remember { mutableStateOf(false) }
+    var showVoiceDialogForDate by remember { mutableStateOf(false) }
 
     var currentYear by remember { mutableIntStateOf(selectedDate.year) }
     var currentMonth by remember { mutableIntStateOf(selectedDate.month) }
@@ -58,6 +63,9 @@ fun CalendarView(
     val today = remember { JalaliCalendar.now() }
     val daysInMonth = JalaliCalendar.getDaysInMonth(currentYear, currentMonth)
     val startDayOfWeek = JalaliCalendar.getDayOfWeek(currentYear, currentMonth, 1)
+    val monthHolidays = remember(currentYear, currentMonth) {
+        PersianHolidays.getMonthHolidays(currentYear, currentMonth)
+    }
 
     // Holiday red accent color
     val holidayColor = Color(0xFFE53935)
@@ -67,7 +75,46 @@ fun CalendarView(
             .fillMaxSize()
             .padding(horizontal = 16.dp)
     ) {
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(4.dp))
+
+        // Top Brand Header Row
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "GM",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Black,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                    }
+                }
+                Text(
+                    text = "GMTask تقویم",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+
+            CreatorTagBadge()
+        }
+
+        Spacer(modifier = Modifier.height(4.dp))
 
         // Month Selector Header Card
         Surface(
@@ -112,6 +159,22 @@ fun CalendarView(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
+
+                    if (monthHolidays.isNotEmpty()) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = holidayColor.copy(alpha = 0.12f),
+                            border = BorderStroke(0.8.dp, holidayColor.copy(alpha = 0.28f))
+                        ) {
+                            Text(
+                                text = "${monthHolidays.size} تعطیلی",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = holidayColor,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
 
                     // Quick Return to Today pill if browsing another month/year
                     if (currentYear != today.year || currentMonth != today.month) {
@@ -207,7 +270,7 @@ fun CalendarView(
                     val isSelected = (selectedDate.year == currentYear && selectedDate.month == currentMonth && selectedDate.day == dayNum)
                     val isToday = (today.year == currentYear && today.month == currentMonth && today.day == dayNum)
                     val holidayInfo = PersianHolidays.getHoliday(currentYear, currentMonth, dayNum)
-                    val isFriday = (idx % 7 == 6)
+                    val isFriday = PersianHolidays.isFriday(currentYear, currentMonth, dayNum)
                     val isHoliday = (holidayInfo != null || isFriday)
                     val hasTasks = allTasks.any { it.dueDateJalali == dateStr }
 
@@ -220,7 +283,8 @@ fun CalendarView(
                                 when {
                                     isSelected -> MaterialTheme.colorScheme.primary
                                     isToday -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-                                    isHoliday -> holidayColor.copy(alpha = 0.07f)
+                                    holidayInfo != null -> holidayColor.copy(alpha = 0.12f)
+                                    isFriday -> holidayColor.copy(alpha = 0.06f)
                                     else -> Color.Transparent
                                 }
                             )
@@ -229,6 +293,12 @@ fun CalendarView(
                                     Modifier.border(
                                         1.dp,
                                         MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                                        RoundedCornerShape(10.dp)
+                                    )
+                                } else if (holidayInfo != null && !isSelected) {
+                                    Modifier.border(
+                                        1.dp,
+                                        holidayColor.copy(alpha = 0.35f),
                                         RoundedCornerShape(10.dp)
                                     )
                                 } else Modifier
@@ -250,7 +320,7 @@ fun CalendarView(
                                 fontWeight = if (isSelected || isToday || isHoliday) FontWeight.Bold else FontWeight.SemiBold,
                                 color = when {
                                     isSelected -> MaterialTheme.colorScheme.onPrimary
-                                    isHoliday -> holidayColor
+                                    holidayInfo != null || isFriday -> holidayColor
                                     isToday -> MaterialTheme.colorScheme.primary
                                     else -> MaterialTheme.colorScheme.onSurface
                                 }
@@ -290,6 +360,110 @@ fun CalendarView(
 
         Spacer(modifier = Modifier.height(8.dp))
 
+        // Official Holidays of this Month Section
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Celebration,
+                            contentDescription = null,
+                            tint = holidayColor,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "تعطیلات رسمی ${JalaliDate(currentYear, currentMonth, 1).getMonthName()}",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    Text(
+                        text = if (monthHolidays.isNotEmpty()) "${monthHolidays.size} مناسبت" else "بدون تعطیلی",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (monthHolidays.isNotEmpty()) holidayColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                if (monthHolidays.isEmpty()) {
+                    Text(
+                        text = "در این ماه به جز روزهای جمعه، تعطیل رسمی دیگری در تقویم کشور ثبت نشده است.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 11.sp
+                    )
+                } else {
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        items(monthHolidays) { h ->
+                            val isChipSelected = (selectedDate.year == currentYear &&
+                                    selectedDate.month == currentMonth &&
+                                    selectedDate.day == h.day)
+
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (isChipSelected) holidayColor else holidayColor.copy(alpha = 0.08f),
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (isChipSelected) holidayColor else holidayColor.copy(alpha = 0.35f)
+                                ),
+                                modifier = Modifier
+                                    .clickable {
+                                        viewModel.setSelectedDate(JalaliDate(currentYear, currentMonth, h.day))
+                                    }
+                                    .testTag("holiday_chip_${h.day}")
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                ) {
+                                    Text(
+                                        text = "${h.day}",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = if (isChipSelected) Color.White else holidayColor
+                                    )
+                                    Text(
+                                        text = "•",
+                                        fontSize = 11.sp,
+                                        color = if (isChipSelected) Color.White.copy(alpha = 0.7f) else holidayColor.copy(alpha = 0.5f)
+                                    )
+                                    Text(
+                                        text = h.title,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = if (isChipSelected) Color.White else MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
         // Selected Date Section Header & Actions
         val selectedHoliday = PersianHolidays.getHoliday(selectedDate.year, selectedDate.month, selectedDate.day)
         val isSelectedDateFriday = PersianHolidays.isFriday(selectedDate.year, selectedDate.month, selectedDate.day)
@@ -314,6 +488,21 @@ fun CalendarView(
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                // Voice Add Task for this date
+                FilledTonalIconButton(
+                    onClick = { showVoiceDialogForDate = true },
+                    modifier = Modifier
+                        .size(36.dp)
+                        .testTag("btn_calendar_voice_add")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Mic,
+                        contentDescription = "ثبت صوتی وظیفه برای این تاریخ",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+
                 // Daily Note Button
                 FilledTonalIconButton(
                     onClick = { isEditingNote = !isEditingNote },
@@ -507,5 +696,17 @@ fun CalendarView(
                 item { Spacer(modifier = Modifier.height(72.dp)) }
             }
         }
+    }
+
+    if (showVoiceDialogForDate) {
+        VoiceToTaskDialog(
+            isOpen = showVoiceDialogForDate,
+            initialDate = selectedDate,
+            onDismiss = { showVoiceDialogForDate = false },
+            onSaveTask = { task ->
+                viewModel.saveTask(task)
+                showVoiceDialogForDate = false
+            }
+        )
     }
 }

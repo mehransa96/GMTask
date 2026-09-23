@@ -10,6 +10,7 @@ data class TaskEntity(
     val title: String,
     val description: String = "",
     val category: String = "کاری",
+    val categoryColor: String? = null, // Color tagging hex code e.g. "#3B82F6"
     val priority: TaskPriority = TaskPriority.MEDIUM,
     val dueDateJalali: String, // Format: YYYY/MM/DD e.g. "1403/07/01"
     val dueTime: String? = null, // Format: HH:mm e.g. "14:30"

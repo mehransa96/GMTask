@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -9,6 +10,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -24,22 +26,35 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.calendar.JalaliCalendar
+import com.example.calendar.PersianHolidays
 import com.example.data.TaskEntity
+import com.example.data.TaskPriority
+import com.example.data.TaskCategories
+import com.example.data.TaskSortOrder
+import com.example.ui.MainTab
 import com.example.ui.TaskStatusFilter
 import com.example.ui.TaskViewModel
+import com.example.sync.SyncState
+import com.example.ui.components.DailyPulseWidget
 import com.example.ui.components.EmptyTasksState
+import com.example.ui.components.FocusModeBanner
+import com.example.ui.components.FocusModeEmptyState
+import com.example.ui.components.GMTaskBrandHeader
 import com.example.ui.components.TaskItemCard
 import com.example.ui.components.VoiceToTaskDialog
 import com.example.ui.theme.*
@@ -56,10 +71,15 @@ fun TaskListView(
     modifier: Modifier = Modifier
 ) {
     val allTasks by viewModel.allTasks.collectAsState()
+    val allCategories by viewModel.allCategories.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
     val selectedCategory by viewModel.selectedCategoryFilter.collectAsState()
     val selectedStatus by viewModel.selectedStatusFilter.collectAsState()
+    val sortOrder by viewModel.taskSortOrder.collectAsState()
     val isTwoColumn by viewModel.isTwoColumnLayout.collectAsState()
+    val isFocusMode by viewModel.isFocusMode.collectAsState()
+    val visibleTaskLimit by viewModel.visibleTaskLimit.collectAsState()
+    val syncStatus by viewModel.syncStatus.collectAsState()
 
     val today = remember { JalaliCalendar.now() }
     val todayDateStr = remember { today.formatNumeric(false) }
@@ -70,42 +90,106 @@ fun TaskListView(
     }
     val todayCompletedCount = remember(rawTodayTasks) { rawTodayTasks.count { it.isCompleted } }
     val todayTotalCount = rawTodayTasks.size
-    val todayProgress = remember(todayCompletedCount, todayTotalCount) {
-        if (todayTotalCount > 0) todayCompletedCount.toFloat() / todayTotalCount.toFloat() else 0f
-    }
 
-    val categoryList = remember {
-        listOf(
-            CategoryItem("همه", Icons.Default.Apps, PrimaryBlue),
-            CategoryItem("کاری", Icons.Default.WorkOutline, CategoryWork),
-            CategoryItem("شخصی", Icons.Default.PersonOutline, CategoryPersonal),
-            CategoryItem("تحصیلی", Icons.Default.School, CategoryStudy),
-            CategoryItem("خرید", Icons.Default.ShoppingCart, CategoryShopping),
-            CategoryItem("سلامت", Icons.Default.FavoriteBorder, CategoryHealth),
-            CategoryItem("عمومی", Icons.Default.Label, CategoryGeneral)
-        )
-    }
-
-    val filteredTasks = remember(allTasks, searchQuery, selectedCategory, selectedStatus) {
+    // Focus Mode Tasks: strictly High Priority (HIGH & URGENT) and Due Today
+    val rawFocusTodayTasks = remember(allTasks, todayDateStr) {
         allTasks.filter { task ->
-            val matchesQuery = searchQuery.isBlank() ||
-                    task.title.contains(searchQuery, ignoreCase = true) ||
-                    task.description.contains(searchQuery, ignoreCase = true)
-            val matchesCat = selectedCategory == "همه" || selectedCategory == null || task.category == selectedCategory
-            val matchesStatus = when (selectedStatus) {
-                TaskStatusFilter.ALL -> true
-                TaskStatusFilter.PENDING -> !task.isCompleted
-                TaskStatusFilter.COMPLETED -> task.isCompleted
+            task.dueDateJalali == todayDateStr &&
+            (task.priority == TaskPriority.HIGH || task.priority == TaskPriority.URGENT)
+        }
+    }
+    val focusCompletedCount = remember(rawFocusTodayTasks) { rawFocusTodayTasks.count { it.isCompleted } }
+    val focusTotalCount = rawFocusTodayTasks.size
+
+    val categoryList = remember(allCategories) {
+        val predefined = TaskCategories.ALL_CATEGORIES.map { cat ->
+            CategoryItem(cat.titleFa, cat.icon, cat.color)
+        }
+        val custom = allCategories
+            .filter { catName -> predefined.none { it.name.equals(catName, ignoreCase = true) } }
+            .map { catName ->
+                CategoryItem(catName, Icons.Default.Label, CategoryGeneral)
             }
-            matchesQuery && matchesCat && matchesStatus
+        listOf(CategoryItem("همه", Icons.Default.Apps, PrimaryBlue)) + predefined + custom
+    }
+
+    val dailyCategoryCounts = remember(allTasks, todayDateStr) {
+        val todayAll = allTasks.filter { it.dueDateJalali == todayDateStr }
+        val map = mutableMapOf<String, Int>()
+        map["همه"] = todayAll.size
+        todayAll.forEach { task ->
+            map[task.category] = (map[task.category] ?: 0) + 1
+        }
+        map
+    }
+
+    val filteredTasks = remember(allTasks, searchQuery, selectedCategory, selectedStatus, isFocusMode, todayDateStr) {
+        if (isFocusMode) {
+            allTasks.filter { task ->
+                val isDueToday = task.dueDateJalali == todayDateStr
+                val isHighPriority = task.priority == TaskPriority.HIGH || task.priority == TaskPriority.URGENT
+                val matchesStatus = when (selectedStatus) {
+                    TaskStatusFilter.ALL -> true
+                    TaskStatusFilter.PENDING -> !task.isCompleted
+                    TaskStatusFilter.COMPLETED -> task.isCompleted
+                }
+                isDueToday && isHighPriority && matchesStatus
+            }
+        } else {
+            allTasks.filter { task ->
+                val matchesQuery = searchQuery.isBlank() ||
+                        task.title.contains(searchQuery, ignoreCase = true) ||
+                        task.description.contains(searchQuery, ignoreCase = true)
+                val matchesCat = selectedCategory == "همه" || selectedCategory == null || task.category == selectedCategory
+                val matchesStatus = when (selectedStatus) {
+                    TaskStatusFilter.ALL -> true
+                    TaskStatusFilter.PENDING -> !task.isCompleted
+                    TaskStatusFilter.COMPLETED -> task.isCompleted
+                }
+                matchesQuery && matchesCat && matchesStatus
+            }
         }
     }
 
-    val todayTasks = remember(filteredTasks, todayDateStr) {
-        filteredTasks.filter { it.dueDateJalali == todayDateStr }
+    // Windowed / Paged items to maintain 60fps and low memory overhead
+    val visibleTasks = remember(filteredTasks, visibleTaskLimit) {
+        filteredTasks.take(visibleTaskLimit)
     }
-    val otherTasks = remember(filteredTasks, todayDateStr) {
-        filteredTasks.filter { it.dueDateJalali != todayDateStr }
+    val hasMoreTasks = filteredTasks.size > visibleTaskLimit
+
+    val todayTasks = remember(visibleTasks, todayDateStr, isFocusMode, sortOrder) {
+        val base = if (isFocusMode) visibleTasks else visibleTasks.filter { it.dueDateJalali == todayDateStr }
+        when (sortOrder) {
+            TaskSortOrder.CATEGORY -> base.sortedWith(
+                compareBy<TaskEntity> { it.isCompleted }
+                    .thenBy { it.category }
+                    .thenByDescending { it.priority.level }
+                    .thenBy { it.dueTime ?: "99:99" }
+            )
+            TaskSortOrder.TIME -> base.sortedWith(
+                compareBy<TaskEntity> { it.isCompleted }
+                    .thenBy { it.dueTime ?: "99:99" }
+                    .thenByDescending { it.priority.level }
+            )
+            TaskSortOrder.PRIORITY -> base.sortedWith(
+                compareBy<TaskEntity> { it.isCompleted }
+                    .thenByDescending { it.priority.level }
+                    .thenBy { it.dueTime ?: "99:99" }
+            )
+            TaskSortOrder.DEFAULT -> base
+        }
+    }
+    val otherTasks = remember(visibleTasks, todayDateStr, isFocusMode, sortOrder) {
+        val base = if (isFocusMode) emptyList() else visibleTasks.filter { it.dueDateJalali != todayDateStr }
+        when (sortOrder) {
+            TaskSortOrder.CATEGORY -> base.sortedWith(
+                compareBy<TaskEntity> { it.isCompleted }
+                    .thenBy { it.category }
+                    .thenBy { it.dueDateJalali }
+                    .thenByDescending { it.priority.level }
+            )
+            else -> base
+        }
     }
 
     val lazyListState = rememberLazyListState()
@@ -116,6 +200,38 @@ fun TaskListView(
     var selectedTaskIds by remember { mutableStateOf(setOf<Long>()) }
     val isSelectionMode = selectedTaskIds.isNotEmpty()
     var showBatchDeleteConfirmDialog by remember { mutableStateOf(false) }
+
+    // Infinite Scrolling trigger for List mode
+    val shouldLoadMoreList by remember {
+        derivedStateOf {
+            val layoutInfo = lazyListState.layoutInfo
+            val totalItems = layoutInfo.totalItemsCount
+            val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            totalItems > 0 && lastVisible >= totalItems - 4
+        }
+    }
+
+    // Infinite Scrolling trigger for Grid mode
+    val shouldLoadMoreGrid by remember {
+        derivedStateOf {
+            val layoutInfo = gridState.layoutInfo
+            val totalItems = layoutInfo.totalItemsCount
+            val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            totalItems > 0 && lastVisible >= totalItems - 6
+        }
+    }
+
+    LaunchedEffect(shouldLoadMoreList, isTwoColumn, hasMoreTasks) {
+        if (!isTwoColumn && shouldLoadMoreList && hasMoreTasks) {
+            viewModel.loadMoreTasks()
+        }
+    }
+
+    LaunchedEffect(shouldLoadMoreGrid, isTwoColumn, hasMoreTasks) {
+        if (isTwoColumn && shouldLoadMoreGrid && hasMoreTasks) {
+            viewModel.loadMoreTasks()
+        }
+    }
 
     BackHandler(enabled = isSelectionMode) {
         selectedTaskIds = emptySet()
@@ -131,593 +247,867 @@ fun TaskListView(
         }
     }
 
-    Scaffold(
-        topBar = {
-            if (isSelectionMode) {
-                TopAppBar(
-                    navigationIcon = {
-                        IconButton(
-                            onClick = { selectedTaskIds = emptySet() },
-                            modifier = Modifier.testTag("btn_close_selection")
-                        ) {
-                            Icon(Icons.Default.Close, contentDescription = "لغو انتخاب")
-                        }
-                    },
-                    title = {
-                        Text(
-                            text = "${selectedTaskIds.size} مورد انتخاب شده",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                    },
-                    actions = {
-                        val allFilteredIds = remember(filteredTasks) { filteredTasks.map { it.id }.toSet() }
-                        val isAllSelected = allFilteredIds.isNotEmpty() && selectedTaskIds.containsAll(allFilteredIds)
-                        IconButton(
-                            onClick = {
-                                selectedTaskIds = if (isAllSelected) emptySet() else allFilteredIds
-                            },
-                            modifier = Modifier.testTag("btn_select_all")
-                        ) {
-                            Icon(
-                                imageVector = if (isAllSelected) Icons.Default.Deselect else Icons.Default.SelectAll,
-                                contentDescription = if (isAllSelected) "لغو انتخاب همه" else "انتخاب همه"
-                            )
-                        }
-
-                        IconButton(
-                            onClick = {
-                                val selectedTasks = allTasks.filter { it.id in selectedTaskIds }
-                                viewModel.batchSetCompleted(selectedTasks, true)
-                                selectedTaskIds = emptySet()
-                            },
-                            modifier = Modifier.testTag("btn_batch_complete")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.DoneAll,
-                                contentDescription = "تکمیل وظایف انتخاب‌شده",
-                                tint = LowEmerald
-                            )
-                        }
-
-                        IconButton(
-                            onClick = {
-                                val selectedTasks = allTasks.filter { it.id in selectedTaskIds }
-                                viewModel.batchSetCompleted(selectedTasks, false)
-                                selectedTaskIds = emptySet()
-                            },
-                            modifier = Modifier.testTag("btn_batch_pending")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.RemoveDone,
-                                contentDescription = "علامت‌گذاری به عنوان در انتظار"
-                            )
-                        }
-
-                        IconButton(
-                            onClick = { showBatchDeleteConfirmDialog = true },
-                            modifier = Modifier.testTag("btn_batch_delete")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Delete,
-                                contentDescription = "حذف وظایف انتخاب‌شده",
-                                tint = MaterialTheme.colorScheme.error
-                            )
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                        titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        navigationIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        actionIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                )
-            } else {
-                CenterAlignedTopAppBar(
-                    title = {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = "تسک‌یار",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = today.formatDetailed(),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    },
-                    actions = {
-                        IconButton(
-                            onClick = { showVoiceToTaskDialog = true },
-                            modifier = Modifier.testTag("btn_voice_to_task")
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
-                                modifier = Modifier.size(40.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Default.Mic,
-                                        contentDescription = "ثبت صوتی وظیفه",
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                }
-                            }
-                        }
-
-                        IconButton(
-                            onClick = onOpenSettings,
-                            modifier = Modifier
-                                .padding(end = 8.dp)
-                                .testTag("btn_open_settings")
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-                                modifier = Modifier.size(40.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Settings,
-                                        contentDescription = "تنظیمات برنامه",
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                }
-                            }
-                        }
-                    },
-                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background
-                    )
-                )
-            }
-        },
-        floatingActionButton = {
-            if (isSelectionMode) {
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 6.dp,
-                    shadowElevation = 8.dp,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier
-                        .padding(horizontal = 16.dp)
-                        .testTag("batch_action_bar")
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Button(
-                            onClick = {
-                                val selectedTasks = allTasks.filter { it.id in selectedTaskIds }
-                                viewModel.batchSetCompleted(selectedTasks, true)
-                                selectedTaskIds = emptySet()
-                            },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = LowEmerald,
-                                contentColor = Color.White
-                            ),
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                            modifier = Modifier.testTag("btn_bottom_batch_complete")
-                        ) {
-                            Icon(Icons.Default.DoneAll, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("تکمیل (${selectedTaskIds.size})", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        }
-
-                        OutlinedButton(
-                            onClick = {
-                                val selectedTasks = allTasks.filter { it.id in selectedTaskIds }
-                                viewModel.batchSetCompleted(selectedTasks, false)
-                                selectedTaskIds = emptySet()
-                            },
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                            modifier = Modifier.testTag("btn_bottom_batch_pending")
-                        ) {
-                            Icon(Icons.Default.RemoveDone, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("در انتظار", fontSize = 12.sp)
-                        }
-
-                        Button(
-                            onClick = { showBatchDeleteConfirmDialog = true },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.error,
-                                contentColor = MaterialTheme.colorScheme.onError
-                            ),
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                            modifier = Modifier.testTag("btn_bottom_batch_delete")
-                        ) {
-                            Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("حذف", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            } else {
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    SmallFloatingActionButton(
-                        onClick = { showVoiceToTaskDialog = true },
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.testTag("fab_voice_task")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Mic,
-                            contentDescription = "ثبت صوتی وظیفه با هوش مصنوعی"
-                        )
-                    }
-
-                    ExtendedFloatingActionButton(
-                        onClick = onAddNewTask,
-                        expanded = isFabExpanded,
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Default.Add,
-                                contentDescription = "افزودن وظیفه"
-                            )
-                        },
-                        text = {
-                            Text(
-                                text = "وظیفه جدید",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp
-                            )
-                        },
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.testTag("fab_add_task")
-                    )
-                }
-            }
-        },
-        floatingActionButtonPosition = if (isSelectionMode) FabPosition.Center else FabPosition.End,
-        modifier = modifier.fillMaxSize()
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 16.dp)
-        ) {
-            Spacer(modifier = Modifier.height(4.dp))
-
-            // Today's Focus Hero Banner
-            if (rawTodayTasks.isNotEmpty() && searchQuery.isBlank()) {
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 2.dp,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(32.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            if (todayProgress >= 1f) LowEmerald.copy(alpha = 0.15f)
-                                            else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
-                                        ),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = if (todayProgress >= 1f) Icons.Default.CheckCircle else Icons.Default.Bolt,
-                                        contentDescription = null,
-                                        tint = if (todayProgress >= 1f) LowEmerald else MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Column {
-                                    Text(
-                                        text = "تمرکز امروز",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Text(
-                                        text = when {
-                                            todayProgress >= 1f -> "عالیه! همه کارهای امروز انجام شد 🎉"
-                                            todayProgress >= 0.5f -> "بیش از نیمی از راه رو رفتی، ادامه بده! ⚡"
-                                            todayCompletedCount > 0 -> "شروع خوبی داشتی، متمرکز پیش برو 🎯"
-                                            else -> "روزت رو با انجام اولین کار شروع کن ✨"
-                                        },
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-
-                            // Completion Pill
-                            Surface(
-                                shape = RoundedCornerShape(20.dp),
-                                color = if (todayProgress >= 1f) LowEmerald.copy(alpha = 0.15f)
-                                else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-                            ) {
-                                Text(
-                                    text = "$todayCompletedCount از $todayTotalCount",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 12.sp,
-                                    color = if (todayProgress >= 1f) LowEmerald else MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        // Progress Bar
-                        LinearProgressIndicator(
-                            progress = { todayProgress },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(6.dp)
-                                .clip(RoundedCornerShape(3.dp)),
-                            color = if (todayProgress >= 1f) LowEmerald else MaterialTheme.colorScheme.primary,
-                            trackColor = MaterialTheme.colorScheme.surfaceVariant
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(10.dp))
-            }
-
-            // Search Bar
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { viewModel.setSearchQuery(it) },
-                placeholder = { Text("جستجو در تمام وظایف...") },
-                leadingIcon = {
-                    Icon(
-                        Icons.Default.Search,
-                        contentDescription = "جستجو",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                },
-                trailingIcon = {
-                    if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { viewModel.setSearchQuery("") }) {
-                            Icon(Icons.Default.Clear, contentDescription = "پاک کردن")
-                        }
-                    } else {
-                        IconButton(
-                            onClick = { showVoiceToTaskDialog = true },
-                            modifier = Modifier.testTag("search_mic_btn")
-                        ) {
-                            Icon(
-                                Icons.Default.Mic,
-                                contentDescription = "ثبت صوتی وظیفه",
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
+    Box(modifier = modifier.fillMaxSize()) {
+        if (isFocusMode) {
+            // Blurred background ambient glow
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("search_tasks_input")
+                    .fillMaxSize()
+                    .blur(36.dp)
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                                MaterialTheme.colorScheme.tertiary.copy(alpha = 0.10f),
+                                Color.Transparent
+                            ),
+                            radius = 900f
+                        )
+                    )
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            // Frosted glass calming scrim
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        if (MaterialTheme.colorScheme.surface.luminance() > 0.5f)
+                            Color.White.copy(alpha = 0.45f)
+                        else
+                            Color.Black.copy(alpha = 0.40f)
+                    )
+            )
+        }
 
-            // Status Filter Row (همه / در انتظار / انجام‌شده)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                TaskStatusFilter.entries.forEach { status ->
-                    val isSelected = (selectedStatus == status)
-                    FilterChip(
-                        selected = isSelected,
-                        onClick = { viewModel.setStatusFilter(status) },
-                        label = {
+        Scaffold(
+            containerColor = if (isFocusMode) Color.Transparent else MaterialTheme.colorScheme.background,
+            topBar = {
+                if (isSelectionMode) {
+                    TopAppBar(
+                        navigationIcon = {
+                            IconButton(
+                                onClick = { selectedTaskIds = emptySet() },
+                                modifier = Modifier.testTag("btn_close_selection")
+                            ) {
+                                Icon(Icons.Default.Close, contentDescription = "لغو انتخاب")
+                            }
+                        },
+                        title = {
                             Text(
-                                text = status.titleFa,
-                                fontSize = 12.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                text = "${selectedTaskIds.size} مورد انتخاب شده",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
                             )
                         },
-                        leadingIcon = {
-                            if (isSelected) {
+                        actions = {
+                            val allFilteredIds = remember(filteredTasks) { filteredTasks.map { it.id }.toSet() }
+                            val isAllSelected = allFilteredIds.isNotEmpty() && selectedTaskIds.containsAll(allFilteredIds)
+                            IconButton(
+                                onClick = {
+                                    selectedTaskIds = if (isAllSelected) emptySet() else allFilteredIds
+                                },
+                                modifier = Modifier.testTag("btn_select_all")
+                            ) {
                                 Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(14.dp)
+                                    imageVector = if (isAllSelected) Icons.Default.Deselect else Icons.Default.SelectAll,
+                                    contentDescription = if (isAllSelected) "لغو انتخاب همه" else "انتخاب همه"
+                                )
+                            }
+
+                            IconButton(
+                                onClick = {
+                                    val selectedTasks = allTasks.filter { it.id in selectedTaskIds }
+                                    viewModel.batchSetCompleted(selectedTasks, true)
+                                    selectedTaskIds = emptySet()
+                                },
+                                modifier = Modifier.testTag("btn_batch_complete")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.DoneAll,
+                                    contentDescription = "تکمیل وظایف انتخاب‌شده",
+                                    tint = LowEmerald
+                                )
+                            }
+
+                            IconButton(
+                                onClick = {
+                                    val selectedTasks = allTasks.filter { it.id in selectedTaskIds }
+                                    viewModel.batchSetCompleted(selectedTasks, false)
+                                    selectedTaskIds = emptySet()
+                                },
+                                modifier = Modifier.testTag("btn_batch_pending")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.RemoveDone,
+                                    contentDescription = "علامت‌گذاری به عنوان در انتظار"
+                                )
+                            }
+
+                            IconButton(
+                                onClick = { showBatchDeleteConfirmDialog = true },
+                                modifier = Modifier.testTag("btn_batch_delete")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Delete,
+                                    contentDescription = "حذف وظایف انتخاب‌شده",
+                                    tint = MaterialTheme.colorScheme.error
                                 )
                             }
                         },
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.weight(1f)
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                            titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            navigationIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            actionIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
                     )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            // Category Filter Chips with Icons
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                categoryList.forEach { cat ->
-                    val isSelected = (selectedCategory == cat.name)
-                    FilterChip(
-                        selected = isSelected,
-                        onClick = { viewModel.setCategoryFilter(cat.name) },
-                        label = {
-                            Text(
-                                text = cat.name,
-                                fontSize = 12.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-                            )
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = cat.icon,
-                                contentDescription = null,
-                                modifier = Modifier.size(15.dp),
-                                tint = if (isSelected) MaterialTheme.colorScheme.primary else cat.color.copy(alpha = 0.8f)
-                            )
-                        },
-                        shape = RoundedCornerShape(10.dp)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            if (filteredTasks.isEmpty()) {
-                EmptyTasksState(
-                    title = if (searchQuery.isNotBlank()) "هیچ نتیجه‌ای یافت نشد" else "وظیفه‌ای وجود ندارد",
-                    subtitle = if (searchQuery.isNotBlank()) "عبارت جستجوی دیگری را امتحان کنید" else "با دکمه زیر اولین وظیفه خود را اضافه کنید",
-                    actionText = if (searchQuery.isBlank()) "افزودن وظیفه جدید" else null,
-                    onActionClick = if (searchQuery.isBlank()) onAddNewTask else null
-                )
-            } else if (isTwoColumn) {
-                LazyVerticalGrid(
-                    state = gridState,
-                    columns = GridCells.Fixed(2),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    items(filteredTasks, key = { it.id }) { task ->
-                        TaskItemCard(
-                            task = task,
-                            isSelected = task.id in selectedTaskIds,
-                            isSelectionMode = isSelectionMode,
-                            onToggleCompleted = {
-                                if (isSelectionMode) {
-                                    selectedTaskIds = if (task.id in selectedTaskIds) selectedTaskIds - task.id else selectedTaskIds + task.id
-                                } else {
-                                    viewModel.toggleTaskCompletion(task, it)
+                } else {
+                    CenterAlignedTopAppBar(
+                        navigationIcon = {
+                            IconButton(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    viewModel.toggleFocusMode()
+                                },
+                                modifier = Modifier
+                                    .padding(start = 8.dp)
+                                    .testTag("btn_focus_mode_toggle")
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (isFocusMode) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                                    modifier = Modifier.size(40.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = if (isFocusMode) Icons.Default.FilterCenterFocus else Icons.Outlined.CenterFocusWeak,
+                                            contentDescription = if (isFocusMode) "خروج از حالت تمرکز" else "ورود به حالت تمرکز",
+                                            tint = if (isFocusMode) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                    }
                                 }
+                            }
+                        },
+                        title = {
+                            val todayHoliday = remember { PersianHolidays.getTodayHoliday() }
+                            val isTodayFriday = remember { PersianHolidays.isFriday(today.year, today.month, today.day) }
+
+                            if (isFocusMode) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(
+                                        text = "حالت تمرکز عمیق",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Text(
+                                        text = "فقط اولویت بالا • موعد امروز",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontSize = 11.sp,
+                                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
+                                    )
+                                }
+                            } else {
+                                GMTaskBrandHeader(
+                                    subtitle = today.formatDetailed(),
+                                    holidayTitle = todayHoliday?.title,
+                                    isFriday = isTodayFriday,
+                                    onBrandClick = onOpenSettings
+                                )
+                            }
+                        },
+                        actions = {
+                            // Quick Cloud Sync button
+                            val isSyncing = (syncStatus.state == SyncState.SYNCING)
+                            val infiniteTransition = rememberInfiniteTransition(label = "sync_spin")
+                            val spinAngle by infiniteTransition.animateFloat(
+                                initialValue = 0f,
+                                targetValue = 360f,
+                                animationSpec = infiniteRepeatable(
+                                    animation = tween(1000, easing = LinearEasing),
+                                    repeatMode = RepeatMode.Restart
+                                ),
+                                label = "sync_angle"
+                            )
+
+                            IconButton(
+                                onClick = { viewModel.syncNow() },
+                                enabled = !isSyncing,
+                                modifier = Modifier.testTag("btn_quick_cloud_sync")
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = when (syncStatus.state) {
+                                        SyncState.SYNCING -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f)
+                                        SyncState.SUCCESS -> Color(0xFFD1FAE5)
+                                        SyncState.ERROR -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.8f)
+                                        SyncState.IDLE -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+                                    },
+                                    modifier = Modifier.size(40.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = when (syncStatus.state) {
+                                                SyncState.SYNCING -> Icons.Default.Sync
+                                                SyncState.SUCCESS -> Icons.Default.CloudDone
+                                                SyncState.ERROR -> Icons.Default.CloudOff
+                                                SyncState.IDLE -> Icons.Default.CloudSync
+                                            },
+                                            contentDescription = "همگام‌سازی ابری فایربیس",
+                                            tint = when (syncStatus.state) {
+                                                SyncState.SYNCING -> MaterialTheme.colorScheme.primary
+                                                SyncState.SUCCESS -> Color(0xFF059669)
+                                                SyncState.ERROR -> MaterialTheme.colorScheme.error
+                                                SyncState.IDLE -> MaterialTheme.colorScheme.primary
+                                            },
+                                            modifier = Modifier
+                                                .size(20.dp)
+                                                .then(
+                                                    if (isSyncing) Modifier.rotate(spinAngle) else Modifier
+                                                )
+                                        )
+                                    }
+                                }
+                            }
+
+                            // Quick 1-Col / 2-Col layout switcher
+                            IconButton(
+                                onClick = {
+                                    viewModel.setTwoColumnLayout(!isTwoColumn)
+                                },
+                                modifier = Modifier.testTag("btn_toggle_column_layout")
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                                    modifier = Modifier.size(40.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = if (isTwoColumn) Icons.Outlined.ViewAgenda else Icons.Outlined.GridView,
+                                            contentDescription = if (isTwoColumn) "نمای فهرستی" else "نمای شبکه‌ای دو ستونه",
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
+                            }
+
+                            IconButton(
+                                onClick = onOpenSettings,
+                                modifier = Modifier
+                                    .padding(end = 8.dp)
+                                    .testTag("btn_open_settings")
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                                    modifier = Modifier.size(40.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Settings,
+                                            contentDescription = "تنظیمات برنامه",
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        },
+                        colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                            containerColor = if (isFocusMode) Color.Transparent else MaterialTheme.colorScheme.background
+                        )
+                    )
+                }
+            },
+            floatingActionButton = {
+                if (isSelectionMode) {
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        tonalElevation = 6.dp,
+                        shadowElevation = 8.dp,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp)
+                            .testTag("batch_action_bar")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Button(
+                                onClick = {
+                                    val selectedTasks = allTasks.filter { it.id in selectedTaskIds }
+                                    viewModel.batchSetCompleted(selectedTasks, true)
+                                    selectedTaskIds = emptySet()
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = LowEmerald,
+                                    contentColor = Color.White
+                                ),
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                modifier = Modifier.testTag("btn_bottom_batch_complete")
+                            ) {
+                                Icon(Icons.Default.DoneAll, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("تکمیل (${selectedTaskIds.size})", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+
+                            OutlinedButton(
+                                onClick = {
+                                    val selectedTasks = allTasks.filter { it.id in selectedTaskIds }
+                                    viewModel.batchSetCompleted(selectedTasks, false)
+                                    selectedTaskIds = emptySet()
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                modifier = Modifier.testTag("btn_bottom_batch_pending")
+                            ) {
+                                Icon(Icons.Default.RemoveDone, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("در انتظار", fontSize = 12.sp)
+                            }
+
+                            Button(
+                                onClick = { showBatchDeleteConfirmDialog = true },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.error,
+                                    contentColor = MaterialTheme.colorScheme.onError
+                                ),
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                modifier = Modifier.testTag("btn_bottom_batch_delete")
+                            ) {
+                                Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("حذف", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                } else {
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        SmallFloatingActionButton(
+                            onClick = { showVoiceToTaskDialog = true },
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.testTag("fab_voice_task")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Mic,
+                                contentDescription = "ثبت صوتی وظیفه با هوش مصنوعی"
+                            )
+                        }
+
+                        ExtendedFloatingActionButton(
+                            onClick = onAddNewTask,
+                            expanded = isFabExpanded,
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Default.Add,
+                                    contentDescription = "افزودن وظیفه"
+                                )
                             },
-                            onClick = {
-                                if (isSelectionMode) {
-                                    selectedTaskIds = if (task.id in selectedTaskIds) selectedTaskIds - task.id else selectedTaskIds + task.id
-                                } else {
+                            text = {
+                                Text(
+                                    text = "وظیفه جدید",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp
+                                )
+                            },
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.testTag("fab_add_task")
+                        )
+                    }
+                }
+            },
+            floatingActionButtonPosition = if (isSelectionMode) FabPosition.Center else FabPosition.End,
+            modifier = Modifier.fillMaxSize()
+        ) { padding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(horizontal = 14.dp)
+            ) {
+                if (isFocusMode) {
+                    FocusModeBanner(
+                        taskCount = focusTotalCount,
+                        completedCount = focusCompletedCount,
+                        onExitFocusMode = { viewModel.setFocusMode(false) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                } else {
+                    // Ultra Slim AI Recommendation Pill Widget (Takes minimal ~42dp space)
+                    if (searchQuery.isBlank()) {
+                        val dailyPulse by viewModel.dailyPulse.collectAsState()
+                        val isDailyPulseLoading by viewModel.isDailyPulseLoading.collectAsState()
+
+                        DailyPulseWidget(
+                            dailyPulse = dailyPulse,
+                            isLoading = isDailyPulseLoading,
+                            onRefresh = { viewModel.refreshDailyPulse() },
+                            onDeadlineClick = { taskId ->
+                                val task = allTasks.find { it.id == taskId }
+                                if (task != null) {
                                     onEditTask(task)
                                 }
                             },
-                            onLongClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                selectedTaskIds = if (task.id in selectedTaskIds) selectedTaskIds - task.id else selectedTaskIds + task.id
+                            onAddNewTask = onAddNewTask,
+                            onOpenAiAssistant = { viewModel.setTab(MainTab.AI_PLANNER) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                    }
+
+                    // Compact Search Bar
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { viewModel.setSearchQuery(it) },
+                        placeholder = { Text("جستجو در وظایف...", fontSize = 13.sp) },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Default.Search,
+                                contentDescription = "جستجو",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        },
+                        trailingIcon = {
+                            if (searchQuery.isNotEmpty()) {
+                                IconButton(onClick = { viewModel.setSearchQuery("") }) {
+                                    Icon(Icons.Default.Clear, contentDescription = "پاک کردن", modifier = Modifier.size(16.dp))
+                                }
+                            } else {
+                                IconButton(
+                                    onClick = { showVoiceToTaskDialog = true },
+                                    modifier = Modifier.testTag("search_mic_btn")
+                                ) {
+                                    Icon(
+                                        Icons.Default.Mic,
+                                        contentDescription = "ثبت صوتی وظیفه",
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 52.dp)
+                            .testTag("search_tasks_input")
+                    )
+
+                    Spacer(modifier = Modifier.height(6.dp))
+                }
+
+                // Status Filter Row (همه / در انتظار / انجام‌شده)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TaskStatusFilter.entries.forEach { status ->
+                        val isSelected = (selectedStatus == status)
+                        val count = when (status) {
+                            TaskStatusFilter.ALL -> allTasks.size
+                            TaskStatusFilter.PENDING -> allTasks.count { !it.isCompleted }
+                            TaskStatusFilter.COMPLETED -> allTasks.count { it.isCompleted }
+                        }
+
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = { viewModel.setStatusFilter(status) },
+                            label = {
+                                Text(
+                                    text = "${status.titleFa} ($count)",
+                                    fontSize = 11.5.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                )
                             },
-                            onDelete = { viewModel.deleteTask(task) },
-                            modifier = Modifier.animateItem()
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.weight(1f)
                         )
                     }
                 }
-            } else {
-                LazyColumn(
-                    state = lazyListState,
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    if (todayTasks.isNotEmpty()) {
-                        item {
-                            Text(
-                                text = "وظایف امروز (${todayTasks.size})",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(vertical = 4.dp)
-                            )
-                        }
-                        items(todayTasks, key = { it.id }) { task ->
-                            TaskItemCard(
-                                task = task,
-                                isSelected = task.id in selectedTaskIds,
-                                isSelectionMode = isSelectionMode,
-                                onToggleCompleted = {
-                                    if (isSelectionMode) {
-                                        selectedTaskIds = if (task.id in selectedTaskIds) selectedTaskIds - task.id else selectedTaskIds + task.id
-                                    } else {
-                                        viewModel.toggleTaskCompletion(task, it)
-                                    }
-                                },
-                                onClick = {
-                                    if (isSelectionMode) {
-                                        selectedTaskIds = if (task.id in selectedTaskIds) selectedTaskIds - task.id else selectedTaskIds + task.id
-                                    } else {
-                                        onEditTask(task)
-                                    }
-                                },
-                                onLongClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    selectedTaskIds = if (task.id in selectedTaskIds) selectedTaskIds - task.id else selectedTaskIds + task.id
-                                },
-                                onDelete = { viewModel.deleteTask(task) },
-                                modifier = Modifier.animateItem()
-                            )
-                        }
-                    }
 
-                    if (otherTasks.isNotEmpty()) {
-                        item {
-                            Text(
-                                text = "سایر وظایف (${otherTasks.size})",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
-                            )
-                        }
-                        items(otherTasks, key = { it.id }) { task ->
-                            TaskItemCard(
-                                task = task,
-                                isSelected = task.id in selectedTaskIds,
-                                isSelectionMode = isSelectionMode,
-                                onToggleCompleted = {
-                                    if (isSelectionMode) {
-                                        selectedTaskIds = if (task.id in selectedTaskIds) selectedTaskIds - task.id else selectedTaskIds + task.id
+                if (!isFocusMode) {
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    // Category Filter & Sort Chips Row
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // Sort by Category Toggle Chip
+                        val isSortedByCategory = (sortOrder == TaskSortOrder.CATEGORY)
+                        FilterChip(
+                            selected = isSortedByCategory,
+                            onClick = { viewModel.toggleCategorySorting() },
+                            label = {
+                                Text(
+                                    text = if (isSortedByCategory) "مرتب‌شده با دسته‌بندی" else "مرتب‌سازی دسته‌ای",
+                                    fontSize = 11.5.sp,
+                                    fontWeight = if (isSortedByCategory) FontWeight.Bold else FontWeight.Normal
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.Sort,
+                                    contentDescription = "مرتب‌سازی براساس دسته‌بندی",
+                                    modifier = Modifier.size(14.dp),
+                                    tint = if (isSortedByCategory) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.testTag("sort_by_category_chip")
+                        )
+
+                        VerticalDivider(
+                            modifier = Modifier
+                                .height(20.dp)
+                                .padding(horizontal = 2.dp)
+                        )
+
+                        // Category Filter Chips with Color Tagging and Daily Task Counts
+                        categoryList.forEach { cat ->
+                            val isSelected = (selectedCategory == cat.name)
+                            val count = dailyCategoryCounts[cat.name] ?: 0
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = { viewModel.setCategoryFilter(cat.name) },
+                                label = {
+                                    Text(
+                                        text = "${cat.name} ($count)",
+                                        fontSize = 11.5.sp,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                    )
+                                },
+                                leadingIcon = {
+                                    if (cat.name == "همه") {
+                                        Icon(
+                                            imageVector = cat.icon,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(14.dp),
+                                            tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
                                     } else {
-                                        viewModel.toggleTaskCompletion(task, it)
+                                        Box(
+                                            modifier = Modifier
+                                                .size(8.dp)
+                                                .background(cat.color, CircleShape)
+                                        )
                                     }
                                 },
-                                onClick = {
-                                    if (isSelectionMode) {
-                                        selectedTaskIds = if (task.id in selectedTaskIds) selectedTaskIds - task.id else selectedTaskIds + task.id
-                                    } else {
-                                        onEditTask(task)
-                                    }
-                                },
-                                onLongClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    selectedTaskIds = if (task.id in selectedTaskIds) selectedTaskIds - task.id else selectedTaskIds + task.id
-                                },
-                                onDelete = { viewModel.deleteTask(task) },
-                                modifier = Modifier.animateItem()
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.testTag("filter_chip_${cat.name}")
                             )
                         }
                     }
-                    item { Spacer(modifier = Modifier.height(76.dp)) }
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                // Task Content Area (List or 2-Column Grid with Windowed Pagination)
+                if (filteredTasks.isEmpty()) {
+                    if (isFocusMode) {
+                        FocusModeEmptyState(
+                            onExitFocusMode = { viewModel.setFocusMode(false) },
+                            onAddNewTask = onAddNewTask
+                        )
+                    } else {
+                        EmptyTasksState(
+                            title = if (searchQuery.isNotBlank()) "هیچ نتیجه‌ای یافت نشد" else "وظیفه‌ای ثبت نشده است",
+                            subtitle = if (searchQuery.isNotBlank()) "عبارت جستجوی دیگری را امتحان کنید" else "با دکمه زیر اولین وظیفه خود را اضافه کنید",
+                            actionText = if (searchQuery.isBlank()) "افزودن وظیفه جدید" else null,
+                            onActionClick = if (searchQuery.isBlank()) onAddNewTask else null
+                        )
+                    }
+                } else if (isTwoColumn) {
+                    // Professional 2-Column Grid Layout with Spanned Category Headers and Infinite Scroll
+                    LazyVerticalGrid(
+                        state = gridState,
+                        columns = GridCells.Fixed(2),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        if (todayTasks.isNotEmpty()) {
+                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                Text(
+                                    text = if (isFocusMode) "کارهای مهم امروز (${todayTasks.size})" else "وظایف امروز (${todayTasks.size})",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(vertical = 4.dp)
+                                )
+                            }
+                            items(todayTasks, key = { it.id }) { task ->
+                                TaskItemCard(
+                                    task = task,
+                                    isSelected = task.id in selectedTaskIds,
+                                    isSelectionMode = isSelectionMode,
+                                    isGrid = true,
+                                    onToggleCompleted = {
+                                        if (isSelectionMode) {
+                                            selectedTaskIds = if (task.id in selectedTaskIds) selectedTaskIds - task.id else selectedTaskIds + task.id
+                                        } else {
+                                            viewModel.toggleTaskCompletion(task, it)
+                                        }
+                                    },
+                                    onClick = {
+                                        if (isSelectionMode) {
+                                            selectedTaskIds = if (task.id in selectedTaskIds) selectedTaskIds - task.id else selectedTaskIds + task.id
+                                        } else {
+                                            onEditTask(task)
+                                        }
+                                    },
+                                    onLongClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        selectedTaskIds = if (task.id in selectedTaskIds) selectedTaskIds - task.id else selectedTaskIds + task.id
+                                    },
+                                    onDelete = { viewModel.deleteTask(task) }
+                                )
+                            }
+                        }
+
+                        if (otherTasks.isNotEmpty()) {
+                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                Text(
+                                    text = "سایر وظایف (${otherTasks.size})",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
+                                )
+                            }
+                            items(otherTasks, key = { it.id }) { task ->
+                                TaskItemCard(
+                                    task = task,
+                                    isSelected = task.id in selectedTaskIds,
+                                    isSelectionMode = isSelectionMode,
+                                    isGrid = true,
+                                    onToggleCompleted = {
+                                        if (isSelectionMode) {
+                                            selectedTaskIds = if (task.id in selectedTaskIds) selectedTaskIds - task.id else selectedTaskIds + task.id
+                                        } else {
+                                            viewModel.toggleTaskCompletion(task, it)
+                                        }
+                                    },
+                                    onClick = {
+                                        if (isSelectionMode) {
+                                            selectedTaskIds = if (task.id in selectedTaskIds) selectedTaskIds - task.id else selectedTaskIds + task.id
+                                        } else {
+                                            onEditTask(task)
+                                        }
+                                    },
+                                    onLongClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        selectedTaskIds = if (task.id in selectedTaskIds) selectedTaskIds - task.id else selectedTaskIds + task.id
+                                    },
+                                    onDelete = { viewModel.deleteTask(task) }
+                                )
+                            }
+                        }
+
+                        // Infinite Scrolling / Pagination Footer
+                        if (hasMoreTasks) {
+                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 8.dp)
+                                        .clickable { viewModel.loadMoreTasks() }
+                                        .testTag("btn_load_more_grid")
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                        horizontalArrangement = Arrangement.Center,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        CircularProgressIndicator(
+                                            strokeWidth = 2.dp,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(
+                                            text = "نمایش ${visibleTasks.size} از ${filteredTasks.size} • بارگذاری خودکار موارد بیشتر",
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
+                            }
+                        } else if (filteredTasks.size > TaskViewModel.INITIAL_PAGE_SIZE) {
+                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                Text(
+                                    text = "تمامی ${filteredTasks.size} وظیفه نمایش داده شده است",
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 10.dp)
+                                )
+                            }
+                        }
+
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            Spacer(modifier = Modifier.height(76.dp))
+                        }
+                    }
+                } else {
+                    // Standard Single Column List Layout with Infinite Scrolling
+                    LazyColumn(
+                        state = lazyListState,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        if (todayTasks.isNotEmpty()) {
+                            item {
+                                Text(
+                                    text = if (isFocusMode) "کارهای مهم امروز (${todayTasks.size})" else "وظایف امروز (${todayTasks.size})",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(vertical = 4.dp)
+                                )
+                            }
+                            items(todayTasks, key = { it.id }) { task ->
+                                TaskItemCard(
+                                    task = task,
+                                    isSelected = task.id in selectedTaskIds,
+                                    isSelectionMode = isSelectionMode,
+                                    isGrid = false,
+                                    onToggleCompleted = {
+                                        if (isSelectionMode) {
+                                            selectedTaskIds = if (task.id in selectedTaskIds) selectedTaskIds - task.id else selectedTaskIds + task.id
+                                        } else {
+                                            viewModel.toggleTaskCompletion(task, it)
+                                        }
+                                    },
+                                    onClick = {
+                                        if (isSelectionMode) {
+                                            selectedTaskIds = if (task.id in selectedTaskIds) selectedTaskIds - task.id else selectedTaskIds + task.id
+                                        } else {
+                                            onEditTask(task)
+                                        }
+                                    },
+                                    onLongClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        selectedTaskIds = if (task.id in selectedTaskIds) selectedTaskIds - task.id else selectedTaskIds + task.id
+                                    },
+                                    onDelete = { viewModel.deleteTask(task) }
+                                )
+                            }
+                        }
+
+                        if (otherTasks.isNotEmpty()) {
+                            item {
+                                Text(
+                                    text = "سایر وظایف (${otherTasks.size})",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.padding(top = 10.dp, bottom = 4.dp)
+                                )
+                            }
+                            items(otherTasks, key = { it.id }) { task ->
+                                TaskItemCard(
+                                    task = task,
+                                    isSelected = task.id in selectedTaskIds,
+                                    isSelectionMode = isSelectionMode,
+                                    isGrid = false,
+                                    onToggleCompleted = {
+                                        if (isSelectionMode) {
+                                            selectedTaskIds = if (task.id in selectedTaskIds) selectedTaskIds - task.id else selectedTaskIds + task.id
+                                        } else {
+                                            viewModel.toggleTaskCompletion(task, it)
+                                        }
+                                    },
+                                    onClick = {
+                                        if (isSelectionMode) {
+                                            selectedTaskIds = if (task.id in selectedTaskIds) selectedTaskIds - task.id else selectedTaskIds + task.id
+                                        } else {
+                                            onEditTask(task)
+                                        }
+                                    },
+                                    onLongClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        selectedTaskIds = if (task.id in selectedTaskIds) selectedTaskIds - task.id else selectedTaskIds + task.id
+                                    },
+                                    onDelete = { viewModel.deleteTask(task) }
+                                )
+                            }
+                        }
+
+                        // Infinite Scrolling / Pagination Footer
+                        if (hasMoreTasks) {
+                            item {
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 8.dp)
+                                        .clickable { viewModel.loadMoreTasks() }
+                                        .testTag("btn_load_more_list")
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                        horizontalArrangement = Arrangement.Center,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        CircularProgressIndicator(
+                                            strokeWidth = 2.dp,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(
+                                            text = "نمایش ${visibleTasks.size} از ${filteredTasks.size} • بارگذاری خودکار موارد بیشتر",
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
+                            }
+                        } else if (filteredTasks.size > TaskViewModel.INITIAL_PAGE_SIZE) {
+                            item {
+                                Text(
+                                    text = "تمامی ${filteredTasks.size} وظیفه نمایش داده شده است",
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 10.dp)
+                                )
+                            }
+                        }
+
+                        item { Spacer(modifier = Modifier.height(76.dp)) }
+                    }
                 }
             }
         }
@@ -782,9 +1172,10 @@ fun TaskListView(
             onSaveTask = { task ->
                 viewModel.saveTask(task)
             },
-            onOpenManualEdit = onEditTask
+            onOpenManualEdit = onEditTask,
+            onVoiceCommandCaptured = { text ->
+                viewModel.addRecentVoiceCommand(text)
+            }
         )
     }
 }
-
-

@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.TaskPriority
 import com.example.ui.TaskViewModel
+import com.example.ui.components.CreatorTagBadge
 import com.example.ui.components.WeeklyTaskBarChart
 import com.example.ui.theme.*
 
@@ -70,6 +71,43 @@ fun WeeklyReportView(
             .padding(16.dp)
             .verticalScroll(rememberScrollState())
     ) {
+        // Top Brand Header Row
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "GM",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Black,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                    }
+                }
+                Text(
+                    text = "GMTask گزارش عملکرد",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+
+            CreatorTagBadge()
+        }
+
         Text(
             text = "گزارش و آمار عملکرد",
             style = MaterialTheme.typography.headlineMedium,

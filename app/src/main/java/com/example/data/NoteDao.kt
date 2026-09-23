@@ -8,6 +8,9 @@ interface NoteDao {
     @Query("SELECT * FROM daily_notes ORDER BY updatedAt DESC")
     fun getAllNotes(): Flow<List<NoteEntity>>
 
+    @Query("SELECT * FROM daily_notes ORDER BY updatedAt DESC")
+    suspend fun getAllNotesSync(): List<NoteEntity>
+
     @Query("SELECT * FROM daily_notes WHERE dateJalali = :date LIMIT 1")
     fun getNoteByDate(date: String): Flow<NoteEntity?>
 
