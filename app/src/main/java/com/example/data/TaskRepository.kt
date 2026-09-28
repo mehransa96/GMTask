@@ -1,6 +1,7 @@
 package com.example.data
 
 import android.content.Context
+import com.example.util.RecurringTaskHelper
 import com.example.widget.TodayHighPriorityWidgetProvider
 import kotlinx.coroutines.flow.Flow
 
@@ -31,48 +32,92 @@ class TaskRepository(
 
     suspend fun getTaskById(id: Long): TaskEntity? = taskDao.getTaskById(id)
 
+    // =============================================================================================
+    // RECURRING TASKS
+    // =============================================================================================
+
+    fun getAllRecurringTasks(): Flow<List<TaskEntity>> = taskDao.getAllRecurringTasks()
+
+    suspend fun getAllRecurringTasksSync(): List<TaskEntity> = taskDao.getAllRecurringTasksSync()
+
+    fun getRecurringSeries(parentTaskId: Long): Flow<List<TaskEntity>> = taskDao.getRecurringSeries(parentTaskId)
+
+    suspend fun getRecurringSeriesSync(parentTaskId: Long): List<TaskEntity> = taskDao.getRecurringSeriesSync(parentTaskId)
+
+    private fun safeUpdateWidgets() {
+        try {
+            TodayHighPriorityWidgetProvider.updateAllWidgets(context)
+        } catch (_: Throwable) {
+            // Widget update failures should never crash data operations
+        }
+    }
+
+    suspend fun deleteRecurringSeries(parentTaskId: Long) {
+        taskDao.deleteRecurringSeries(parentTaskId)
+        safeUpdateWidgets()
+    }
+
+    /**
+     * Checks if a recurring task should spawn its next occurrence when marked completed,
+     * creates it if so, and inserts into database.
+     */
+    suspend fun handleRecurringTaskCompletion(task: TaskEntity): TaskEntity? {
+        if (task.recurrence == TaskRecurrence.NONE) return null
+
+        val nextTask = RecurringTaskHelper.createNextOccurrence(task) ?: return null
+        val rootParentId = task.parentRecurringTaskId ?: task.id
+
+        val existing = taskDao.findOccurrenceByDate(rootParentId, nextTask.dueDateJalali)
+        if (existing == null) {
+            val insertedId = taskDao.insertTask(nextTask)
+            safeUpdateWidgets()
+            return nextTask.copy(id = insertedId)
+        }
+        return null
+    }
+
     suspend fun insertTask(task: TaskEntity): Long {
         val id = taskDao.insertTask(task)
-        TodayHighPriorityWidgetProvider.updateAllWidgets(context)
+        safeUpdateWidgets()
         return id
     }
 
     suspend fun updateTask(task: TaskEntity) {
         taskDao.updateTask(task)
-        TodayHighPriorityWidgetProvider.updateAllWidgets(context)
+        safeUpdateWidgets()
     }
 
     suspend fun updateTasks(tasks: List<TaskEntity>) {
         taskDao.updateTasks(tasks)
-        TodayHighPriorityWidgetProvider.updateAllWidgets(context)
+        safeUpdateWidgets()
     }
 
     suspend fun deleteTask(task: TaskEntity) {
         taskDao.deleteTask(task)
-        TodayHighPriorityWidgetProvider.updateAllWidgets(context)
+        safeUpdateWidgets()
     }
 
     suspend fun deleteTasks(tasks: List<TaskEntity>) {
         taskDao.deleteTasks(tasks)
-        TodayHighPriorityWidgetProvider.updateAllWidgets(context)
+        safeUpdateWidgets()
     }
 
     suspend fun deleteTaskById(id: Long) {
         taskDao.deleteTaskById(id)
-        TodayHighPriorityWidgetProvider.updateAllWidgets(context)
+        safeUpdateWidgets()
     }
 
     suspend fun getAllTasksSync(): List<TaskEntity> = taskDao.getAllTasksSync()
 
     suspend fun importTasks(tasks: List<TaskEntity>) {
         taskDao.insertTasks(tasks)
-        TodayHighPriorityWidgetProvider.updateAllWidgets(context)
+        safeUpdateWidgets()
     }
 
     suspend fun replaceAllTasks(tasks: List<TaskEntity>) {
         taskDao.deleteAllTasks()
         taskDao.insertTasks(tasks)
-        TodayHighPriorityWidgetProvider.updateAllWidgets(context)
+        safeUpdateWidgets()
     }
 
     fun getAllNotes(): Flow<List<NoteEntity>> = noteDao.getAllNotes()

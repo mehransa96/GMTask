@@ -62,68 +62,77 @@ class TodayHighPriorityWidgetProvider : AppWidgetProvider() {
         const val EXTRA_OPEN_ADD_TASK = "extra_open_add_task"
 
         fun updateAppWidget(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int) {
-            val views = RemoteViews(context.packageName, R.layout.widget_today_tasks)
+            try {
+                val views = RemoteViews(context.packageName, R.layout.widget_today_tasks)
 
-            val today = JalaliCalendar.now()
-            val todayStrFa = "${today.day} ${today.getMonthName()} ${today.year}"
-            views.setTextViewText(R.id.widget_subtitle, todayStrFa)
+                val today = JalaliCalendar.now()
+                val todayStrFa = "${today.day} ${today.getMonthName()} ${today.year}"
+                views.setTextViewText(R.id.widget_subtitle, todayStrFa)
 
-            // Setup ListView Service intent
-            val serviceIntent = Intent(context, TodayHighPriorityWidgetService::class.java).apply {
-                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-                data = Uri.parse(toUri(Intent.URI_INTENT_SCHEME))
+                // Setup ListView Service intent
+                val serviceIntent = Intent(context, TodayHighPriorityWidgetService::class.java).apply {
+                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                    data = Uri.parse(toUri(Intent.URI_INTENT_SCHEME))
+                }
+                views.setRemoteAdapter(R.id.widget_tasks_list, serviceIntent)
+                views.setEmptyView(R.id.widget_tasks_list, R.id.widget_empty_view)
+
+                // Refresh button
+                val refreshIntent = Intent(context, TodayHighPriorityWidgetProvider::class.java).apply {
+                    action = ACTION_REFRESH
+                }
+                val refreshPendingIntent = PendingIntent.getBroadcast(
+                    context,
+                    101,
+                    refreshIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                views.setOnClickPendingIntent(R.id.btn_widget_refresh, refreshPendingIntent)
+
+                // Add Task button
+                val addTaskIntent = Intent(context, MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    putExtra(EXTRA_OPEN_ADD_TASK, true)
+                }
+                val addTaskPendingIntent = PendingIntent.getActivity(
+                    context,
+                    102,
+                    addTaskIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                views.setOnClickPendingIntent(R.id.btn_widget_add_task, addTaskPendingIntent)
+
+                // Item click template for toggling/opening
+                val itemClickIntent = Intent(context, TodayHighPriorityWidgetProvider::class.java)
+                val itemClickPendingIntent = PendingIntent.getBroadcast(
+                    context,
+                    103,
+                    itemClickIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+                )
+                views.setPendingIntentTemplate(R.id.widget_tasks_list, itemClickPendingIntent)
+
+                appWidgetManager.updateAppWidget(appWidgetId, views)
+                appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, R.id.widget_tasks_list)
+            } catch (e: Throwable) {
+                android.util.Log.w("WidgetProvider", "Failed to update widget $appWidgetId: ${e.message}")
             }
-            views.setRemoteAdapter(R.id.widget_tasks_list, serviceIntent)
-            views.setEmptyView(R.id.widget_tasks_list, R.id.widget_empty_view)
-
-            // Refresh button
-            val refreshIntent = Intent(context, TodayHighPriorityWidgetProvider::class.java).apply {
-                action = ACTION_REFRESH
-            }
-            val refreshPendingIntent = PendingIntent.getBroadcast(
-                context,
-                101,
-                refreshIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            views.setOnClickPendingIntent(R.id.btn_widget_refresh, refreshPendingIntent)
-
-            // Add Task button
-            val addTaskIntent = Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                putExtra(EXTRA_OPEN_ADD_TASK, true)
-            }
-            val addTaskPendingIntent = PendingIntent.getActivity(
-                context,
-                102,
-                addTaskIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            views.setOnClickPendingIntent(R.id.btn_widget_add_task, addTaskPendingIntent)
-
-            // Item click template for toggling/opening
-            val itemClickIntent = Intent(context, TodayHighPriorityWidgetProvider::class.java)
-            val itemClickPendingIntent = PendingIntent.getBroadcast(
-                context,
-                103,
-                itemClickIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
-            )
-            views.setPendingIntentTemplate(R.id.widget_tasks_list, itemClickPendingIntent)
-
-            appWidgetManager.updateAppWidget(appWidgetId, views)
-            appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, R.id.widget_tasks_list)
         }
 
         fun updateAllWidgets(context: Context) {
-            val appWidgetManager = AppWidgetManager.getInstance(context)
-            val thisWidget = ComponentName(context, TodayHighPriorityWidgetProvider::class.java)
-            val allWidgetIds = appWidgetManager.getAppWidgetIds(thisWidget)
-            for (id in allWidgetIds) {
-                updateAppWidget(context, appWidgetManager, id)
-            }
-            if (allWidgetIds.isNotEmpty()) {
-                appWidgetManager.notifyAppWidgetViewDataChanged(allWidgetIds, R.id.widget_tasks_list)
+            try {
+                val appContext = context.applicationContext ?: context
+                val appWidgetManager = AppWidgetManager.getInstance(appContext) ?: return
+                val thisWidget = ComponentName(appContext, TodayHighPriorityWidgetProvider::class.java)
+                val allWidgetIds = appWidgetManager.getAppWidgetIds(thisWidget) ?: return
+                for (id in allWidgetIds) {
+                    updateAppWidget(appContext, appWidgetManager, id)
+                }
+                if (allWidgetIds.isNotEmpty()) {
+                    appWidgetManager.notifyAppWidgetViewDataChanged(allWidgetIds, R.id.widget_tasks_list)
+                }
+            } catch (e: Throwable) {
+                android.util.Log.w("WidgetProvider", "Failed to update all widgets: ${e.message}")
             }
         }
     }

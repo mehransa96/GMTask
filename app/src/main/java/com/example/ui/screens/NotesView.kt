@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -13,12 +14,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
@@ -41,6 +43,7 @@ import com.example.ui.TaskViewModel
 import com.example.ui.components.CreatorTagBadge
 import com.example.ui.components.EmptyNotesState
 import com.example.ui.components.PersianDatePickerDialog
+import com.example.ui.util.*
 
 val NOTE_PRESET_COLORS = listOf(
     "#3B82F6", // Blue
@@ -85,19 +88,29 @@ fun NotesView(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val allNotes by viewModel.allNotes.collectAsState()
     val noteSearchQuery by viewModel.noteSearchQuery.collectAsState()
     val noteSelectedTag by viewModel.noteSelectedTag.collectAsState()
+    val noteColumnCount by viewModel.noteColumnCount.collectAsState()
 
     var showAddNoteDialog by remember { mutableStateOf(false) }
     var editingNote by remember { mutableStateOf<NoteEntity?>(null) }
     var noteToDelete by remember { mutableStateOf<NoteEntity?>(null) }
 
-    // Extract all unique tags present in notes
-    val allUniqueTags = remember(allNotes) {
-        allNotes.flatMap { note ->
-            note.tags.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-        }.distinct()
+    // Extract all unique tags present in notes with count
+    val tagCounts = remember(allNotes) {
+        val counts = mutableMapOf<String, Int>()
+        allNotes.forEach { note ->
+            note.tags.split(",").map { it.trim() }.filter { it.isNotEmpty() }.forEach { tag ->
+                counts[tag] = (counts[tag] ?: 0) + 1
+            }
+        }
+        counts
+    }
+
+    val allUniqueTags = remember(tagCounts) {
+        tagCounts.keys.toList().sorted()
     }
 
     val filteredNotes = remember(allNotes, noteSearchQuery, noteSelectedTag) {
@@ -118,10 +131,15 @@ fun NotesView(
     Scaffold(
         floatingActionButton = {
             FloatingActionButton(
-                onClick = { showAddNoteDialog = true },
+                onClick = {
+                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                    showAddNoteDialog = true
+                },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.testTag("add_note_fab")
+                modifier = Modifier
+                    .pressScaleEffect(pressedScale = 0.92f)
+                    .testTag("add_note_fab")
             ) {
                 Icon(Icons.Default.Add, contentDescription = "افزودن یادداشت جدید")
             }
@@ -132,13 +150,13 @@ fun NotesView(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(horizontal = 14.dp, vertical = 6.dp)
         ) {
-            // Top Brand Header Row
+            // Top Brand Header Row with Column Layout Toggles
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 8.dp),
+                    .padding(bottom = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -147,66 +165,120 @@ fun NotesView(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(7.dp),
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(20.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Text(
                                 text = "GM",
-                                fontSize = 11.sp,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.Black,
                                 color = MaterialTheme.colorScheme.onPrimary
                             )
                         }
                     }
-                    Text(
-                        text = "GMTask یادداشت‌ها",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                    Column {
+                        Text(
+                            text = "GMTask یادداشت‌ها",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 15.sp,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "Created by Mehran Sabzali",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 }
 
-                CreatorTagBadge()
-            }
-
-            // Header Section
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        text = "دفترچه یادداشت‌ها",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Text(
-                        text = "ثبت موضوع، افکار، نکات و تگ‌گذاری هوشمند",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
+                // 1-Col / 2-Col / 3-Col Toggle Group
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.padding(start = 8.dp)
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                    border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+                    modifier = Modifier.testTag("note_column_toggle_group")
                 ) {
-                    Text(
-                        text = "${filteredNotes.size} یادداشت",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                    )
+                    Row(
+                        modifier = Modifier.padding(2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        // 1 Column
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = if (noteColumnCount == 1) MaterialTheme.colorScheme.primary else Color.Transparent,
+                            modifier = Modifier
+                                .size(30.dp)
+                                .pressScaleEffect(0.92f)
+                                .clickable {
+                                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                    viewModel.setNoteColumnCount(1)
+                                }
+                                .testTag("btn_notes_1_col")
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Default.ViewAgenda,
+                                    contentDescription = "تک ستونه",
+                                    tint = if (noteColumnCount == 1) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            }
+                        }
+
+                        // 2 Columns
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = if (noteColumnCount == 2) MaterialTheme.colorScheme.primary else Color.Transparent,
+                            modifier = Modifier
+                                .size(30.dp)
+                                .pressScaleEffect(0.92f)
+                                .clickable {
+                                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                    viewModel.setNoteColumnCount(2)
+                                }
+                                .testTag("btn_notes_2_col")
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Default.GridView,
+                                    contentDescription = "دو ستونه",
+                                    tint = if (noteColumnCount == 2) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            }
+                        }
+
+                        // 3 Columns
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = if (noteColumnCount == 3) MaterialTheme.colorScheme.primary else Color.Transparent,
+                            modifier = Modifier
+                                .size(30.dp)
+                                .pressScaleEffect(0.92f)
+                                .clickable {
+                                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                    viewModel.setNoteColumnCount(3)
+                                }
+                                .testTag("btn_notes_3_col")
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Default.ViewCompact,
+                                    contentDescription = "سه ستونه",
+                                    tint = if (noteColumnCount == 3) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            }
+                        }
+                    }
                 }
             }
-
-            Spacer(modifier = Modifier.height(10.dp))
 
             // Search Bar
             OutlinedTextField(
@@ -215,14 +287,14 @@ fun NotesView(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("note_search_input"),
-                placeholder = { Text("جستجو در عنوان، متن، تگ یا تاریخ...") },
+                placeholder = { Text("جستجو در عنوان، متن، تگ یا تاریخ...", fontSize = 13.sp) },
                 leadingIcon = {
-                    Icon(Icons.Default.Search, contentDescription = "جستجو")
+                    Icon(Icons.Default.Search, contentDescription = "جستجو", modifier = Modifier.size(20.dp))
                 },
                 trailingIcon = {
                     if (noteSearchQuery.isNotEmpty()) {
                         IconButton(onClick = { viewModel.setNoteSearchQuery("") }) {
-                            Icon(Icons.Default.Clear, contentDescription = "پاک کردن جستجو")
+                            Icon(Icons.Default.Clear, contentDescription = "پاک کردن جستجو", modifier = Modifier.size(18.dp))
                         }
                     }
                 },
@@ -230,120 +302,160 @@ fun NotesView(
                 shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
                 )
             )
 
-            // Tag Filter Chips Row (if tags exist or default categories)
-            if (allUniqueTags.isNotEmpty() || noteSelectedTag != null) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // "All Tags" chip
-                    FilterChip(
-                        selected = noteSelectedTag == null,
-                        onClick = { viewModel.setNoteSelectedTag(null) },
-                        label = { Text("همه تگ‌ها", fontSize = 12.sp, fontWeight = if (noteSelectedTag == null) FontWeight.Bold else FontWeight.Normal) },
-                        leadingIcon = {
-                            Icon(Icons.Default.Label, contentDescription = null, modifier = Modifier.size(14.dp))
-                        },
-                        shape = RoundedCornerShape(10.dp)
-                    )
+            // Tag Filter Chips Bar with Live Tag Counts & Quick Filtering
+            val displayTags = remember(allUniqueTags) {
+                if (allUniqueTags.isNotEmpty()) allUniqueTags else PRESET_TAG_SUGGESTIONS
+            }
 
-                    allUniqueTags.forEach { tag ->
-                        val isSelected = noteSelectedTag == tag
-                        val noteWithTag = allNotes.firstOrNull { it.tags.contains(tag) }
-                        val tagColor = noteWithTag?.let { parseHexColor(it.tagColorHex) } ?: MaterialTheme.colorScheme.primary
-
-                        FilterChip(
-                            selected = isSelected,
-                            onClick = {
-                                viewModel.setNoteSelectedTag(if (isSelected) null else tag)
-                            },
-                            label = {
-                                Text(
-                                    text = "#$tag",
-                                    fontSize = 12.sp,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                                )
-                            },
-                            leadingIcon = {
-                                Box(
-                                    modifier = Modifier
-                                        .size(8.dp)
-                                        .clip(CircleShape)
-                                        .background(tagColor)
-                                )
-                            },
-                            shape = RoundedCornerShape(10.dp)
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // "All Tags" chip
+                FilterChip(
+                    selected = noteSelectedTag == null,
+                    onClick = {
+                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                        viewModel.setNoteSelectedTag(null)
+                    },
+                    label = {
+                        Text(
+                            text = "همه (${allNotes.size})",
+                            fontSize = 11.5.sp,
+                            fontWeight = if (noteSelectedTag == null) FontWeight.Bold else FontWeight.Normal
                         )
-                    }
+                    },
+                    leadingIcon = {
+                        Icon(Icons.Default.Label, contentDescription = null, modifier = Modifier.size(13.dp))
+                    },
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .pressScaleEffect(pressedScale = 0.95f)
+                        .testTag("note_tag_all")
+                )
+
+                displayTags.forEach { tag ->
+                    val isSelected = noteSelectedTag == tag
+                    val count = tagCounts[tag] ?: 0
+                    val noteWithTag = allNotes.firstOrNull { it.tags.contains(tag) }
+                    val tagColor = noteWithTag?.let { parseHexColor(it.tagColorHex) } ?: MaterialTheme.colorScheme.primary
+
+                    FilterChip(
+                        selected = isSelected,
+                        onClick = {
+                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                            viewModel.setNoteSelectedTag(if (isSelected) null else tag)
+                        },
+                        label = {
+                            Text(
+                                text = if (count > 0) "#$tag ($count)" else "#$tag",
+                                fontSize = 11.5.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                            )
+                        },
+                        leadingIcon = {
+                            Box(
+                                modifier = Modifier
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(tagColor)
+                            )
+                        },
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .pressScaleEffect(pressedScale = 0.95f)
+                            .testTag("note_tag_$tag")
+                    )
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-            if (filteredNotes.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .weight(1f),
-                    contentAlignment = Alignment.Center
-                ) {
-                    EmptyNotesState(
-                        title = if (noteSearchQuery.isBlank() && noteSelectedTag == null) "هنوز یادداشتی ثبت نشده است" else "یادداشتی با این فیلتر یافت نشد",
-                        subtitle = if (noteSearchQuery.isBlank() && noteSelectedTag == null)
-                            "با زدن دکمه زیر، یادداشتی با موضوع، متن و تگ دلخواه ایجاد کنید"
-                        else
-                            "فیلتر یا جستجوی خود را پاک کنید تا همه یادداشت‌ها را ببینید",
-                        actionText = if (noteSearchQuery.isBlank() && noteSelectedTag == null) "ایجاد یادداشت جدید" else "پاک کردن فیلترها",
-                        onActionClick = if (noteSearchQuery.isBlank() && noteSelectedTag == null) {
-                            {
-                                editingNote = null
-                                showAddNoteDialog = true
-                            }
-                        } else {
-                            {
-                                viewModel.setNoteSearchQuery("")
-                                viewModel.setNoteSelectedTag(null)
-                            }
-                        }
-                    )
-                }
-            } else {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .weight(1f)
-                ) {
-                    items(filteredNotes, key = { it.id }) { note ->
-                        NoteItemCard(
-                            note = note,
-                            onEdit = { editingNote = note },
-                            onDelete = { noteToDelete = note },
-                            onTagClick = { clickedTag ->
-                                viewModel.setNoteSelectedTag(clickedTag)
-                            },
-                            onCopy = {
-                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                val fullText = buildString {
-                                    if (note.title.isNotBlank()) appendLine("📌 ${note.title}")
-                                    appendLine("📅 تاریخ: ${note.dateJalali}")
-                                    if (note.tags.isNotBlank()) appendLine("🏷️ تگ‌ها: ${note.tags}")
-                                    appendLine()
-                                    append(note.content)
+            AnimatedContent(
+                targetState = filteredNotes.isEmpty() to noteColumnCount,
+                transitionSpec = {
+                    (fadeIn(animationSpec = tween(220, easing = MotionPhysics.EmphasizedDecelerate)) +
+                     scaleIn(initialScale = 0.98f, animationSpec = spring(dampingRatio = 0.88f, stiffness = 380f)))
+                        .togetherWith(
+                            fadeOut(animationSpec = tween(140, easing = MotionPhysics.EmphasizedAccelerate))
+                        )
+                },
+                label = "notesContentAnimatedContent",
+                modifier = Modifier
+                    .fillMaxSize()
+                    .weight(1f)
+            ) { (isEmpty, colCount) ->
+                if (isEmpty) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        EmptyNotesState(
+                            title = if (noteSearchQuery.isBlank() && noteSelectedTag == null) "هنوز یادداشتی ثبت نشده است" else "یادداشتی با این فیلتر یافت نشد",
+                            subtitle = if (noteSearchQuery.isBlank() && noteSelectedTag == null)
+                                "با زدن دکمه + یادداشتی با موضوع، متن و تگ دلخواه ایجاد کنید"
+                            else
+                                "فیلتر یا جستجوی خود را پاک کنید تا همه یادداشت‌ها را ببینید",
+                            actionText = if (noteSearchQuery.isBlank() && noteSelectedTag == null) "ایجاد یادداشت جدید" else "پاک کردن فیلترها",
+                            onActionClick = if (noteSearchQuery.isBlank() && noteSelectedTag == null) {
+                                {
+                                    editingNote = null
+                                    showAddNoteDialog = true
                                 }
-                                val clip = ClipData.newPlainText("یادداشت GMTask", fullText)
-                                clipboard.setPrimaryClip(clip)
-                                Toast.makeText(context, "یادداشت در کلیپ‌بورد کپی شد", Toast.LENGTH_SHORT).show()
+                            } else {
+                                {
+                                    viewModel.setNoteSearchQuery("")
+                                    viewModel.setNoteSelectedTag(null)
+                                }
                             }
                         )
+                    }
+                } else {
+                    // Adaptive 1, 2, or 3 column Layout
+                    val columns = GridCells.Fixed(colCount.coerceIn(1, 3))
+                    val spacing = if (colCount >= 3) 6.dp else 8.dp
+
+                    LazyVerticalGrid(
+                        columns = columns,
+                        horizontalArrangement = Arrangement.spacedBy(spacing),
+                        verticalArrangement = Arrangement.spacedBy(spacing),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .testTag("notes_grid_${colCount}_col")
+                    ) {
+                        items(filteredNotes, key = { it.id }) { note ->
+                            NoteItemCard(
+                                note = note,
+                                columnCount = colCount,
+                                modifier = Modifier.animateItem(),
+                                onEdit = { editingNote = note },
+                                onDelete = { noteToDelete = note },
+                                onTagClick = { clickedTag ->
+                                    viewModel.setNoteSelectedTag(clickedTag)
+                                },
+                                onCopy = {
+                                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                    val fullText = buildString {
+                                        if (note.title.isNotBlank()) appendLine("📌 ${note.title}")
+                                        appendLine("📅 تاریخ: ${note.dateJalali}")
+                                        if (note.tags.isNotBlank()) appendLine("🏷️ تگ‌ها: ${note.tags}")
+                                        appendLine()
+                                        append(note.content)
+                                    }
+                                    val clip = ClipData.newPlainText("یادداشت GMTask", fullText)
+                                    clipboard.setPrimaryClip(clip)
+                                    Toast.makeText(context, "یادداشت در کلیپ‌بورد کپی شد", Toast.LENGTH_SHORT).show()
+                                }
+                            )
+                        }
                     }
                 }
             }
@@ -420,6 +532,7 @@ fun NotesView(
             confirmButton = {
                 TextButton(
                     onClick = {
+                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
                         viewModel.deleteNote(note)
                         noteToDelete = null
                     },
@@ -441,12 +554,14 @@ fun NotesView(
 @Composable
 private fun NoteItemCard(
     note: NoteEntity,
+    columnCount: Int,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onCopy: () -> Unit,
     onTagClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val accentColor = parseHexColor(note.tagColorHex)
     val dateParts = note.dateJalali.split("/")
     val jalaliDate = if (dateParts.size == 3) {
@@ -476,8 +591,13 @@ private fun NoteItemCard(
         note.tags.split(",").map { it.trim() }.filter { it.isNotEmpty() }
     }
 
+    val cardPadding = if (columnCount >= 3) 8.dp else if (columnCount == 2) 11.dp else 14.dp
+    val maxBodyLines = if (columnCount >= 3) 4 else if (columnCount == 2) 5 else 7
+    val titleFontSize = if (columnCount >= 3) 12.sp else if (columnCount == 2) 13.5.sp else 15.sp
+    val bodyFontSize = if (columnCount >= 3) 11.sp else if (columnCount == 2) 12.sp else 13.sp
+
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(if (columnCount >= 3) 12.dp else 16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
@@ -485,16 +605,17 @@ private fun NoteItemCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = modifier
             .fillMaxWidth()
-            .combinedClickable(
-                onClick = onEdit,
-                onLongClick = onCopy
-            )
+            .pressScaleEffect(pressedScale = 0.97f)
+            .clickable {
+                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                onEdit()
+            }
             .testTag("note_card_${note.id}")
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp)
+                .padding(cardPadding)
         ) {
             // Header Row: Subject (if present) & Action Icons
             Row(
@@ -508,15 +629,15 @@ private fun NoteItemCard(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(10.dp)
+                            .size(if (columnCount >= 3) 7.dp else 9.dp)
                             .clip(CircleShape)
                             .background(accentColor)
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
                     if (note.title.isNotBlank()) {
                         Text(
                             text = note.title,
-                            style = MaterialTheme.typography.titleMedium,
+                            fontSize = titleFontSize,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
@@ -524,127 +645,136 @@ private fun NoteItemCard(
                         )
                     } else {
                         Text(
-                            text = if (jalaliDate != null) "$dayOfWeekName، ${jalaliDate.day} ${jalaliDate.getMonthName()}" else note.dateJalali,
-                            style = MaterialTheme.typography.titleSmall,
+                            text = if (jalaliDate != null) "${jalaliDate.day} ${jalaliDate.getMonthName()}" else note.dateJalali,
+                            fontSize = titleFontSize,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = onCopy,
-                        modifier = Modifier.size(28.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.ContentCopy,
-                            contentDescription = "کپی",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(2.dp))
-                    IconButton(
-                        onClick = onEdit,
-                        modifier = Modifier.size(28.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Edit,
-                            contentDescription = "ویرایش",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(2.dp))
-                    IconButton(
-                        onClick = onDelete,
-                        modifier = Modifier.size(28.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Delete,
-                            contentDescription = "حذف",
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(16.dp)
-                        )
+                if (columnCount < 3) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(
+                            onClick = {
+                                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                onCopy()
+                            },
+                            modifier = Modifier
+                                .size(24.dp)
+                                .pressScaleEffect(0.9f)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.ContentCopy,
+                                contentDescription = "کپی",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                onDelete()
+                            },
+                            modifier = Modifier
+                                .size(24.dp)
+                                .pressScaleEffect(0.9f)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Delete,
+                                contentDescription = "حذف",
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(4.dp))
 
             // Note Body Content
             Text(
                 text = note.content,
-                style = MaterialTheme.typography.bodyMedium,
+                fontSize = bodyFontSize,
                 color = MaterialTheme.colorScheme.onSurface,
-                lineHeight = 22.sp,
-                maxLines = 6,
+                lineHeight = if (columnCount >= 3) 16.sp else 19.sp,
+                maxLines = maxBodyLines,
                 overflow = TextOverflow.Ellipsis
             )
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             // Bottom Meta Row: Date Badge & Tag Chips
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // Date badge
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+            if (columnCount < 3) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    // Date badge
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Event,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(13.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = if (jalaliDate != null) "${jalaliDate.day} ${jalaliDate.getMonthName()} ${jalaliDate.year}" else note.dateJalali,
+                            text = if (jalaliDate != null) "${jalaliDate.day} ${jalaliDate.getMonthName()}" else note.dateJalali,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 11.sp
+                            fontSize = 10.sp,
+                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
                         )
                     }
-                }
 
-                // Tags flow
-                if (tagList.isNotEmpty()) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        tagList.take(3).forEach { tag ->
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = accentColor.copy(alpha = 0.12f),
-                                border = BorderStroke(0.5.dp, accentColor.copy(alpha = 0.4f)),
-                                modifier = Modifier.clickable { onTagClick(tag) }
-                            ) {
+                    // Tags flow
+                    if (tagList.isNotEmpty()) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(3.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            tagList.take(if (columnCount == 2) 2 else 3).forEach { tag ->
+                                Surface(
+                                    shape = RoundedCornerShape(5.dp),
+                                    color = accentColor.copy(alpha = 0.12f),
+                                    border = BorderStroke(0.5.dp, accentColor.copy(alpha = 0.4f)),
+                                    modifier = Modifier.clickable { onTagClick(tag) }
+                                ) {
+                                    Text(
+                                        text = "#$tag",
+                                        color = accentColor,
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                                    )
+                                }
+                            }
+                            if (tagList.size > (if (columnCount == 2) 2 else 3)) {
                                 Text(
-                                    text = "#$tag",
-                                    color = accentColor,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    text = "+${tagList.size - (if (columnCount == 2) 2 else 3)}",
+                                    fontSize = 9.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
-                        if (tagList.size > 3) {
-                            Text(
-                                text = "+${tagList.size - 3}",
-                                fontSize = 10.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                    }
+                }
+            } else {
+                // In 3 columns, display compact tag badge
+                if (tagList.isNotEmpty()) {
+                    Surface(
+                        shape = RoundedCornerShape(4.dp),
+                        color = accentColor.copy(alpha = 0.12f),
+                        modifier = Modifier.clickable { onTagClick(tagList.first()) }
+                    ) {
+                        Text(
+                            text = "#${tagList.first()}",
+                            color = accentColor,
+                            fontSize = 8.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 3.dp, vertical = 1.dp)
+                        )
                     }
                 }
             }
@@ -663,6 +793,7 @@ private fun NoteEditorDialog(
     onSave: (JalaliDate, String, String, String, String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     var selectedDate by remember { mutableStateOf(initialDate) }
     var title by remember { mutableStateOf(initialTitle) }
     var content by remember { mutableStateOf(initialContent) }
@@ -697,7 +828,9 @@ private fun NoteEditorDialog(
                     },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("note_title_input")
                 )
 
                 // Date Selector
@@ -709,134 +842,138 @@ private fun NoteEditorDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Outlined.Event,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "تاریخ: ${selectedDate.formatDetailed()}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                            Icon(Icons.Default.CalendarToday, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column {
+                                Text("تاریخ یادداشت", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    text = "${selectedDate.day} ${selectedDate.getMonthName()} ${selectedDate.year}",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp
+                                )
+                            }
                         }
-                        Text(
-                            text = "تغییر",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
+                        Text("تغییر", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
 
-                // Tags Input Field
+                // Note Content Field
+                OutlinedTextField(
+                    value = content,
+                    onValueChange = { content = it },
+                    label = { Text("متن یادداشت *") },
+                    placeholder = { Text("افکار، تصمیمات یا نکات مهم خود را اینجا یادداشت کنید...") },
+                    minLines = 4,
+                    maxLines = 8,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("note_content_input")
+                )
+
+                // Tags Field
                 OutlinedTextField(
                     value = tags,
                     onValueChange = { tags = it },
-                    label = { Text("تگ‌ها و دسته‌بندی‌ها") },
-                    placeholder = { Text("تگ‌ها با ویرگول (مثلاً: کاری، ایده، مهم)") },
+                    label = { Text("تگ‌ها (با کاما جدا کنید)") },
+                    placeholder = { Text("مثال: کاری, ایده, پروژه") },
                     leadingIcon = {
-                        Icon(Icons.Default.LocalOffer, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Icon(Icons.Default.Label, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("note_tags_input")
                 )
 
-                // Quick Preset Tag Suggestions
+                // Preset Tag Suggestions Clickable
+                Text(
+                    text = "پیشنهاد تگ‌های پرکاربرد:",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    PRESET_TAG_SUGGESTIONS.forEach { presetTag ->
+                    PRESET_TAG_SUGGESTIONS.forEach { sug ->
                         SuggestionChip(
                             onClick = {
-                                val currentTagsList = tags.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toMutableList()
-                                if (!currentTagsList.contains(presetTag)) {
-                                    currentTagsList.add(presetTag)
-                                    tags = currentTagsList.joinToString(", ")
+                                val currentList = tags.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+                                if (!currentList.contains(sug)) {
+                                    tags = if (tags.isBlank()) sug else "$tags, $sug"
                                 }
                             },
-                            label = { Text("+$presetTag", fontSize = 11.sp) },
+                            label = { Text("#$sug", fontSize = 11.sp) },
                             shape = RoundedCornerShape(8.dp)
                         )
                     }
                 }
 
-                // Color Palette Selector
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = "رنگ اختصاصی یادداشت و تگ:",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        NOTE_PRESET_COLORS.forEach { hex ->
-                            val color = parseHexColor(hex)
-                            val isSelected = selectedColorHex.equals(hex, ignoreCase = true)
-                            Box(
-                                modifier = Modifier
-                                    .size(30.dp)
-                                    .clip(CircleShape)
-                                    .background(color)
-                                    .clickable { selectedColorHex = hex }
-                                    .border(
-                                        width = if (isSelected) 3.dp else 1.dp,
-                                        color = if (isSelected) MaterialTheme.colorScheme.onSurface else Color.Transparent,
-                                        shape = CircleShape
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (isSelected) {
-                                    Icon(
-                                        imageVector = Icons.Default.Check,
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(16.dp)
-                                    )
+                // Tag Color Accent Picker
+                Text(
+                    text = "رنگ نشانگر یادداشت:",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    NOTE_PRESET_COLORS.forEach { hex ->
+                        val color = parseHexColor(hex)
+                        val isSelected = selectedColorHex.equals(hex, ignoreCase = true)
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(color)
+                                .clickable {
+                                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                    selectedColorHex = hex
                                 }
+                                .then(
+                                    if (isSelected) {
+                                        Modifier.border(2.5.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                                    } else Modifier
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (isSelected) {
+                                Icon(
+                                    Icons.Default.Check,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(16.dp)
+                                )
                             }
                         }
                     }
                 }
-
-                // Content Text Field
-                OutlinedTextField(
-                    value = content,
-                    onValueChange = { content = it },
-                    label = { Text("متن کامل یادداشت") },
-                    placeholder = { Text("یادداشت خود را اینجا بنویسید...") },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 110.dp, max = 180.dp)
-                        .testTag("note_content_input"),
-                    shape = RoundedCornerShape(12.dp)
-                )
             }
         },
         confirmButton = {
             Button(
                 onClick = {
-                    if (content.isNotBlank() || title.isNotBlank()) {
+                    if (content.isNotBlank()) {
+                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
                         onSave(selectedDate, title.trim(), content.trim(), tags.trim(), selectedColorHex)
                     }
                 },
-                enabled = content.isNotBlank() || title.isNotBlank(),
-                shape = RoundedCornerShape(8.dp)
+                enabled = content.isNotBlank(),
+                modifier = Modifier
+                    .pressScaleEffect(0.95f)
+                    .testTag("save_note_button")
             ) {
-                Text("ذخیره")
+                Text("ذخیره یادداشت")
             }
         },
         dismissButton = {
@@ -849,8 +986,8 @@ private fun NoteEditorDialog(
     if (showDatePicker) {
         PersianDatePickerDialog(
             initialDate = selectedDate,
-            onDateSelected = {
-                selectedDate = it
+            onDateSelected = { newDate ->
+                selectedDate = newDate
                 showDatePicker = false
             },
             onDismiss = { showDatePicker = false }

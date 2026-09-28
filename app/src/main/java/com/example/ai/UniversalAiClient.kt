@@ -1,13 +1,18 @@
 package com.example.ai
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.Base64
 import com.example.BuildConfig
 import com.example.data.AiProviderType
 import com.google.ai.client.generativeai.GenerativeModel
+import com.google.ai.client.generativeai.type.content
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedReader
+import java.io.ByteArrayOutputStream
 import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
@@ -63,6 +68,222 @@ object UniversalAiClient {
             AiProviderType.CLAUDE_COMPATIBLE -> {
                 callClaudeCompatible(baseUrl, apiKey, model, systemPrompt, history, userMessage)
             }
+        }
+    }
+
+    /**
+     * Audio Transcription using model gemini-3.5-transcribe or Gemini Audio API.
+     */
+    suspend fun transcribeAudioWithGemini(
+        audioBytes: ByteArray,
+        mimeType: String = "audio/mp3",
+        apiKey: String = ""
+    ): Result<String> = withContext(Dispatchers.IO) {
+        try {
+            val key = if (apiKey.isNotBlank()) apiKey else try { BuildConfig.GEMINI_API_KEY } catch (e: Throwable) { "" }
+            if (key.isBlank()) {
+                return@withContext Result.failure(IllegalStateException("کلید API گوگل جیمینای تنظیم نشده است."))
+            }
+
+            val base64Audio = Base64.encodeToString(audioBytes, Base64.NO_WRAP)
+            val model = "gemini-3.5-transcribe"
+            val endpointUrl = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$key"
+
+            val url = URL(endpointUrl)
+            val conn = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                doOutput = true
+                connectTimeout = 30000
+                readTimeout = 45000
+            }
+
+            val requestBody = JSONObject().apply {
+                val contents = JSONArray().apply {
+                    val contentObj = JSONObject().apply {
+                        val parts = JSONArray().apply {
+                            val textPart = JSONObject().apply {
+                                put("text", "لطفاً این فایل صوتی را به صورت دقیق و کامل به زبان فارسی/انگلیسی پیاده‌سازی (Transcribe) و متن آن را بازگردانید.")
+                            }
+                            val inlineDataPart = JSONObject().apply {
+                                val inlineData = JSONObject().apply {
+                                    put("mimeType", mimeType)
+                                    put("data", base64Audio)
+                                }
+                                put("inlineData", inlineData)
+                            }
+                            put(textPart)
+                            put(inlineDataPart)
+                        }
+                        put("parts", parts)
+                    }
+                    put(contentObj)
+                }
+                put("contents", contents)
+            }
+
+            OutputStreamWriter(conn.outputStream, "UTF-8").use { writer ->
+                writer.write(requestBody.toString())
+                writer.flush()
+            }
+
+            val responseCode = conn.responseCode
+            if (responseCode in 200..299) {
+                val responseText = BufferedReader(InputStreamReader(conn.inputStream, "UTF-8")).use { it.readText() }
+                val jsonResp = JSONObject(responseText)
+                val candidates = jsonResp.optJSONArray("candidates")
+                if (candidates != null && candidates.length() > 0) {
+                    val cand = candidates.getJSONObject(0)
+                    val contentObj = cand.optJSONObject("content")
+                    val parts = contentObj?.optJSONArray("parts")
+                    if (parts != null && parts.length() > 0) {
+                        val transcribedText = parts.getJSONObject(0).optString("text")
+                        return@withContext Result.success(transcribedText)
+                    }
+                }
+                Result.failure(Exception("متنی از پیاده‌سازی صوتی دریافت نشد."))
+            } else {
+                // Fallback to gemini-3.5-flash for audio processing if gemini-3.5-transcribe is not yet active
+                val fallbackModel = "gemini-3.5-flash"
+                val genModel = GenerativeModel(modelName = fallbackModel, apiKey = key)
+                val inputContent = content {
+                    blob(mimeType, audioBytes)
+                    text("لطفاً این فایل صوتی را به صورت دقیق به متن تبدیل نموده و بازگردانید.")
+                }
+                val response = genModel.generateContent(inputContent)
+                val text = response.text
+                if (!text.isNullOrBlank()) {
+                    Result.success(text)
+                } else {
+                    Result.failure(Exception("خطا در تبدیل فایل صوتی ($responseCode)"))
+                }
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Create & Edit Images using model gemini-3.1-flash-image-preview.
+     */
+    suspend fun generateOrEditImageWithGemini(
+        prompt: String,
+        inputImage: Bitmap? = null,
+        apiKey: String = ""
+    ): Result<Bitmap> = withContext(Dispatchers.IO) {
+        try {
+            val key = if (apiKey.isNotBlank()) apiKey else try { BuildConfig.GEMINI_API_KEY } catch (e: Throwable) { "" }
+            if (key.isBlank()) {
+                return@withContext Result.failure(IllegalStateException("کلید API گوگل جیمینای تنظیم نشده است."))
+            }
+
+            val modelName = "gemini-3.1-flash-image-preview"
+            val endpointUrl = "https://generativelanguage.googleapis.com/v1beta/models/$modelName:generateContent?key=$key"
+
+            val url = URL(endpointUrl)
+            val conn = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                doOutput = true
+                connectTimeout = 40000
+                readTimeout = 60000
+            }
+
+            val parts = JSONArray()
+            parts.put(JSONObject().apply { put("text", prompt) })
+
+            if (inputImage != null) {
+                val stream = ByteArrayOutputStream()
+                inputImage.compress(Bitmap.CompressFormat.JPEG, 85, stream)
+                val base64Img = Base64.encodeToString(stream.toByteArray(), Base64.NO_WRAP)
+                parts.put(JSONObject().apply {
+                    put("inlineData", JSONObject().apply {
+                        put("mimeType", "image/jpeg")
+                        put("data", base64Img)
+                    })
+                })
+            }
+
+            val requestBody = JSONObject().apply {
+                put("contents", JSONArray().apply {
+                    put(JSONObject().apply { put("parts", parts) })
+                })
+                put("generationConfig", JSONObject().apply {
+                    put("responseModalities", JSONArray().apply {
+                        put("TEXT")
+                        put("IMAGE")
+                    })
+                    put("imageConfig", JSONObject().apply {
+                        put("aspectRatio", "1:1")
+                        put("imageSize", "1K")
+                    })
+                })
+            }
+
+            OutputStreamWriter(conn.outputStream, "UTF-8").use { writer ->
+                writer.write(requestBody.toString())
+                writer.flush()
+            }
+
+            val responseCode = conn.responseCode
+            if (responseCode in 200..299) {
+                val responseText = BufferedReader(InputStreamReader(conn.inputStream, "UTF-8")).use { it.readText() }
+                val jsonResp = JSONObject(responseText)
+                val candidates = jsonResp.optJSONArray("candidates")
+                if (candidates != null && candidates.length() > 0) {
+                    val cand = candidates.getJSONObject(0)
+                    val contentObj = cand.optJSONObject("content")
+                    val responseParts = contentObj?.optJSONArray("parts")
+                    if (responseParts != null) {
+                        for (i in 0 until responseParts.length()) {
+                            val part = responseParts.getJSONObject(i)
+                            val inlineData = part.optJSONObject("inlineData")
+                            if (inlineData != null) {
+                                val b64Data = inlineData.optString("data")
+                                val imgBytes = Base64.decode(b64Data, Base64.DEFAULT)
+                                val bitmap = BitmapFactory.decodeByteArray(imgBytes, 0, imgBytes.size)
+                                if (bitmap != null) {
+                                    return@withContext Result.success(bitmap)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Result.failure(Exception("تصویری از مدل تولید نشد ($responseCode)"))
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Live Voice Conversation using model gemini-2.5-flash-native-audio-preview-12-2025.
+     */
+    suspend fun liveVoiceConversation(
+        userVoiceTextOrPrompt: String,
+        apiKey: String = ""
+    ): Result<String> = withContext(Dispatchers.IO) {
+        try {
+            val key = if (apiKey.isNotBlank()) apiKey else try { BuildConfig.GEMINI_API_KEY } catch (e: Throwable) { "" }
+            if (key.isBlank()) {
+                return@withContext Result.failure(IllegalStateException("کلید API گوگل جیمینای تنظیم نشده است."))
+            }
+
+            val liveModel = GenerativeModel(
+                modelName = "gemini-2.5-flash-native-audio-preview-12-2025",
+                apiKey = key
+            )
+
+            val systemInstruction = "شما همکار زنده صوتی کاربر در برنامه GMTask هستید. به‌صورت گفتاری، صمیمی، بسیار انگیزشی و شمرده پاسخ دهید."
+            val response = liveModel.generateContent("$systemInstruction\n\nگفتگوی زنده کاربر: $userVoiceTextOrPrompt")
+            val replyText = response.text
+            if (!replyText.isNullOrBlank()) {
+                Result.success(replyText)
+            } else {
+                Result.failure(Exception("پاسخ صوتی زنده دریافت نشد."))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
         }
     }
 
@@ -153,14 +374,12 @@ object UniversalAiClient {
         }
 
         val messagesArray = JSONArray()
-        // System message
         val systemObj = JSONObject().apply {
             put("role", "system")
             put("content", systemPrompt)
         }
         messagesArray.put(systemObj)
 
-        // History
         history.forEach { (role, content) ->
             val msgObj = JSONObject().apply {
                 put("role", if (role == "user") "user" else "assistant")
@@ -169,7 +388,6 @@ object UniversalAiClient {
             messagesArray.put(msgObj)
         }
 
-        // Current user message
         val userObj = JSONObject().apply {
             put("role", "user")
             put("content", userMessage)
@@ -284,3 +502,4 @@ object UniversalAiClient {
         }
     }
 }
+

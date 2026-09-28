@@ -18,6 +18,11 @@ data class TaskEntity(
     val completedTimestamp: Long? = null,
     val hasAlarm: Boolean = false,
     val recurrence: TaskRecurrence = TaskRecurrence.NONE,
+    val recurrenceInterval: Int = 1, // Repeat every N days/weeks/months (default 1)
+    val recurrenceDaysOfWeek: String? = null, // Comma-separated days of week: "0,1,2,3,4,5,6" (0=Saturday ... 6=Friday)
+    val recurrenceEndDateJalali: String? = null, // Optional end date: "1403/12/29"
+    val recurrenceCount: Int? = null, // Optional total repeats limit
+    val recurrenceCurrentIndex: Int = 1, // Current occurrence index
     val parentRecurringTaskId: Long? = null,
     val createdAt: Long = System.currentTimeMillis()
 )

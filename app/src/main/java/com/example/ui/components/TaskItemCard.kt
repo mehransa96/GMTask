@@ -27,11 +27,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.calendar.JalaliCalendar
+import com.example.data.TaskCategories
 import com.example.data.TaskEntity
 import com.example.data.TaskPriority
 import com.example.data.TaskRecurrence
-import com.example.data.TaskCategories
 import com.example.ui.theme.*
+import com.example.ui.util.pressScaleEffect
 
 private sealed interface DeadlineUrgency {
     data object Normal : DeadlineUrgency
@@ -120,8 +121,8 @@ fun TaskItemCard(
 
     SwipeToDismissBox(
         state = dismissState,
-        enableDismissFromStartToEnd = !isSelectionMode,
-        enableDismissFromEndToStart = !isSelectionMode,
+        enableDismissFromStartToEnd = !isSelectionMode && !isGrid,
+        enableDismissFromEndToStart = !isSelectionMode && !isGrid,
         modifier = modifier.fillMaxWidth(),
         backgroundContent = {
             val direction = dismissState.dismissDirection
@@ -161,10 +162,10 @@ fun TaskItemCard(
                             modifier = Modifier.size(24.dp)
                         )
                         Text(
-                            text = if (task.isCompleted) "علامت به عنوان در انتظار" else "تکمیل وظیفه",
+                            text = if (task.isCompleted) "علامت به عنوان ناتمام" else "تکمیل وظیفه",
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp
+                            fontSize = 14.sp
                         )
                     }
                 } else if (isDeleting) {
@@ -176,10 +177,10 @@ fun TaskItemCard(
                             text = "حذف وظیفه",
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp
+                            fontSize = 14.sp
                         )
                         Icon(
-                            imageVector = Icons.Default.Delete,
+                            imageVector = Icons.Default.DeleteSweep,
                             contentDescription = "حذف وظیفه",
                             tint = Color.White,
                             modifier = Modifier.size(24.dp)
@@ -189,39 +190,64 @@ fun TaskItemCard(
             }
         }
     ) {
-        Surface(
-            shape = RoundedCornerShape(14.dp),
-            color = when {
-                isSelected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-                task.isCompleted -> LowEmerald.copy(alpha = 0.05f)
-                else -> MaterialTheme.colorScheme.surface
-            },
-            tonalElevation = if (isSelected) 3.dp else if (task.isCompleted) 0.dp else 1.5.dp,
-            border = BorderStroke(
-                if (isSelected) 2.dp else 1.dp,
-                when {
-                    isSelected -> MaterialTheme.colorScheme.primary
-                    task.isCompleted -> LowEmerald.copy(alpha = 0.35f)
-                    else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
-                }
+        val targetCardColor = when {
+            isSelected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+            task.isCompleted -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+            else -> MaterialTheme.colorScheme.surface
+        }
+        val animatedCardColor by animateColorAsState(
+            targetValue = targetCardColor,
+            animationSpec = androidx.compose.animation.core.spring(
+                dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy,
+                stiffness = androidx.compose.animation.core.Spring.StiffnessMedium
             ),
+            label = "taskCardBgColor"
+        )
+
+        val targetElevation = if (isSelected) 3.dp else if (task.isCompleted) 0.5.dp else 1.5.dp
+        val animatedElevation by androidx.compose.animation.core.animateDpAsState(
+            targetValue = targetElevation,
+            animationSpec = androidx.compose.animation.core.spring(
+                dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy,
+                stiffness = androidx.compose.animation.core.Spring.StiffnessMedium
+            ),
+            label = "taskCardElevation"
+        )
+
+        Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .testTag("task_item_${task.id}")
+                .testTag("task_card_${task.id}")
+                .pressScaleEffect(pressedScale = 0.98f)
                 .clip(RoundedCornerShape(14.dp))
                 .combinedClickable(
-                    onClick = onClick,
-                    onLongClick = onLongClick
-                )
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onClick()
+                    },
+                    onLongClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onLongClick?.invoke()
+                    }
+                ),
+            shape = RoundedCornerShape(14.dp),
+            colors = CardDefaults.cardColors(containerColor = animatedCardColor),
+            elevation = CardDefaults.cardElevation(defaultElevation = animatedElevation),
+            border = if (isSelected) {
+                BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+            } else if (task.isCompleted) {
+                BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+            } else {
+                BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+            }
         ) {
             if (isGrid) {
-                // Specialized 2-Column Grid Layout (Vertically organized, zero overflow)
+                // Grid layout (compact multi-column view)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(10.dp)
                 ) {
-                    // Top Action & Status Row
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -231,19 +257,23 @@ fun TaskItemCard(
                             Checkbox(
                                 checked = isSelected,
                                 onCheckedChange = { onClick() },
+                                colors = CheckboxDefaults.colors(
+                                    checkedColor = MaterialTheme.colorScheme.primary,
+                                    uncheckedColor = MaterialTheme.colorScheme.outline
+                                ),
                                 modifier = Modifier
-                                    .size(24.dp)
+                                    .size(28.dp)
                                     .testTag("select_checkbox_${task.id}")
                             )
                         } else {
                             Surface(
                                 shape = CircleShape,
                                 color = if (task.isCompleted) LowEmerald.copy(alpha = 0.16f)
-                                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
                                 border = BorderStroke(
                                     1.dp,
                                     if (task.isCompleted) LowEmerald.copy(alpha = 0.5f)
-                                    else MaterialTheme.colorScheme.outlineVariant
+                                    else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
                                 ),
                                 modifier = Modifier.size(28.dp)
                             ) {
@@ -277,9 +307,13 @@ fun TaskItemCard(
 
                             if (!isSelectionMode) {
                                 IconButton(
-                                    onClick = onDelete,
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        onDelete()
+                                    },
                                     modifier = Modifier
                                         .size(24.dp)
+                                        .pressScaleEffect(0.9f)
                                         .testTag("delete_task_${task.id}")
                                 ) {
                                     Icon(
@@ -403,12 +437,30 @@ fun TaskItemCard(
                         }
 
                         if (task.recurrence != TaskRecurrence.NONE) {
-                            Icon(
-                                imageVector = Icons.Default.Repeat,
-                                contentDescription = "تکرار",
-                                tint = AccentTeal,
-                                modifier = Modifier.size(13.dp)
-                            )
+                            Surface(
+                                shape = RoundedCornerShape(5.dp),
+                                color = AccentTeal.copy(alpha = 0.12f),
+                                border = BorderStroke(0.8.dp, AccentTeal.copy(alpha = 0.35f))
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Repeat,
+                                        contentDescription = "تکرار",
+                                        tint = AccentTeal,
+                                        modifier = Modifier.size(11.dp)
+                                    )
+                                    Text(
+                                        text = task.recurrence.getSummary(task.recurrenceInterval, task.recurrenceDaysOfWeek, task.recurrenceEndDateJalali),
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = AccentTeal
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -451,16 +503,14 @@ fun TaskItemCard(
                                 )
                             }
                         }
-
-                        Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(10.dp))
                     }
 
-                    Column(
-                        modifier = Modifier.weight(1f)
-                    ) {
+                    // Content Column
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = task.title,
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.bodyMedium,
                             fontWeight = if (task.isCompleted) FontWeight.Normal else FontWeight.SemiBold,
                             textDecoration = if (task.isCompleted) TextDecoration.LineThrough else TextDecoration.None,
                             color = if (task.isCompleted) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
@@ -470,29 +520,30 @@ fun TaskItemCard(
                         )
 
                         if (task.description.isNotBlank()) {
-                            Spacer(modifier = Modifier.height(3.dp))
+                            Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = task.description,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2,
+                                maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
 
                         Spacer(modifier = Modifier.height(6.dp))
 
-                        // Wrap badges in FlowRow
+                        // Metadata Row (FlowRow)
                         FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            // Completed badge
+                            // Completion Badge
                             if (task.isCompleted) {
                                 Surface(
                                     shape = RoundedCornerShape(6.dp),
-                                    color = LowEmerald.copy(alpha = 0.15f)
+                                    color = LowEmerald.copy(alpha = 0.12f),
+                                    border = BorderStroke(0.8.dp, LowEmerald.copy(alpha = 0.4f))
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
@@ -652,20 +703,43 @@ fun TaskItemCard(
                             }
 
                             if (task.recurrence != TaskRecurrence.NONE) {
-                                Icon(
-                                    imageVector = Icons.Default.Repeat,
-                                    contentDescription = "تکرار شونده",
-                                    tint = AccentTeal,
-                                    modifier = Modifier.size(14.dp)
-                                )
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = AccentTeal.copy(alpha = 0.12f),
+                                    border = BorderStroke(0.8.dp, AccentTeal.copy(alpha = 0.35f))
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Repeat,
+                                            contentDescription = "تکرار شونده",
+                                            tint = AccentTeal,
+                                            modifier = Modifier.size(12.dp)
+                                        )
+                                        Text(
+                                            text = task.recurrence.getSummary(task.recurrenceInterval, task.recurrenceDaysOfWeek, task.recurrenceEndDateJalali),
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = AccentTeal
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
 
                     if (!isSelectionMode) {
                         IconButton(
-                            onClick = onDelete,
-                            modifier = Modifier.testTag("delete_task_${task.id}")
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onDelete()
+                            },
+                            modifier = Modifier
+                                .pressScaleEffect(0.9f)
+                                .testTag("delete_task_${task.id}")
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Delete,

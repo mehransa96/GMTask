@@ -29,6 +29,7 @@ import com.example.ai.DailyPulseUrgency
 import com.example.ui.theme.HighOrange
 import com.example.ui.theme.LowEmerald
 import com.example.ui.theme.UrgentRed
+import com.example.ui.util.pressScaleEffect
 
 @Composable
 fun DailyPulseWidget(
@@ -206,8 +207,18 @@ fun DailyPulseWidget(
             // Expandable Detail Drawer (Only shown when expanded)
             AnimatedVisibility(
                 visible = isExpanded,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut()
+                enter = expandVertically(
+                    animationSpec = spring(
+                        dampingRatio = 0.84f,
+                        stiffness = 340f
+                    )
+                ) + fadeIn(animationSpec = tween(220)),
+                exit = shrinkVertically(
+                    animationSpec = spring(
+                        dampingRatio = 0.95f,
+                        stiffness = 380f
+                    )
+                ) + fadeOut(animationSpec = tween(150))
             ) {
                 Column(
                     modifier = Modifier
@@ -265,7 +276,9 @@ fun DailyPulseWidget(
                                 enabled = !isLoading,
                                 shape = RoundedCornerShape(8.dp),
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                                modifier = Modifier.height(30.dp)
+                                modifier = Modifier
+                                    .height(30.dp)
+                                    .pressScaleEffect(pressedScale = 0.94f)
                             ) {
                                 Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(12.dp))
                                 Spacer(modifier = Modifier.width(3.dp))

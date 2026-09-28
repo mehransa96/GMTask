@@ -28,7 +28,9 @@ import com.example.security.BiometricAuthManager
 import com.example.security.BiometricCapability
 import com.example.ui.TaskViewModel
 import com.example.ui.components.CreatorTagBadge
+import com.example.ui.components.FirebaseAuthCard
 import com.example.ui.components.FirebaseCloudSyncCard
+import com.example.ui.util.pressScaleEffect
 import com.example.util.TaskBackupManager
 import kotlinx.coroutines.launch
 
@@ -40,12 +42,15 @@ fun SettingsView(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val coroutineScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
     val isDarkTheme by viewModel.isDarkTheme.collectAsState()
     val isTwoColumn by viewModel.isTwoColumnLayout.collectAsState()
     val isBiometricEnabled by viewModel.isBiometricLockEnabled.collectAsState()
+    val autoLockTimeoutMinutes by viewModel.autoLockTimeoutMinutes.collectAsState()
+    val isSecureScreenEnabled by viewModel.isSecureScreenEnabled.collectAsState()
     val isSoundEnabled by viewModel.isSoundEffectEnabled.collectAsState()
     val fontScale by viewModel.fontScale.collectAsState()
     val syncStatus by viewModel.syncStatus.collectAsState()
@@ -170,7 +175,10 @@ fun SettingsView(
                         }
                         Switch(
                             checked = isDarkTheme,
-                            onCheckedChange = { viewModel.setDarkTheme(it) }
+                            onCheckedChange = {
+                                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                viewModel.setDarkTheme(it)
+                            }
                         )
                     }
 
@@ -191,7 +199,10 @@ fun SettingsView(
                         }
                         Switch(
                             checked = isTwoColumn,
-                            onCheckedChange = { viewModel.setTwoColumnLayout(it) }
+                            onCheckedChange = {
+                                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                viewModel.setTwoColumnLayout(it)
+                            }
                         )
                     }
 
@@ -243,7 +254,10 @@ fun SettingsView(
                         }
                         Switch(
                             checked = isSoundEnabled,
-                            onCheckedChange = { viewModel.setSoundEffectEnabled(it) }
+                            onCheckedChange = {
+                                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                viewModel.setSoundEffectEnabled(it)
+                            }
                         )
                     }
                 }
@@ -253,11 +267,15 @@ fun SettingsView(
 
             // Cloud Synchronization & Backup Section (Firebase Firestore)
             Text(
-                "همگام‌سازی ابری و چند دستگاهی (Firebase)",
+                "احراز هویت و همگام‌سازی ابری فایربیس",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
             Spacer(modifier = Modifier.height(8.dp))
+
+            FirebaseAuthCard()
+
+            Spacer(modifier = Modifier.height(12.dp))
 
             FirebaseCloudSyncCard(
                 syncStatus = syncStatus,
@@ -319,13 +337,16 @@ fun SettingsView(
                         // Export Button
                         FilledTonalButton(
                             onClick = {
+                                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                                 coroutineScope.launch {
                                     val json = viewModel.exportTasksToJson()
                                     exportedJson = json
                                     showExportDialog = true
                                 }
                             },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .pressScaleEffect(0.95f)
                         ) {
                             Icon(Icons.Default.FileDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
@@ -334,8 +355,13 @@ fun SettingsView(
 
                         // Import Button
                         Button(
-                            onClick = { showImportChoiceDialog = true },
-                            modifier = Modifier.weight(1f)
+                            onClick = {
+                                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                showImportChoiceDialog = true
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .pressScaleEffect(0.95f)
                         ) {
                             Icon(Icons.Default.FileUpload, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
@@ -358,6 +384,7 @@ fun SettingsView(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
+                    // Main Biometric Toggle
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -370,7 +397,7 @@ fun SettingsView(
                             Surface(
                                 shape = CircleShape,
                                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
-                                modifier = Modifier.size(40.dp)
+                                modifier = Modifier.size(42.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
@@ -383,7 +410,7 @@ fun SettingsView(
                             }
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
-                                Text("قفل برنامه با اثر انگشت یا رمز (PIN)", fontWeight = FontWeight.SemiBold)
+                                Text("قفل برنامه با اثر انگشت یا رمز دستگاه", fontWeight = FontWeight.SemiBold)
                                 Text(
                                     text = when (biometricCap) {
                                         BiometricCapability.NOT_SUPPORTED -> "سخت‌افزار بیومتریک در دستگاه شما شناسایی نشد"
@@ -398,6 +425,7 @@ fun SettingsView(
                         Switch(
                             checked = isBiometricEnabled,
                             onCheckedChange = { enabled ->
+                                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                                 viewModel.setBiometricLock(enabled)
                                 coroutineScope.launch {
                                     snackbarHostState.showSnackbar(
@@ -413,23 +441,94 @@ fun SettingsView(
                     if (isBiometricEnabled) {
                         HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
 
+                        // Auto-lock Timeout Setting
+                        Text(
+                            text = "زمان قفل خودکار پس از خروج از برنامه:",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Text(
-                                text = "تست فوری احراز هویت بیومتریک",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            val options = listOf(0 to "فوراً", 1 to "۱ دقیقه", 5 to "۵ دقیقه", 15 to "۱۵ دقیقه")
+                            options.forEach { (mins, label) ->
+                                val isSelected = autoLockTimeoutMinutes == mins
+                                FilterChip(
+                                    selected = isSelected,
+                                    onClick = {
+                                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                        viewModel.setAutoLockTimeoutMinutes(mins)
+                                    },
+                                    label = { Text(label, fontSize = 11.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal) },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .pressScaleEffect(0.95f)
+                                )
+                            }
+                        }
+
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+
+                        // Screen Privacy (FLAG_SECURE)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("حفظ حریم خصوصی در پیش‌نمایش برنامه‌ها", fontWeight = FontWeight.Medium, fontSize = 13.sp)
+                                Text(
+                                    text = "جلوگیری از اسکرین‌شات و مخفی‌سازی اطلاعات وظایف در فهرست برنامه‌های اخیر (FLAG_SECURE)",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontSize = 11.sp
+                                )
+                            }
+                            Switch(
+                                checked = isSecureScreenEnabled,
+                                onCheckedChange = {
+                                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                    viewModel.setSecureScreenEnabled(it)
+                                }
                             )
+                        }
+
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+
+                        // Quick Actions: Lock App Now & Sensor Test
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            FilledTonalButton(
+                                onClick = {
+                                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                    viewModel.lockAppNow()
+                                    coroutineScope.launch {
+                                        snackbarHostState.showSnackbar("برنامه قفل شد.")
+                                    }
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .pressScaleEffect(0.95f),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+                            ) {
+                                Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("قفل فوری برنامه", fontSize = 12.sp)
+                            }
+
                             OutlinedButton(
                                 onClick = {
                                     (context as? androidx.fragment.app.FragmentActivity)?.let { act ->
                                         biometricManager.authenticate(
                                             activity = act,
                                             title = "تست احراز هویت بیومتریک",
-                                            subtitle = "برای اطمینان از عملکرد صحیح قفل، احراز هویت کنید",
+                                            subtitle = "برای اطمینان از عملکرد صحیح حسگر، احراز هویت کنید",
                                             onSuccess = {
                                                 coroutineScope.launch {
                                                     snackbarHostState.showSnackbar("احراز هویت بیومتریک با موفقیت انجام شد ✅")
@@ -443,7 +542,8 @@ fun SettingsView(
                                         )
                                     }
                                 },
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
                             ) {
                                 Icon(Icons.Default.Security, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))

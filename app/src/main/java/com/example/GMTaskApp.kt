@@ -13,6 +13,11 @@ class GMTaskApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        try {
+            com.google.firebase.FirebaseApp.initializeApp(this)
+        } catch (e: Throwable) {
+            android.util.Log.e("GMTaskApp", "FirebaseApp init warning", e)
+        }
         createNotificationChannels()
     }
 

@@ -752,9 +752,12 @@ object GeminiAiAssistant {
     }
 
     /**
-     * NLP Task Parser (Speech / Free-form text to structured TaskEntity).
+     * NLP Task Parser (Speech / Free-form text to structured TaskEntity) using Gemini AI.
      */
-    suspend fun analyzeTaskInput(userInput: String): AiTaskSuggestion = withContext(Dispatchers.IO) {
+    suspend fun analyzeTaskInput(
+        userInput: String,
+        config: AiRequestConfig? = null
+    ): AiTaskSuggestion = withContext(Dispatchers.IO) {
         val today = JalaliCalendar.now()
         val todayStr = today.formatNumeric(false)
         val tomorrow = today.plusDays(1)
@@ -762,11 +765,16 @@ object GeminiAiAssistant {
         val afterTomorrow = today.plusDays(2)
         val afterTomorrowStr = afterTomorrow.formatNumeric(false)
 
-        val apiKey = getApiKey()
-        if (apiKey.isNotBlank()) {
+        val effectiveKey = if (!config?.getEffectiveApiKey().isNullOrBlank()) {
+            config!!.getEffectiveApiKey()
+        } else {
+            getApiKey()
+        }
+
+        if (effectiveKey.isNotBlank()) {
             try {
                 val prompt = """
-                    You are an expert Persian task parsing assistant for the Taskyar Android app.
+                    You are an expert Persian task parsing assistant powered by Gemini AI for the GMTask Android app.
                     Today's Jalali date: $todayStr. Tomorrow: $tomorrowStr.
                     User input: "$userInput"
 
@@ -774,10 +782,10 @@ object GeminiAiAssistant {
                     1. Clean concise task title (Persian, remove temporal markers like 'فردا ساعت ۴')
                     2. Due date in Jalali YYYY/MM/DD (e.g. $todayStr or $tomorrowStr)
                     3. Due time in HH:mm (24-hour format e.g. 16:00, default 10:00)
-                    4. Priority: exactly LOW, MEDIUM, HIGH, or URGENT
+                    4. Priority: exactly LOW, MEDIUM, HIGH, or URGENT (e.g. فوری/ضروری/مهم -> URGENT or HIGH, عادی -> LOW, default MEDIUM)
                     5. hasAlarm: true/false
-                    6. category: کاری, شخصی, تحصیلی, خرید, سلامت, or عمومی
-                    7. reasoning: 1 Persian sentence
+                    6. category: کاری, شخصی, تحصیلی, خرید, سلامت, مالی, or عمومی
+                    7. reasoning: 1 Persian sentence explaining why this priority and time were chosen
 
                     Respond ONLY in JSON format:
                     {
@@ -791,9 +799,10 @@ object GeminiAiAssistant {
                     }
                 """.trimIndent()
 
+                val modelNameToUse = if (!config?.modelName.isNullOrBlank()) config!!.modelName else MODEL_NAME
                 val model = GenerativeModel(
-                    modelName = MODEL_NAME,
-                    apiKey = apiKey
+                    modelName = modelNameToUse,
+                    apiKey = effectiveKey
                 )
                 val response = model.generateContent(prompt)
                 val text = response.text ?: ""

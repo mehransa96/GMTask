@@ -2,13 +2,11 @@ package com.example.sync
 
 import android.content.Context
 import android.util.Log
-import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import com.example.R
+import androidx.datastore.preferences.preferencesDataStore
 import com.example.data.*
-import com.example.ui.dataStore
 import com.google.firebase.FirebaseApp
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
@@ -17,6 +15,10 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.tasks.await
 import java.security.SecureRandom
+import java.text.SimpleDateFormat
+import java.util.*
+
+private val Context.dataStore by preferencesDataStore(name = "firebase_sync_prefs")
 
 enum class SyncState {
     IDLE,
@@ -29,25 +31,59 @@ data class SyncStatus(
     val state: SyncState = SyncState.IDLE,
     val message: String = "",
     val lastSyncTimestamp: Long = 0L,
-    val syncedTasksCount: Int = 0,
     val syncCode: String = "",
-    val isAutoSyncActive: Boolean = false
+    val isAutoSyncActive: Boolean = false,
+    val syncedTasksCount: Int = 0
 )
 
-/**
- * Manages Firebase Firestore cloud synchronization for multi-device task management and backup.
- * Provides two-way synchronization, cloud backup, cloud restore, and real-time live synchronization.
- */
-class FirebaseSyncManager(
+class FirebaseSyncManager private constructor(
     private val context: Context,
     private val taskDao: TaskDao,
     private val noteDao: NoteDao
 ) {
+    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private var realtimeListener: ListenerRegistration? = null
+
+    private val KEY_SYNC_CODE = stringPreferencesKey("sync_code")
+    private val KEY_LAST_SYNC_TIME = longPreferencesKey("last_sync_time")
+    private val KEY_AUTO_SYNC = stringPreferencesKey("auto_sync_enabled")
+
+    private val _syncStatus = MutableStateFlow(SyncStatus())
+    val syncStatus: StateFlow<SyncStatus> = _syncStatus.asStateFlow()
+
+    private val firestore: FirebaseFirestore? by lazy {
+        try {
+            FirebaseFirestore.getInstance()
+        } catch (e: Throwable) {
+            Log.e(TAG, "Firestore init warning", e)
+            null
+        }
+    }
+
+    init {
+        scope.launch {
+            context.dataStore.data.collect { prefs ->
+                val code = prefs[KEY_SYNC_CODE] ?: ""
+                val lastTime = prefs[KEY_LAST_SYNC_TIME] ?: 0L
+                val autoSync = (prefs[KEY_AUTO_SYNC] ?: "true") == "true"
+
+                _syncStatus.update {
+                    it.copy(
+                        syncCode = code,
+                        lastSyncTimestamp = lastTime,
+                        isAutoSyncActive = autoSync && code.isNotBlank()
+                    )
+                }
+
+                if (autoSync && code.isNotBlank() && realtimeListener == null) {
+                    startRealtimeListener(code)
+                }
+            }
+        }
+    }
+
     companion object {
         private const val TAG = "FirebaseSyncManager"
-        private val KEY_SYNC_CODE = stringPreferencesKey("firebase_sync_code")
-        private val KEY_LAST_SYNC_TIME = longPreferencesKey("firebase_last_sync_timestamp")
-        private val KEY_AUTO_SYNC = booleanPreferencesKey("firebase_auto_sync_enabled")
 
         @Volatile
         private var INSTANCE: FirebaseSyncManager? = null
@@ -60,87 +96,70 @@ class FirebaseSyncManager(
             }
         }
 
-        fun generateRandomSyncCode(): String {
-            val chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+        fun generateSyncCode(): String {
+            val allowedChars = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ" // Easy to read, avoids 0/O, 1/I
             val random = SecureRandom()
-            val code = (1..6).map { chars[random.nextInt(chars.length)] }.joinToString("")
-            return "SYNC-$code"
-        }
-    }
-
-    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-    private var realtimeListener: ListenerRegistration? = null
-
-    private val _syncStatus = MutableStateFlow(SyncStatus())
-    val syncStatus: StateFlow<SyncStatus> = _syncStatus.asStateFlow()
-
-    private val firestore: FirebaseFirestore by lazy {
-        try {
-            val databaseId = try {
-                context.getString(R.string.firestore_database_id)
-            } catch (e: Exception) {
-                ""
+            val sb = StringBuilder(6)
+            for (i in 0 until 6) {
+                sb.append(allowedChars[random.nextInt(allowedChars.length)])
             }
-            if (databaseId.isNotBlank()) {
-                FirebaseFirestore.getInstance(FirebaseApp.getInstance(), databaseId)
-            } else {
-                FirebaseFirestore.getInstance()
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to initialize Firestore with custom database ID, falling back to default", e)
-            FirebaseFirestore.getInstance()
-        }
-    }
-
-    init {
-        scope.launch {
-            context.dataStore.data.collectLatest { prefs ->
-                var code = prefs[KEY_SYNC_CODE]
-                if (code.isNullOrBlank()) {
-                    code = generateRandomSyncCode()
-                    context.dataStore.edit { it[KEY_SYNC_CODE] = code }
-                }
-                val lastTime = prefs[KEY_LAST_SYNC_TIME] ?: 0L
-                val autoSync = prefs[KEY_AUTO_SYNC] ?: true
-
-                _syncStatus.update { current ->
-                    current.copy(
-                        syncCode = code,
-                        lastSyncTimestamp = lastTime,
-                        isAutoSyncActive = autoSync
-                    )
-                }
-
-                if (autoSync && realtimeListener == null) {
-                    startRealtimeListener(code)
-                }
-            }
+            return sb.toString()
         }
     }
 
     /**
-     * Updates the sync code to connect to another device's task space.
+     * Initializes a new unique Sync Code for this device / account.
      */
-    suspend fun setSyncCode(newCode: String) {
-        val cleanCode = newCode.trim().uppercase()
-        if (cleanCode.isNotBlank()) {
+    suspend fun createNewSyncSpace(): String {
+        val newCode = generateSyncCode()
+        context.dataStore.edit { prefs ->
+            prefs[KEY_SYNC_CODE] = newCode
+            prefs[KEY_LAST_SYNC_TIME] = 0L
+        }
+        _syncStatus.update { it.copy(syncCode = newCode) }
+        startRealtimeListener(newCode)
+        return newCode
+    }
+
+    /**
+     * Connects to an existing Sync Code (e.g. shared from another device).
+     */
+    suspend fun setSyncCode(code: String) {
+        joinSyncSpace(code)
+    }
+
+    suspend fun joinSyncSpace(code: String): Result<Boolean> = withContext(Dispatchers.IO) {
+        val cleanCode = code.trim().uppercase(Locale.ROOT)
+        if (cleanCode.length < 4) {
+            return@withContext Result.failure(IllegalArgumentException("کد همگام‌سازی نامعتبر است"))
+        }
+
+        val fs = firestore ?: return@withContext Result.failure(IllegalStateException("سرویس ابری در دسترس نیست"))
+        try {
+            _syncStatus.update { it.copy(state = SyncState.SYNCING, message = "در حال بررسی کد...") }
+            // Verify if space exists or create entry
+            val doc = fs.collection("sync_spaces").document(cleanCode).get().await()
             context.dataStore.edit { prefs ->
                 prefs[KEY_SYNC_CODE] = cleanCode
             }
             _syncStatus.update { it.copy(syncCode = cleanCode) }
-            stopRealtimeListener()
             startRealtimeListener(cleanCode)
-            // Immediately sync with the new workspace
+
+            // Trigger immediate sync
             syncNow()
+            Result.success(true)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to join space $cleanCode", e)
+            _syncStatus.update { it.copy(state = SyncState.ERROR, message = "خطا در اتصال به کد") }
+            Result.failure(e)
         }
     }
 
-    /**
-     * Toggles auto-sync in real-time.
-     */
-    suspend fun setAutoSyncEnabled(enabled: Boolean) {
-        context.dataStore.edit { prefs ->
-            prefs[KEY_AUTO_SYNC] = enabled
+    fun setAutoSyncEnabled(enabled: Boolean) {
+        scope.launch {
+            context.dataStore.edit { prefs ->
+                prefs[KEY_AUTO_SYNC] = enabled.toString()
+            }
         }
         _syncStatus.update { it.copy(isAutoSyncActive = enabled) }
         if (enabled) {
@@ -161,10 +180,11 @@ class FirebaseSyncManager(
             return@withContext Result.failure(IllegalStateException("کد همگام‌سازی نامعتبر است"))
         }
 
+        val fs = firestore ?: return@withContext Result.failure(IllegalStateException("سرویس ابری در دسترس نیست"))
         _syncStatus.update { it.copy(state = SyncState.SYNCING, message = "در حال اتصال به پایگاه ابری...") }
 
         try {
-            val rootRef = firestore.collection("sync_spaces").document(code)
+            val rootRef = fs.collection("sync_spaces").document(code)
             val tasksRef = rootRef.collection("tasks")
             val notesRef = rootRef.collection("notes")
 
@@ -174,7 +194,7 @@ class FirebaseSyncManager(
 
             _syncStatus.update { it.copy(message = "ارسال ${localTasks.size} وظیفه به سرور...") }
 
-            val batch = firestore.batch()
+            val batch = fs.batch()
             for (task in localTasks) {
                 val doc = tasksRef.document(task.id.toString())
                 val data = hashMapOf(
@@ -190,6 +210,11 @@ class FirebaseSyncManager(
                     "completedTimestamp" to task.completedTimestamp,
                     "hasAlarm" to task.hasAlarm,
                     "recurrence" to task.recurrence.name,
+                    "recurrenceInterval" to task.recurrenceInterval,
+                    "recurrenceDaysOfWeek" to task.recurrenceDaysOfWeek,
+                    "recurrenceEndDateJalali" to task.recurrenceEndDateJalali,
+                    "recurrenceCount" to task.recurrenceCount,
+                    "recurrenceCurrentIndex" to task.recurrenceCurrentIndex,
                     "parentRecurringTaskId" to task.parentRecurringTaskId,
                     "updatedAt" to System.currentTimeMillis(),
                     "isDeleted" to false
@@ -241,6 +266,11 @@ class FirebaseSyncManager(
                 val hasAlarm = doc.getBoolean("hasAlarm") ?: false
                 val recurrenceStr = doc.getString("recurrence") ?: "NONE"
                 val recurrence = try { TaskRecurrence.valueOf(recurrenceStr) } catch (e: Exception) { TaskRecurrence.NONE }
+                val recurrenceInterval = (doc.getLong("recurrenceInterval") ?: 1L).toInt()
+                val recurrenceDaysOfWeek = doc.getString("recurrenceDaysOfWeek")
+                val recurrenceEndDateJalali = doc.getString("recurrenceEndDateJalali")
+                val recurrenceCount = doc.getLong("recurrenceCount")?.toInt()
+                val recurrenceCurrentIndex = (doc.getLong("recurrenceCurrentIndex") ?: 1L).toInt()
                 val parentRecurringTaskId = doc.getLong("parentRecurringTaskId")
 
                 remoteTasks.add(
@@ -257,6 +287,11 @@ class FirebaseSyncManager(
                         completedTimestamp = completedTimestamp,
                         hasAlarm = hasAlarm,
                         recurrence = recurrence,
+                        recurrenceInterval = recurrenceInterval,
+                        recurrenceDaysOfWeek = recurrenceDaysOfWeek,
+                        recurrenceEndDateJalali = recurrenceEndDateJalali,
+                        recurrenceCount = recurrenceCount,
+                        recurrenceCurrentIndex = recurrenceCurrentIndex,
                         parentRecurringTaskId = parentRecurringTaskId
                     )
                 )
@@ -333,66 +368,66 @@ class FirebaseSyncManager(
      */
     suspend fun backupToCloud(): Result<Int> = withContext(Dispatchers.IO) {
         val code = _syncStatus.value.syncCode
+        val fs = firestore ?: return@withContext Result.failure(IllegalStateException("سرویس ابری در دسترس نیست"))
         _syncStatus.update { it.copy(state = SyncState.SYNCING, message = "در حال ایجاد نسخه پشتیبان در ابر...") }
         try {
-            val rootRef = firestore.collection("sync_spaces").document(code)
+            val rootRef = fs.collection("sync_spaces").document(code)
             val tasksRef = rootRef.collection("tasks")
             val notesRef = rootRef.collection("notes")
 
             val localTasks = taskDao.getAllTasksSync()
             val localNotes = noteDao.getAllNotesSync()
 
-            val batch = firestore.batch()
+            val batch = fs.batch()
             for (task in localTasks) {
                 val doc = tasksRef.document(task.id.toString())
-                val data = hashMapOf(
-                    "id" to task.id,
-                    "title" to task.title,
-                    "description" to task.description,
-                    "category" to task.category,
-                    "categoryColor" to (task.categoryColor ?: TaskCategories.getColorHex(task.category)),
-                    "priority" to task.priority.name,
-                    "dueDateJalali" to task.dueDateJalali,
-                    "dueTime" to task.dueTime,
-                    "isCompleted" to task.isCompleted,
-                    "completedTimestamp" to task.completedTimestamp,
-                    "hasAlarm" to task.hasAlarm,
-                    "recurrence" to task.recurrence.name,
-                    "parentRecurringTaskId" to task.parentRecurringTaskId,
-                    "updatedAt" to System.currentTimeMillis(),
-                    "isDeleted" to false
+                batch.set(
+                    doc,
+                    hashMapOf(
+                        "id" to task.id,
+                        "title" to task.title,
+                        "description" to task.description,
+                        "category" to task.category,
+                        "categoryColor" to (task.categoryColor ?: TaskCategories.getColorHex(task.category)),
+                        "priority" to task.priority.name,
+                        "dueDateJalali" to task.dueDateJalali,
+                        "dueTime" to task.dueTime,
+                        "isCompleted" to task.isCompleted,
+                        "completedTimestamp" to task.completedTimestamp,
+                        "hasAlarm" to task.hasAlarm,
+                        "recurrence" to task.recurrence.name,
+                        "recurrenceInterval" to task.recurrenceInterval,
+                        "recurrenceDaysOfWeek" to task.recurrenceDaysOfWeek,
+                        "recurrenceEndDateJalali" to task.recurrenceEndDateJalali,
+                        "recurrenceCount" to task.recurrenceCount,
+                        "recurrenceCurrentIndex" to task.recurrenceCurrentIndex,
+                        "parentRecurringTaskId" to task.parentRecurringTaskId,
+                        "updatedAt" to System.currentTimeMillis(),
+                        "isDeleted" to false
+                    ),
+                    SetOptions.merge()
                 )
-                batch.set(doc, data, SetOptions.merge())
             }
 
             for (note in localNotes) {
                 val doc = notesRef.document(note.id.toString())
-                val data = hashMapOf(
-                    "id" to note.id,
-                    "dateJalali" to note.dateJalali,
-                    "content" to note.content,
-                    "tags" to note.tags,
-                    "updatedAt" to note.updatedAt,
-                    "isDeleted" to false
+                batch.set(
+                    doc,
+                    hashMapOf(
+                        "id" to note.id,
+                        "dateJalali" to note.dateJalali,
+                        "content" to note.content,
+                        "tags" to note.tags,
+                        "updatedAt" to note.updatedAt,
+                        "isDeleted" to false
+                    ),
+                    SetOptions.merge()
                 )
-                batch.set(doc, data, SetOptions.merge())
             }
-
-            val now = System.currentTimeMillis()
-            val metaDoc = rootRef
-            batch.set(
-                metaDoc,
-                hashMapOf(
-                    "syncCode" to code,
-                    "lastBackupTimestamp" to now,
-                    "taskCount" to localTasks.size,
-                    "noteCount" to localNotes.size
-                ),
-                SetOptions.merge()
-            )
 
             batch.commit().await()
 
+            val now = System.currentTimeMillis()
             context.dataStore.edit { it[KEY_LAST_SYNC_TIME] = now }
 
             _syncStatus.update {
@@ -421,9 +456,10 @@ class FirebaseSyncManager(
      */
     suspend fun restoreFromCloud(): Result<Int> = withContext(Dispatchers.IO) {
         val code = _syncStatus.value.syncCode
-        _syncStatus.update { it.copy(state = SyncState.SYNCING, message = "در حال بازیابی اطلاعات از فضای ابری...") }
+        val fs = firestore ?: return@withContext Result.failure(IllegalStateException("سرویس ابری در دسترس نیست"))
+        _syncStatus.update { it.copy(state = SyncState.SYNCING, message = "در حال بازیابی اطلاعات از ابر...") }
         try {
-            val rootRef = firestore.collection("sync_spaces").document(code)
+            val rootRef = fs.collection("sync_spaces").document(code)
             val tasksSnapshot = rootRef.collection("tasks").get().await()
 
             val restoredTasks = mutableListOf<TaskEntity>()
@@ -444,6 +480,11 @@ class FirebaseSyncManager(
                 val hasAlarm = doc.getBoolean("hasAlarm") ?: false
                 val recurrenceStr = doc.getString("recurrence") ?: "NONE"
                 val recurrence = try { TaskRecurrence.valueOf(recurrenceStr) } catch (e: Exception) { TaskRecurrence.NONE }
+                val recurrenceInterval = (doc.getLong("recurrenceInterval") ?: 1L).toInt()
+                val recurrenceDaysOfWeek = doc.getString("recurrenceDaysOfWeek")
+                val recurrenceEndDateJalali = doc.getString("recurrenceEndDateJalali")
+                val recurrenceCount = doc.getLong("recurrenceCount")?.toInt()
+                val recurrenceCurrentIndex = (doc.getLong("recurrenceCurrentIndex") ?: 1L).toInt()
                 val parentRecurringTaskId = doc.getLong("parentRecurringTaskId")
 
                 restoredTasks.add(
@@ -460,6 +501,11 @@ class FirebaseSyncManager(
                         completedTimestamp = completedTimestamp,
                         hasAlarm = hasAlarm,
                         recurrence = recurrence,
+                        recurrenceInterval = recurrenceInterval,
+                        recurrenceDaysOfWeek = recurrenceDaysOfWeek,
+                        recurrenceEndDateJalali = recurrenceEndDateJalali,
+                        recurrenceCount = recurrenceCount,
+                        recurrenceCurrentIndex = recurrenceCurrentIndex,
                         parentRecurringTaskId = parentRecurringTaskId
                     )
                 )
@@ -520,9 +566,10 @@ class FirebaseSyncManager(
      */
     private fun startRealtimeListener(code: String) {
         if (code.isBlank()) return
+        val fs = firestore ?: return
         stopRealtimeListener()
         try {
-            val tasksRef = firestore.collection("sync_spaces").document(code).collection("tasks")
+            val tasksRef = fs.collection("sync_spaces").document(code).collection("tasks")
             realtimeListener = tasksRef.addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     Log.w(TAG, "Realtime listener error: ${error.message}")
@@ -556,6 +603,11 @@ class FirebaseSyncManager(
                         val hasAlarm = doc.getBoolean("hasAlarm") ?: false
                         val recurrenceStr = doc.getString("recurrence") ?: "NONE"
                         val recurrence = try { TaskRecurrence.valueOf(recurrenceStr) } catch (e: Exception) { TaskRecurrence.NONE }
+                        val recurrenceInterval = (doc.getLong("recurrenceInterval") ?: 1L).toInt()
+                        val recurrenceDaysOfWeek = doc.getString("recurrenceDaysOfWeek")
+                        val recurrenceEndDateJalali = doc.getString("recurrenceEndDateJalali")
+                        val recurrenceCount = doc.getLong("recurrenceCount")?.toInt()
+                        val recurrenceCurrentIndex = (doc.getLong("recurrenceCurrentIndex") ?: 1L).toInt()
                         val parentRecurringTaskId = doc.getLong("parentRecurringTaskId")
 
                         incomingTasks.add(
@@ -572,6 +624,11 @@ class FirebaseSyncManager(
                                 completedTimestamp = completedTimestamp,
                                 hasAlarm = hasAlarm,
                                 recurrence = recurrence,
+                                recurrenceInterval = recurrenceInterval,
+                                recurrenceDaysOfWeek = recurrenceDaysOfWeek,
+                                recurrenceEndDateJalali = recurrenceEndDateJalali,
+                                recurrenceCount = recurrenceCount,
+                                recurrenceCurrentIndex = recurrenceCurrentIndex,
                                 parentRecurringTaskId = parentRecurringTaskId
                             )
                         )
@@ -604,9 +661,10 @@ class FirebaseSyncManager(
     fun deleteTaskFromCloud(taskId: Long) {
         val code = _syncStatus.value.syncCode
         if (code.isBlank()) return
+        val fs = firestore ?: return
         scope.launch {
             try {
-                firestore.collection("sync_spaces")
+                fs.collection("sync_spaces")
                     .document(code)
                     .collection("tasks")
                     .document(taskId.toString())
@@ -623,9 +681,10 @@ class FirebaseSyncManager(
     fun pushTaskToCloud(task: TaskEntity) {
         val code = _syncStatus.value.syncCode
         if (code.isBlank()) return
+        val fs = firestore ?: return
         scope.launch {
             try {
-                val doc = firestore.collection("sync_spaces")
+                val doc = fs.collection("sync_spaces")
                     .document(code)
                     .collection("tasks")
                     .document(task.id.toString())
@@ -642,6 +701,11 @@ class FirebaseSyncManager(
                     "completedTimestamp" to task.completedTimestamp,
                     "hasAlarm" to task.hasAlarm,
                     "recurrence" to task.recurrence.name,
+                    "recurrenceInterval" to task.recurrenceInterval,
+                    "recurrenceDaysOfWeek" to task.recurrenceDaysOfWeek,
+                    "recurrenceEndDateJalali" to task.recurrenceEndDateJalali,
+                    "recurrenceCount" to task.recurrenceCount,
+                    "recurrenceCurrentIndex" to task.recurrenceCurrentIndex,
                     "parentRecurringTaskId" to task.parentRecurringTaskId,
                     "updatedAt" to System.currentTimeMillis(),
                     "isDeleted" to false

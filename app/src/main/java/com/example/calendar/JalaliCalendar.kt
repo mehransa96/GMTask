@@ -110,9 +110,11 @@ object JalaliCalendar {
     }
 
     fun isLeapYear(year: Int): Boolean {
-        // Standard 33-year cycle Persian leap year algorithm
-        val r = ((year + 38) * 31) % 128
-        return r < 31
+        val jy2 = year + 1595
+        val d1 = (jy2 / 33 * 8) + ((jy2 % 33 + 3) / 4)
+        val jy3 = year + 1 + 1595
+        val d2 = (jy3 / 33 * 8) + ((jy3 % 33 + 3) / 4)
+        return (d2 - d1) == 1
     }
 
     fun getDayOfWeek(year: Int, month: Int, day: Int): Int {
