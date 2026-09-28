@@ -1,0 +1,282 @@
+package com.example.ui.components
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.ai.UniversalAiClient
+import kotlinx.coroutines.launch
+
+@Composable
+fun GeminiImagePlannerTab(
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+
+    var promptInput by remember { mutableStateOf("") }
+    var isGenerating by remember { mutableStateOf(false) }
+    var selectedInputImage by remember { mutableStateOf<Bitmap?>(null) }
+    var generatedImage by remember { mutableStateOf<Bitmap?>(null) }
+    var statusMessage by remember { mutableStateOf<String?>(null) }
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            try {
+                context.contentResolver.openInputStream(uri)?.use { stream ->
+                    selectedInputImage = BitmapFactory.decodeStream(stream)
+                    statusMessage = "تصویر پایه برای ویرایش انتخاب شد."
+                }
+            } catch (e: Exception) {
+                statusMessage = "خطا در بارگذاری تصویر: ${e.message}"
+            }
+        }
+    }
+
+    val presetPrompts = listOf(
+        "یک پوستر دیواری انگیزشی و مدرن برای برنامه‌ریزی روزانه با تم آبی و زمردی",
+        "نقشه ذهنی چارت زمان‌بندی پروژه تولید نرم‌افزار در ۴ مرحله با آیکون‌های مینیمال",
+        "تصویرسازی مفهومی هدف‌گذاری شغلی و تمرکز عمیق روی صفحه لپ‌تاپ در فضای آرام",
+        "اینفوگرافیک زیبا برای عادات مفید روزانه مانند ورزش، مطالعه و کار عمیق"
+    )
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
+    ) {
+        Card(
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
+            ),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.Palette,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "خلق و ویرایش تصاویر هدف‌گذاری با Gemini 3.1 Flash Image",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "با استفاده از پرامپت متنی، دیاگرام‌های برنامه‌ریزی، پوسترهای انگیزشی، یا تصاویر مربوط به اهداف روزانه خود را خلق یا ویرایش کنید.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    lineHeight = 18.sp
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Image Selection Row for Editing
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "تصویر پایه جهت ویرایش (اختیاری):",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold
+            )
+
+            OutlinedButton(
+                onClick = {
+                    photoPickerLauncher.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                    )
+                },
+                shape = RoundedCornerShape(10.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                modifier = Modifier.height(34.dp).testTag("select_base_image_button")
+            ) {
+                Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(if (selectedInputImage != null) "تغییر تصویر" else "انتخاب تصویر", fontSize = 11.5.sp)
+            }
+        }
+
+        selectedInputImage?.let { inputBmp ->
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Image(
+                    bitmap = inputBmp.asImageBitmap(),
+                    contentDescription = "تصویر انتخابی",
+                    modifier = Modifier
+                        .size(60.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                )
+                Text("تصویر پایه بارگذاری شد. در پرامپت زیر تغییرات مورد نظر را بنویسید.", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                IconButton(onClick = { selectedInputImage = null }) {
+                    Icon(Icons.Default.Close, contentDescription = "حذف تصویر", tint = MaterialTheme.colorScheme.error)
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Text(
+            text = "پرامپت‌های آماده و ایده بخش:",
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            items(presetPrompts) { preset ->
+                FilterChip(
+                    selected = promptInput == preset,
+                    onClick = { promptInput = preset },
+                    label = { Text(preset.take(30) + "...", fontSize = 11.sp) }
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        OutlinedTextField(
+            value = promptInput,
+            onValueChange = { promptInput = it },
+            label = { Text(if (selectedInputImage != null) "دستور ویرایش تصویر" else "توصیف تصویر مورد نظر") },
+            placeholder = { Text("مثلاً: نقشه ذهنی برنامه‌ریزی سالانه با آیکون‌های رنگی...") },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(110.dp)
+                .testTag("gemini_image_prompt_input"),
+            maxLines = 4
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Button(
+            onClick = {
+                if (promptInput.isNotBlank()) {
+                    isGenerating = true
+                    statusMessage = "در حال ارتباط با مدل gemini-3.1-flash-image-preview..."
+                    coroutineScope.launch {
+                        val result = UniversalAiClient.generateOrEditImageWithGemini(
+                            prompt = promptInput.trim(),
+                            inputImage = selectedInputImage
+                        )
+                        isGenerating = false
+                        result.fold(
+                            onSuccess = { bitmap ->
+                                generatedImage = bitmap
+                                statusMessage = "تصویر با موفقیت خلق/ویرایش شد!"
+                            },
+                            onFailure = { err ->
+                                statusMessage = "خطا: ${err.message}"
+                            }
+                        )
+                    }
+                }
+            },
+            enabled = !isGenerating && promptInput.isNotBlank(),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .testTag("generate_image_button")
+        ) {
+            if (isGenerating) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    strokeWidth = 2.dp
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("در حال پردازش با Gemini 3.1 Flash Image...")
+            } else {
+                Icon(Icons.Default.AutoAwesome, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(if (selectedInputImage != null) "ویرایش تصویر با هوش مصنوعی" else "تولید تصویر هدف‌گذاری")
+            }
+        }
+
+        statusMessage?.let { msg ->
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = msg,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (msg.startsWith("خطا")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        generatedImage?.let { bitmap ->
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("generated_image_card")
+            ) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Text(
+                        text = "خروجی هوش مصنوعی:",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                    Image(
+                        bitmap = bitmap.asImageBitmap(),
+                        contentDescription = "تصویر تولیدشده با Gemini",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(300.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                    )
+                }
+            }
+        }
+    }
+}
+

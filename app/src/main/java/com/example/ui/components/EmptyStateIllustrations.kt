@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.airbnb.lottie.compose.*
 import com.example.R
+import com.example.ui.util.floatingMotion
+import com.example.ui.util.pressScaleEffect
 
 @Composable
 fun EmptyTasksState(
@@ -54,12 +56,14 @@ fun EmptyTasksState(
                 progress = { progress },
                 modifier = Modifier
                     .size(animationSize)
+                    .floatingMotion(amplitudeDp = 4f, durationMillis = 2800)
                     .padding(bottom = 8.dp)
             )
         } else {
             Box(
                 modifier = Modifier
                     .size(80.dp)
+                    .floatingMotion(amplitudeDp = 5f, durationMillis = 2400)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)),
                 contentAlignment = Alignment.Center
@@ -98,7 +102,8 @@ fun EmptyTasksState(
                 onClick = onActionClick,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary
-                )
+                ),
+                modifier = Modifier.pressScaleEffect(0.95f)
             ) {
                 Icon(
                     imageVector = Icons.Default.Add,
@@ -143,12 +148,14 @@ fun EmptyNotesState(
                 progress = { progress },
                 modifier = Modifier
                     .size(animationSize)
+                    .floatingMotion(amplitudeDp = 4f, durationMillis = 2800)
                     .padding(bottom = 8.dp)
             )
         } else {
             Box(
                 modifier = Modifier
                     .size(80.dp)
+                    .floatingMotion(amplitudeDp = 5f, durationMillis = 2400)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)),
                 contentAlignment = Alignment.Center
@@ -187,7 +194,8 @@ fun EmptyNotesState(
                 onClick = onActionClick,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary
-                )
+                ),
+                modifier = Modifier.pressScaleEffect(0.95f)
             ) {
                 Icon(
                     imageVector = Icons.Default.Add,

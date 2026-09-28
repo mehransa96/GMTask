@@ -1,8 +1,7 @@
 package com.example.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,6 +24,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -40,6 +42,8 @@ import com.example.ui.components.CreatorTagBadge
 import com.example.ui.components.EmptyTasksState
 import com.example.ui.components.TaskItemCard
 import com.example.ui.components.VoiceToTaskDialog
+import com.example.ui.theme.*
+import com.example.ui.util.*
 
 @Composable
 fun CalendarView(
@@ -56,19 +60,22 @@ fun CalendarView(
     var noteText by remember(dailyNote) { mutableStateOf(dailyNote?.content ?: "") }
     var isEditingNote by remember { mutableStateOf(false) }
     var showVoiceDialogForDate by remember { mutableStateOf(false) }
+    var recurringTaskToDelete by remember { mutableStateOf<TaskEntity?>(null) }
 
     var currentYear by remember { mutableIntStateOf(selectedDate.year) }
     var currentMonth by remember { mutableIntStateOf(selectedDate.month) }
 
     val today = remember { JalaliCalendar.now() }
-    val daysInMonth = JalaliCalendar.getDaysInMonth(currentYear, currentMonth)
-    val startDayOfWeek = JalaliCalendar.getDayOfWeek(currentYear, currentMonth, 1)
+    val daysInMonth = remember(currentYear, currentMonth) { JalaliCalendar.getDaysInMonth(currentYear, currentMonth) }
+    val startDayOfWeek = remember(currentYear, currentMonth) { JalaliCalendar.getDayOfWeek(currentYear, currentMonth, 1) }
     val monthHolidays = remember(currentYear, currentMonth) {
         PersianHolidays.getMonthHolidays(currentYear, currentMonth)
     }
+    val taskDates = remember(allTasks) { allTasks.map { it.dueDateJalali }.toSet() }
 
     // Holiday red accent color
     val holidayColor = Color(0xFFE53935)
+    val haptic = LocalHapticFeedback.current
 
     Column(
         modifier = modifier
@@ -133,6 +140,7 @@ fun CalendarView(
             ) {
                 IconButton(
                     onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         if (currentMonth == 1) {
                             currentMonth = 12
                             currentYear -= 1
@@ -140,7 +148,9 @@ fun CalendarView(
                             currentMonth -= 1
                         }
                     },
-                    modifier = Modifier.testTag("calendar_prev_month")
+                    modifier = Modifier
+                        .pressScaleEffect(0.92f)
+                        .testTag("calendar_prev_month")
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
@@ -180,12 +190,15 @@ fun CalendarView(
                     if (currentYear != today.year || currentMonth != today.month) {
                         FilledTonalButton(
                             onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 currentYear = today.year
                                 currentMonth = today.month
                                 viewModel.setSelectedDate(today)
                             },
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                            modifier = Modifier.height(28.dp)
+                            modifier = Modifier
+                                .height(28.dp)
+                                .pressScaleEffect(0.94f)
                         ) {
                             Text("امروز", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
@@ -194,6 +207,7 @@ fun CalendarView(
 
                 IconButton(
                     onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         if (currentMonth == 12) {
                             currentMonth = 1
                             currentYear += 1
@@ -201,7 +215,9 @@ fun CalendarView(
                             currentMonth += 1
                         }
                     },
-                    modifier = Modifier.testTag("calendar_next_month")
+                    modifier = Modifier
+                        .pressScaleEffect(0.92f)
+                        .testTag("calendar_next_month")
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -251,105 +267,150 @@ fun CalendarView(
 
         Spacer(modifier = Modifier.height(6.dp))
 
-        // Month Grid
-        val totalCells = startDayOfWeek + daysInMonth
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(7),
+        // Month Grid with Smooth Animated Switching
+        AnimatedContent(
+            targetState = currentYear to currentMonth,
+            transitionSpec = {
+                val (targetY, targetM) = targetState
+                val (initY, initM) = initialState
+                val targetValue = targetY * 12 + targetM
+                val initValue = initY * 12 + initM
+                val forward = targetValue >= initValue
+
+                (slideInHorizontally(
+                    initialOffsetX = { fullWidth -> if (forward) fullWidth / 2 else -fullWidth / 2 },
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow)
+                ) + fadeIn(animationSpec = tween(220))).togetherWith(
+                    slideOutHorizontally(
+                        targetOffsetX = { fullWidth -> if (forward) -fullWidth / 2 else fullWidth / 2 },
+                        animationSpec = tween(180)
+                    ) + fadeOut(animationSpec = tween(180))
+                )
+            },
+            label = "calendarMonthGridAnimatedContent",
             modifier = Modifier
                 .fillMaxWidth()
                 .height(240.dp)
-        ) {
-            items(totalCells) { idx ->
-                if (idx < startDayOfWeek) {
-                    Spacer(modifier = Modifier.size(38.dp))
-                } else {
-                    val dayNum = idx - startDayOfWeek + 1
-                    val dateObj = JalaliDate(currentYear, currentMonth, dayNum)
-                    val dateStr = dateObj.formatNumeric(false)
+        ) { (gridYear, gridMonth) ->
+            val monthDays = JalaliCalendar.getDaysInMonth(gridYear, gridMonth)
+            val monthStartDay = JalaliCalendar.getDayOfWeek(gridYear, gridMonth, 1)
+            val cellsCount = monthStartDay + monthDays
 
-                    val isSelected = (selectedDate.year == currentYear && selectedDate.month == currentMonth && selectedDate.day == dayNum)
-                    val isToday = (today.year == currentYear && today.month == currentMonth && today.day == dayNum)
-                    val holidayInfo = PersianHolidays.getHoliday(currentYear, currentMonth, dayNum)
-                    val isFriday = PersianHolidays.isFriday(currentYear, currentMonth, dayNum)
-                    val isHoliday = (holidayInfo != null || isFriday)
-                    val hasTasks = allTasks.any { it.dueDateJalali == dateStr }
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(7),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                items(cellsCount) { idx ->
+                    if (idx < monthStartDay) {
+                        Spacer(modifier = Modifier.size(38.dp))
+                    } else {
+                        val dayNum = idx - monthStartDay + 1
+                        val dateObj = JalaliDate(gridYear, gridMonth, dayNum)
+                        val dateStr = dateObj.formatNumeric(false)
 
-                    Box(
-                        modifier = Modifier
-                            .padding(2.dp)
-                            .height(38.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(
-                                when {
-                                    isSelected -> MaterialTheme.colorScheme.primary
-                                    isToday -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-                                    holidayInfo != null -> holidayColor.copy(alpha = 0.12f)
-                                    isFriday -> holidayColor.copy(alpha = 0.06f)
-                                    else -> Color.Transparent
+                        val isSelected = (selectedDate.year == gridYear && selectedDate.month == gridMonth && selectedDate.day == dayNum)
+                        val isToday = (today.year == gridYear && today.month == gridMonth && today.day == dayNum)
+                        val holidayInfo = PersianHolidays.getHoliday(gridYear, gridMonth, dayNum)
+                        val isFriday = PersianHolidays.isFriday(gridYear, gridMonth, dayNum)
+                        val isHoliday = (holidayInfo != null || isFriday)
+                        val hasTasks = dateStr in taskDates
+
+                        val cellScale by animateFloatAsState(
+                            targetValue = if (isSelected) 1.08f else 1.0f,
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                stiffness = Spring.StiffnessMedium
+                            ),
+                            label = "calDayScale_$dayNum"
+                        )
+
+                        val cellBgColor by animateColorAsState(
+                            targetValue = when {
+                                isSelected -> MaterialTheme.colorScheme.primary
+                                isToday -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                                holidayInfo != null -> holidayColor.copy(alpha = 0.12f)
+                                isFriday -> holidayColor.copy(alpha = 0.06f)
+                                else -> Color.Transparent
+                            },
+                            animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium),
+                            label = "calDayBgColor_$dayNum"
+                        )
+
+                        Box(
+                            modifier = Modifier
+                                .padding(2.dp)
+                                .height(38.dp)
+                                .graphicsLayer {
+                                    scaleX = cellScale
+                                    scaleY = cellScale
                                 }
-                            )
-                            .then(
-                                if (isToday && !isSelected) {
-                                    Modifier.border(
-                                        1.dp,
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
-                                        RoundedCornerShape(10.dp)
-                                    )
-                                } else if (holidayInfo != null && !isSelected) {
-                                    Modifier.border(
-                                        1.dp,
-                                        holidayColor.copy(alpha = 0.35f),
-                                        RoundedCornerShape(10.dp)
-                                    )
-                                } else Modifier
-                            )
-                            .clickable {
-                                viewModel.setSelectedDate(dateObj)
-                            }
-                            .testTag("calendar_day_$dayNum"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(cellBgColor)
+                                .then(
+                                    if (isToday && !isSelected) {
+                                        Modifier.border(
+                                            1.dp,
+                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                                            RoundedCornerShape(10.dp)
+                                        )
+                                    } else if (holidayInfo != null && !isSelected) {
+                                        Modifier.border(
+                                            1.dp,
+                                            holidayColor.copy(alpha = 0.35f),
+                                            RoundedCornerShape(10.dp)
+                                        )
+                                    } else Modifier
+                                )
+                                .pressScaleEffect(pressedScale = 0.92f)
+                                .clickable {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    viewModel.setSelectedDate(dateObj)
+                                }
+                                .testTag("calendar_day_$dayNum"),
+                            contentAlignment = Alignment.Center
                         ) {
-                            // English numeral cleanly displayed
-                            Text(
-                                text = "$dayNum",
-                                fontSize = 13.sp,
-                                fontWeight = if (isSelected || isToday || isHoliday) FontWeight.Bold else FontWeight.SemiBold,
-                                color = when {
-                                    isSelected -> MaterialTheme.colorScheme.onPrimary
-                                    holidayInfo != null || isFriday -> holidayColor
-                                    isToday -> MaterialTheme.colorScheme.primary
-                                    else -> MaterialTheme.colorScheme.onSurface
-                                }
-                            )
-
-                            // Status dots: Red for holiday, Primary/OnPrimary for tasks
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.height(5.dp)
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
                             ) {
-                                if (holidayInfo != null) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(4.dp)
-                                            .clip(CircleShape)
-                                            .background(if (isSelected) MaterialTheme.colorScheme.onPrimary else holidayColor)
-                                    )
-                                }
-                                if (hasTasks) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(4.dp)
-                                            .clip(CircleShape)
-                                            .background(
-                                                if (isSelected) MaterialTheme.colorScheme.onPrimary
-                                                else MaterialTheme.colorScheme.primary
-                                            )
-                                    )
+                                // English numeral cleanly displayed
+                                Text(
+                                    text = "$dayNum",
+                                    fontSize = 13.sp,
+                                    fontWeight = if (isSelected || isToday || isHoliday) FontWeight.Bold else FontWeight.SemiBold,
+                                    color = when {
+                                        isSelected -> MaterialTheme.colorScheme.onPrimary
+                                        holidayInfo != null || isFriday -> holidayColor
+                                        isToday -> MaterialTheme.colorScheme.primary
+                                        else -> MaterialTheme.colorScheme.onSurface
+                                    }
+                                )
+
+                                // Status dots: Red for holiday, Primary/OnPrimary for tasks
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.height(5.dp)
+                                ) {
+                                    if (holidayInfo != null) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(4.dp)
+                                                .clip(CircleShape)
+                                                .background(if (isSelected) MaterialTheme.colorScheme.onPrimary else holidayColor)
+                                        )
+                                    }
+                                    if (hasTasks) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(4.dp)
+                                                .clip(CircleShape)
+                                                .background(
+                                                    if (isSelected) MaterialTheme.colorScheme.onPrimary
+                                                    else MaterialTheme.colorScheme.primary
+                                                )
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -417,15 +478,23 @@ fun CalendarView(
                                     selectedDate.month == currentMonth &&
                                     selectedDate.day == h.day)
 
+                            val chipBgColor by animateColorAsState(
+                                targetValue = if (isChipSelected) holidayColor else holidayColor.copy(alpha = 0.08f),
+                                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium),
+                                label = "holidayChipBg"
+                            )
+
                             Surface(
                                 shape = RoundedCornerShape(10.dp),
-                                color = if (isChipSelected) holidayColor else holidayColor.copy(alpha = 0.08f),
+                                color = chipBgColor,
                                 border = BorderStroke(
                                     1.dp,
                                     if (isChipSelected) holidayColor else holidayColor.copy(alpha = 0.35f)
                                 ),
                                 modifier = Modifier
+                                    .pressScaleEffect(pressedScale = 0.94f)
                                     .clickable {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         viewModel.setSelectedDate(JalaliDate(currentYear, currentMonth, h.day))
                                     }
                                     .testTag("holiday_chip_${h.day}")
@@ -490,9 +559,13 @@ fun CalendarView(
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 // Voice Add Task for this date
                 FilledTonalIconButton(
-                    onClick = { showVoiceDialogForDate = true },
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        showVoiceDialogForDate = true
+                    },
                     modifier = Modifier
                         .size(36.dp)
+                        .pressScaleEffect(0.92f)
                         .testTag("btn_calendar_voice_add")
                 ) {
                     Icon(
@@ -505,8 +578,13 @@ fun CalendarView(
 
                 // Daily Note Button
                 FilledTonalIconButton(
-                    onClick = { isEditingNote = !isEditingNote },
-                    modifier = Modifier.size(36.dp)
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        isEditingNote = !isEditingNote
+                    },
+                    modifier = Modifier
+                        .size(36.dp)
+                        .pressScaleEffect(0.92f)
                 ) {
                     Icon(
                         imageVector = if (dailyNote?.content?.isNotBlank() == true) Icons.Default.EditNote else Icons.Default.NoteAdd,
@@ -518,8 +596,13 @@ fun CalendarView(
 
                 // Add Task for this date
                 FilledIconButton(
-                    onClick = { onAddNewTaskWithDate(selectedDate) },
-                    modifier = Modifier.size(36.dp)
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onAddNewTaskWithDate(selectedDate)
+                    },
+                    modifier = Modifier
+                        .size(36.dp)
+                        .pressScaleEffect(0.92f)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Add,
@@ -641,10 +724,14 @@ fun CalendarView(
                             TextButton(onClick = { isEditingNote = false }) {
                                 Text("بستن")
                             }
-                            Button(onClick = {
-                                viewModel.saveDailyNote(selectedDate.formatNumeric(false), noteText)
-                                isEditingNote = false
-                            }) {
+                            Button(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    viewModel.saveDailyNote(selectedDate.formatNumeric(false), noteText)
+                                    isEditingNote = false
+                                },
+                                modifier = Modifier.pressScaleEffect(0.95f)
+                            ) {
                                 Text("ذخیره یادداشت")
                             }
                         }
@@ -673,29 +760,114 @@ fun CalendarView(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Selected Date Tasks List
-        if (selectedDateTasks.isEmpty()) {
-            EmptyTasksState(
-                title = "برای این تاریخ وظیفه‌ای ثبت نشده است",
-                subtitle = "روی دکمه + کلیک کنید تا وظیفه جدید برای این روز اضافه کنید"
-            )
-        } else {
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxSize()
-            ) {
-                items(selectedDateTasks, key = { it.id }) { task ->
-                    TaskItemCard(
-                        task = task,
-                        onToggleCompleted = { viewModel.toggleTaskCompletion(task, it) },
-                        onClick = { onEditTask(task) },
-                        onDelete = { viewModel.deleteTask(task) },
-                        modifier = Modifier.animateItem()
-                    )
+        // Selected Date Tasks List with Silky Crossfade and Physics Slide
+        AnimatedContent(
+            targetState = selectedDateTasks.isEmpty() to selectedDate.formatNumeric(false),
+            transitionSpec = {
+                (fadeIn(animationSpec = tween(200, easing = MotionPhysics.EmphasizedDecelerate)) +
+                 slideInVertically(
+                     initialOffsetY = { 24 },
+                     animationSpec = spring(dampingRatio = 0.86f, stiffness = 380f)
+                 )).togetherWith(
+                    fadeOut(animationSpec = tween(120, easing = MotionPhysics.EmphasizedAccelerate))
+                )
+            },
+            label = "calendarTasksAnimatedContent",
+            modifier = Modifier.fillMaxSize()
+        ) { (isEmpty, _) ->
+            if (isEmpty) {
+                EmptyTasksState(
+                    title = "برای این تاریخ وظیفه‌ای ثبت نشده است",
+                    subtitle = "روی دکمه + کلیک کنید تا وظیفه جدید برای این روز اضافه کنید"
+                )
+            } else {
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    items(selectedDateTasks, key = { it.id }) { task ->
+                        TaskItemCard(
+                            task = task,
+                            onToggleCompleted = { viewModel.toggleTaskCompletion(task, it) },
+                            onClick = { onEditTask(task) },
+                            onDelete = {
+                                if (task.recurrence != com.example.data.TaskRecurrence.NONE) {
+                                    recurringTaskToDelete = task
+                                } else {
+                                    viewModel.deleteTask(task)
+                                }
+                            },
+                            modifier = Modifier.animateItem()
+                        )
+                    }
+                    item { Spacer(modifier = Modifier.height(72.dp)) }
                 }
-                item { Spacer(modifier = Modifier.height(72.dp)) }
             }
         }
+    }
+
+    if (recurringTaskToDelete != null) {
+        val target = recurringTaskToDelete!!
+        AlertDialog(
+            onDismissRequest = { recurringTaskToDelete = null },
+            icon = {
+                Icon(
+                    imageVector = Icons.Default.Repeat,
+                    contentDescription = null,
+                    tint = AccentTeal,
+                    modifier = Modifier.size(28.dp)
+                )
+            },
+            title = {
+                Text(
+                    text = "حذف وظیفه تکرارشونده",
+                    fontWeight = FontWeight.Bold,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+            },
+            text = {
+                Text(
+                    text = "وظیفه «${target.title}» دارای تکرار خودکار است.\nمایلید فقط همین نوبت حذف شود یا تمام وظایف این سری تکرار؟",
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.deleteTaskWithSeriesOption(target, deleteEntireSeries = true)
+                        recurringTaskToDelete = null
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    )
+                ) {
+                    Text("حذف تمام سری تکرار", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                }
+            },
+            dismissButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedButton(
+                        onClick = { recurringTaskToDelete = null }
+                    ) {
+                        Text("انصراف", fontSize = 12.sp)
+                    }
+                    Button(
+                        onClick = {
+                            viewModel.deleteTask(target)
+                            recurringTaskToDelete = null
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    ) {
+                        Text("فقط این نوبت", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                    }
+                }
+            }
+        )
     }
 
     if (showVoiceDialogForDate) {

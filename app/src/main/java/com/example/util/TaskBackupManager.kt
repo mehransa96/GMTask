@@ -7,7 +7,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 object TaskBackupManager {
-    private const val BACKUP_VERSION = 1
+    private const val BACKUP_VERSION = 2
 
     /**
      * Serializes a list of TaskEntity into a formatted JSON string.
@@ -15,7 +15,7 @@ object TaskBackupManager {
     fun exportTasksToJson(tasks: List<TaskEntity>): String {
         val root = JSONObject()
         root.put("version", BACKUP_VERSION)
-        root.put("appName", "DailyPlanner")
+        root.put("appName", "GMTask")
         root.put("exportTimestamp", System.currentTimeMillis())
         root.put("taskCount", tasks.size)
 
@@ -46,6 +46,23 @@ object TaskBackupManager {
             }
             obj.put("hasAlarm", task.hasAlarm)
             obj.put("recurrence", task.recurrence.name)
+            obj.put("recurrenceInterval", task.recurrenceInterval)
+            if (task.recurrenceDaysOfWeek != null) {
+                obj.put("recurrenceDaysOfWeek", task.recurrenceDaysOfWeek)
+            } else {
+                obj.put("recurrenceDaysOfWeek", JSONObject.NULL)
+            }
+            if (task.recurrenceEndDateJalali != null) {
+                obj.put("recurrenceEndDateJalali", task.recurrenceEndDateJalali)
+            } else {
+                obj.put("recurrenceEndDateJalali", JSONObject.NULL)
+            }
+            if (task.recurrenceCount != null) {
+                obj.put("recurrenceCount", task.recurrenceCount)
+            } else {
+                obj.put("recurrenceCount", JSONObject.NULL)
+            }
+            obj.put("recurrenceCurrentIndex", task.recurrenceCurrentIndex)
             if (task.parentRecurringTaskId != null) {
                 obj.put("parentRecurringTaskId", task.parentRecurringTaskId)
             } else {
@@ -110,6 +127,18 @@ object TaskBackupManager {
                 TaskRecurrence.NONE
             }
 
+            val recurrenceInterval = obj.optInt("recurrenceInterval", 1)
+            val recurrenceDaysOfWeek = if (obj.has("recurrenceDaysOfWeek") && !obj.isNull("recurrenceDaysOfWeek")) {
+                obj.optString("recurrenceDaysOfWeek")
+            } else null
+            val recurrenceEndDateJalali = if (obj.has("recurrenceEndDateJalali") && !obj.isNull("recurrenceEndDateJalali")) {
+                obj.optString("recurrenceEndDateJalali")
+            } else null
+            val recurrenceCount = if (obj.has("recurrenceCount") && !obj.isNull("recurrenceCount")) {
+                obj.optInt("recurrenceCount")
+            } else null
+            val recurrenceCurrentIndex = obj.optInt("recurrenceCurrentIndex", 1)
+
             val parentRecurringTaskId = if (obj.has("parentRecurringTaskId") && !obj.isNull("parentRecurringTaskId")) {
                 obj.optLong("parentRecurringTaskId")
             } else null
@@ -130,6 +159,11 @@ object TaskBackupManager {
                     completedTimestamp = completedTimestamp,
                     hasAlarm = hasAlarm,
                     recurrence = recurrence,
+                    recurrenceInterval = recurrenceInterval,
+                    recurrenceDaysOfWeek = recurrenceDaysOfWeek,
+                    recurrenceEndDateJalali = recurrenceEndDateJalali,
+                    recurrenceCount = recurrenceCount,
+                    recurrenceCurrentIndex = recurrenceCurrentIndex,
                     parentRecurringTaskId = parentRecurringTaskId,
                     createdAt = createdAt
                 )

@@ -1,20 +1,24 @@
 package com.example.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.*
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -29,10 +33,30 @@ fun BiometricScreenLock(
     onUnlockClick: () -> Unit,
     errorMessage: String? = null,
     biometricCapability: BiometricCapability = BiometricCapability.AVAILABLE,
-    onOpenSettingsFallback: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val isDark = MaterialTheme.colorScheme.background.red < 0.5f
+
+    // Subtle pulsing animation around the biometric badge
+    val infiniteTransition = rememberInfiniteTransition(label = "pulseTransition")
+    val pulseScale by infiniteTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.12f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1400, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "pulseScale"
+    )
+    val pulseAlpha by infiniteTransition.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 0.08f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1400, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "pulseAlpha"
+    )
 
     Box(
         modifier = modifier
@@ -43,18 +67,18 @@ fun BiometricScreenLock(
                         listOf(
                             MaterialTheme.colorScheme.surface,
                             MaterialTheme.colorScheme.background,
-                            Color(0xFF0F172A)
+                            Color(0xFF090D16)
                         )
                     } else {
                         listOf(
                             MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
                             MaterialTheme.colorScheme.surface,
-                            MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f)
+                            MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.6f)
                         )
                     }
                 )
             )
-            .padding(24.dp),
+            .padding(horizontal = 24.dp, vertical = 32.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -62,28 +86,59 @@ fun BiometricScreenLock(
             verticalArrangement = Arrangement.Center,
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 480.dp)
+                .widthIn(max = 440.dp)
         ) {
-            // App Identity & Lock Badge
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                shadowElevation = 8.dp,
-                modifier = Modifier.size(110.dp)
+            // Pulsing Biometric Icon Target
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(130.dp)
+                    .clickable(onClick = onUnlockClick)
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Default.Fingerprint,
-                        contentDescription = "قفل بیومتریک برنامه",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(64.dp)
-                    )
+                // Outer Pulse Ring
+                Box(
+                    modifier = Modifier
+                        .size(126.dp)
+                        .scale(pulseScale)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = pulseAlpha))
+                )
+
+                // Middle Ring
+                Box(
+                    modifier = Modifier
+                        .size(112.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f))
+                )
+
+                // Inner Main Circle with Border
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    shadowElevation = 10.dp,
+                    modifier = Modifier
+                        .size(96.dp)
+                        .border(
+                            width = 2.dp,
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
+                            shape = CircleShape
+                        )
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.Fingerprint,
+                            contentDescription = "قفل بیومتریک برنامه",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(56.dp)
+                        )
+                    }
                 }
             }
 
             Spacer(modifier = Modifier.height(28.dp))
 
-            // App Title & Creator Tag
+            // App Brand Name & Creator Tag
             Text(
                 text = "GMTask",
                 style = MaterialTheme.typography.headlineLarge,
@@ -92,11 +147,11 @@ fun BiometricScreenLock(
                 letterSpacing = 0.5.sp
             )
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             Surface(
                 shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.09f),
                 border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
             ) {
                 Row(
@@ -120,48 +175,50 @@ fun BiometricScreenLock(
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
+            // Lock Status Badge
             Surface(
                 shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.3f)),
                 modifier = Modifier.padding(vertical = 4.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Lock,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(15.dp)
                     )
                     Text(
-                        text = "برنامه قفل است",
+                        text = "برنامه جهت حفظ حریم خصوصی قفل است",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.onErrorContainer
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
-            // Informational description
+            // Informational Description
             Text(
-                text = "برای دسترسی و مشاهده وظایف، تقویم و یادداشت‌های شخصی، اثر انگشت، اسکن چهره یا پین/الگوی دستگاه خود را وارد کنید.",
+                text = "برای دسترسی و مشاهده وظایف، تقویم و یادداشت‌های شخصی، از حسگر اثر انگشت، اسکن چهره یا رمز دستگاه (PIN/الگو) استفاده کنید.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 lineHeight = 22.sp,
-                modifier = Modifier.padding(horizontal = 16.dp)
+                modifier = Modifier.padding(horizontal = 12.dp)
             )
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Dynamic Error or Status Banner
+            // Error Message Banner
             AnimatedVisibility(
                 visible = !errorMessage.isNullOrBlank(),
                 enter = fadeIn() + scaleIn(),
@@ -170,10 +227,10 @@ fun BiometricScreenLock(
                 errorMessage?.let { error ->
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.85f),
+                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.9f),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(bottom = 20.dp)
+                            .padding(bottom = 18.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -198,7 +255,7 @@ fun BiometricScreenLock(
                 }
             }
 
-            // Primary Unlock Action Button
+            // Primary Unlock Button
             Button(
                 onClick = onUnlockClick,
                 shape = RoundedCornerShape(14.dp),
@@ -213,24 +270,24 @@ fun BiometricScreenLock(
                     .testTag("btn_biometric_unlock")
             ) {
                 Icon(
-                    imageVector = Icons.Default.Security,
+                    imageVector = Icons.Default.Fingerprint,
                     contentDescription = null,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(22.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "بازگشایی با اثر انگشت یا رمز (PIN)",
+                    text = "بازگشایی با اثر انگشت یا رمز دستگاه",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp
+                    fontSize = 14.sp
                 )
             }
 
-            // Fallback instruction if no biometrics enrolled
+            // Extra Fallback Tip
             if (biometricCapability == BiometricCapability.NONE_ENROLLED) {
                 Spacer(modifier = Modifier.height(14.dp))
                 Text(
-                    text = "نکته: اثر انگشتی در دستگاه ثبت نشده؛ می‌توانید از رمز عبور یا PIN دستگاه استفاده کنید.",
+                    text = "نکته: اثر انگشتی ثبت نشده؛ احراز هویت با رمز عبور یا PIN دستگاه انجام می‌شود.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline,
                     textAlign = TextAlign.Center,
@@ -238,9 +295,9 @@ fun BiometricScreenLock(
                 )
             }
 
-            Spacer(modifier = Modifier.height(36.dp))
+            Spacer(modifier = Modifier.height(32.dp))
 
-            // Security assurance footer
+            // Security Layer Footer
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -252,7 +309,7 @@ fun BiometricScreenLock(
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
-                    text = "محافظت‌شده با BiometricPrompt و Android KeyStore",
+                    text = "رمزنگاری محلی و امن با BiometricPrompt اندروید",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline,
                     fontSize = 11.sp

@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * Data Access Object (DAO) for managing TaskEntity in Room database.
- * Provides full CRUD operations and reactive Flow-based queries.
+ * Provides full CRUD operations, reactive Flow-based queries, and recurring task series management.
  *
  * Created by Mehran Sabzali - GMTask
  */
@@ -63,6 +63,46 @@ interface TaskDao {
 
     @Query("SELECT * FROM tasks ORDER BY dueDateJalali ASC, priority DESC, id ASC")
     suspend fun getAllTasksSync(): List<TaskEntity>
+
+    // =============================================================================================
+    // RECURRING TASK QUERIES & SERIES MANAGEMENT
+    // =============================================================================================
+
+    /**
+     * Retrieves all recurring tasks (Daily, Weekly, Monthly) active in the system.
+     */
+    @Query("SELECT * FROM tasks WHERE recurrence != 'NONE' ORDER BY dueDateJalali ASC, id DESC")
+    fun getAllRecurringTasks(): Flow<List<TaskEntity>>
+
+    @Query("SELECT * FROM tasks WHERE recurrence != 'NONE' ORDER BY dueDateJalali ASC, id DESC")
+    suspend fun getAllRecurringTasksSync(): List<TaskEntity>
+
+    /**
+     * Retrieves all occurrences in a recurring task series by the root parent ID.
+     */
+    @Query("SELECT * FROM tasks WHERE parentRecurringTaskId = :parentTaskId OR id = :parentTaskId ORDER BY dueDateJalali ASC")
+    fun getRecurringSeries(parentTaskId: Long): Flow<List<TaskEntity>>
+
+    @Query("SELECT * FROM tasks WHERE parentRecurringTaskId = :parentTaskId OR id = :parentTaskId ORDER BY dueDateJalali ASC")
+    suspend fun getRecurringSeriesSync(parentTaskId: Long): List<TaskEntity>
+
+    /**
+     * Checks if an occurrence already exists for a specific series on a specific date.
+     */
+    @Query("SELECT * FROM tasks WHERE (parentRecurringTaskId = :parentTaskId OR id = :parentTaskId) AND dueDateJalali = :dueDate LIMIT 1")
+    suspend fun findOccurrenceByDate(parentTaskId: Long, dueDate: String): TaskEntity?
+
+    /**
+     * Deletes all occurrences associated with a recurring series (the root task and all child repeats).
+     */
+    @Query("DELETE FROM tasks WHERE parentRecurringTaskId = :parentTaskId OR id = :parentTaskId")
+    suspend fun deleteRecurringSeries(parentTaskId: Long)
+
+    /**
+     * Count total recurring tasks.
+     */
+    @Query("SELECT COUNT(*) FROM tasks WHERE recurrence != 'NONE'")
+    fun getRecurringTasksCount(): Flow<Int>
 
     // =============================================================================================
     // CREATE / INSERT

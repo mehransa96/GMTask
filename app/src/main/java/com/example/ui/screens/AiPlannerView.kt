@@ -3,6 +3,7 @@ package com.example.ui.screens
 import android.app.TimePickerDialog
 import android.widget.Toast
 import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -48,6 +49,7 @@ import com.example.data.AiProviderType
 import com.example.ui.TaskViewModel
 import com.example.ui.components.*
 import com.example.ui.theme.*
+import com.example.ui.util.*
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -59,6 +61,8 @@ enum class SecretaryTab(val titleFa: String) {
     ADVISOR("مشاور و راهنما"),
     HEATMAP("هیت‌مپ بازدهی"),
     NLP_PARSER("ثبت صوتی"),
+    IMAGE_GEN("خلق و ویرایش تصویر"),
+    LIVE_VOICE("گفتگوی صوتی زنده"),
     PROVIDER_SETTINGS("ارائه‌دهنده AI")
 }
 
@@ -69,6 +73,7 @@ fun AiPlannerView(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val coroutineScope = rememberCoroutineScope()
 
     val allTasks by viewModel.allTasks.collectAsState()
@@ -310,7 +315,12 @@ fun AiPlannerView(
                     SecretaryTab.entries.forEach { tab ->
                         Tab(
                             selected = selectedTab == tab,
-                            onClick = { selectedTab = tab },
+                            onClick = {
+                                if (selectedTab != tab) {
+                                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                }
+                                selectedTab = tab
+                            },
                             text = {
                                 Text(
                                     text = tab.titleFa,
@@ -325,6 +335,8 @@ fun AiPlannerView(
                                     SecretaryTab.ADVISOR -> if (selectedTab == tab) Icons.Filled.Psychology else Icons.Outlined.Psychology
                                     SecretaryTab.HEATMAP -> if (selectedTab == tab) Icons.Filled.LocalFireDepartment else Icons.Outlined.LocalFireDepartment
                                     SecretaryTab.NLP_PARSER -> if (selectedTab == tab) Icons.Filled.Mic else Icons.Outlined.Mic
+                                    SecretaryTab.IMAGE_GEN -> if (selectedTab == tab) Icons.Filled.Palette else Icons.Outlined.Palette
+                                    SecretaryTab.LIVE_VOICE -> if (selectedTab == tab) Icons.Filled.GraphicEq else Icons.Outlined.GraphicEq
                                     SecretaryTab.PROVIDER_SETTINGS -> if (selectedTab == tab) Icons.Filled.Tune else Icons.Outlined.Tune
                                 }
                                 Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -343,110 +355,131 @@ fun AiPlannerView(
             )
         }
 
-        // --- Main Tab Content ---
-        when (selectedTab) {
-            SecretaryTab.CHAT -> {
-                SecretaryChatTab(
-                    messages = secretaryMessages,
-                    isThinking = isThinking,
-                    quickPrompts = quickPrompts,
-                    input = chatInput,
-                    allTasks = allTasks,
-                    todayTasks = todayTasks,
-                    onInputChange = { chatInput = it },
-                    onSendMessage = { text ->
-                        viewModel.sendSecretaryMessage(text)
-                        chatInput = ""
-                    },
-                    onOpenVoiceDialog = { showVoiceDialog = true },
-                    onSaveTask = { msgId, task ->
-                        viewModel.saveSuggestedTaskFromSecretary(msgId, task)
-                    },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            SecretaryTab.TIME_BLOCKS -> {
-                SecretaryTimeBlocksTab(
-                    todayTasks = todayTasks,
-                    onToggleTask = { task, completed ->
-                        viewModel.toggleTaskCompletion(task, completed)
-                    },
-                    onAutoOptimizeSchedule = {
-                        viewModel.autoOptimizeTodaySchedule { count ->
-                            Toast.makeText(context, "$count وظیفه امروز بر مبنای ریتم انرژی زمان‌بندی شد", Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    onTaskClick = { task ->
-                        taskToEditByHeatmap = task
-                    },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            SecretaryTab.ADVISOR -> {
-                SecretaryAdvisorTab(
-                    allTasks = allTasks,
-                    todayTasks = todayTasks,
-                    onAdviceAction = { advice ->
-                        when (advice.actionType) {
-                            AdviceActionType.START_FOCUS -> {
-                                selectedTab = SecretaryTab.CHAT
-                                advice.targetTask?.let {
-                                    viewModel.sendSecretaryMessage("می‌خواهم روی کار «${it.title}» تمرکز کنم. لطفاً یک راهنمای اجرایی کوتاه برای شروع بده.")
-                                } ?: viewModel.sendSecretaryMessage("🚀 برنامه‌ریزی دقیق ساعت‌به‌ساعت امروز")
+        // --- Main Tab Content with Smooth Transitions ---
+        AnimatedContent(
+            targetState = selectedTab,
+            transitionSpec = { subTabTransitionSpec() },
+            label = "aiPlannerSubTabAnimatedContent",
+            modifier = Modifier.weight(1f)
+        ) { currentSubTab ->
+            when (currentSubTab) {
+                SecretaryTab.CHAT -> {
+                    SecretaryChatTab(
+                        messages = secretaryMessages,
+                        isThinking = isThinking,
+                        quickPrompts = quickPrompts,
+                        input = chatInput,
+                        allTasks = allTasks,
+                        todayTasks = todayTasks,
+                        currentModel = aiConfig.getEffectiveModel(),
+                        onSelectModel = { selectedModel ->
+                            viewModel.saveGeminiConfig(aiConfig.getEffectiveApiKey(), selectedModel)
+                        },
+                        onInputChange = { chatInput = it },
+                        onSendMessage = { text ->
+                            viewModel.sendSecretaryMessage(text)
+                            chatInput = ""
+                        },
+                        onOpenVoiceDialog = { showVoiceDialog = true },
+                        onSaveTask = { msgId, task ->
+                            viewModel.saveSuggestedTaskFromSecretary(msgId, task)
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                SecretaryTab.TIME_BLOCKS -> {
+                    SecretaryTimeBlocksTab(
+                        todayTasks = todayTasks,
+                        onToggleTask = { task, completed ->
+                            viewModel.toggleTaskCompletion(task, completed)
+                        },
+                        onAutoOptimizeSchedule = {
+                            viewModel.autoOptimizeTodaySchedule { count ->
+                                Toast.makeText(context, "$count وظیفه امروز بر مبنای ریتم انرژی زمان‌بندی شد", Toast.LENGTH_SHORT).show()
                             }
-                            AdviceActionType.AI_BREAKDOWN -> {
-                                selectedTab = SecretaryTab.CHAT
-                                advice.targetTask?.let {
-                                    viewModel.sendSecretaryMessage("لطفاً کار «${it.title}» را به ۴ اقدام اجرایی خرد کن.")
-                                } ?: viewModel.sendSecretaryMessage("🧩 خرد کردن تسک‌های پیچیده به اقدامات اجرایی")
+                        },
+                        onTaskClick = { task ->
+                            taskToEditByHeatmap = task
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                SecretaryTab.ADVISOR -> {
+                    SecretaryAdvisorTab(
+                        allTasks = allTasks,
+                        todayTasks = todayTasks,
+                        onAdviceAction = { advice ->
+                            when (advice.actionType) {
+                                AdviceActionType.START_FOCUS -> {
+                                    selectedTab = SecretaryTab.CHAT
+                                    advice.targetTask?.let {
+                                        viewModel.sendSecretaryMessage("می‌خواهم روی کار «${it.title}» تمرکز کنم. لطفاً یک راهنمای اجرایی کوتاه برای شروع بده.")
+                                    } ?: viewModel.sendSecretaryMessage("🚀 برنامه‌ریزی دقیق ساعت‌به‌ساعت امروز")
+                                }
+                                AdviceActionType.AI_BREAKDOWN -> {
+                                    selectedTab = SecretaryTab.CHAT
+                                    advice.targetTask?.let {
+                                        viewModel.sendSecretaryMessage("لطفاً کار «${it.title}» را به ۴ اقدام اجرایی خرد کن.")
+                                    } ?: viewModel.sendSecretaryMessage("🧩 خرد کردن تسک‌های پیچیده به اقدامات اجرایی")
+                                }
+                                AdviceActionType.VIEW_EISENHOWER -> {
+                                    selectedTab = SecretaryTab.CHAT
+                                    viewModel.sendSecretaryMessage("🎯 تحلیل ماتریس آیزنهاور (فوری و مهم)")
+                                }
+                                AdviceActionType.SCHEDULE_POMODORO -> {
+                                    selectedTab = SecretaryTab.CHAT
+                                    viewModel.sendSecretaryMessage("⏱️ تنظیم زمان‌بندی به روش پومودورو")
+                                }
+                                AdviceActionType.NONE -> {}
                             }
-                            AdviceActionType.VIEW_EISENHOWER -> {
-                                selectedTab = SecretaryTab.CHAT
-                                viewModel.sendSecretaryMessage("🎯 تحلیل ماتریس آیزنهاور (فوری و مهم)")
+                        },
+                        onRequestAiAdvice = { category, onResult ->
+                            viewModel.requestCreativeAdvice(category) { result ->
+                                onResult(result)
                             }
-                            AdviceActionType.SCHEDULE_POMODORO -> {
-                                selectedTab = SecretaryTab.CHAT
-                                viewModel.sendSecretaryMessage("⏱️ تنظیم زمان‌بندی به روش پومودورو")
-                            }
-                            AdviceActionType.NONE -> {}
-                        }
-                    },
-                    onRequestAiAdvice = { category, onResult ->
-                        viewModel.requestCreativeAdvice(category) { result ->
-                            onResult(result)
-                        }
-                    },
-                    onSendToChat = { text ->
-                        viewModel.sendSecretaryMessage(text)
-                        selectedTab = SecretaryTab.CHAT
-                    },
-                    isAiThinking = isThinking,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            SecretaryTab.HEATMAP -> {
-                ProductivityHeatmap(
-                    allTasks = allTasks,
-                    onTaskClick = { task ->
-                        taskToEditByHeatmap = task
-                    },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            SecretaryTab.NLP_PARSER -> {
-                NlpTaskDictationTab(
-                    viewModel = viewModel,
-                    pendingCommand = pendingCommandToRun,
-                    onClearPendingCommand = { pendingCommandToRun = null },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            SecretaryTab.PROVIDER_SETTINGS -> {
-                AiProviderSettingsScreen(
-                    viewModel = viewModel,
-                    modifier = Modifier.weight(1f),
-                    onBack = { selectedTab = SecretaryTab.CHAT }
-                )
+                        },
+                        onSendToChat = { text ->
+                            viewModel.sendSecretaryMessage(text)
+                            selectedTab = SecretaryTab.CHAT
+                        },
+                        isAiThinking = isThinking,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                SecretaryTab.HEATMAP -> {
+                    ProductivityHeatmap(
+                        allTasks = allTasks,
+                        onTaskClick = { task ->
+                            taskToEditByHeatmap = task
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                SecretaryTab.NLP_PARSER -> {
+                    NlpTaskDictationTab(
+                        viewModel = viewModel,
+                        pendingCommand = pendingCommandToRun,
+                        onClearPendingCommand = { pendingCommandToRun = null },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                SecretaryTab.IMAGE_GEN -> {
+                    GeminiImagePlannerTab(
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                SecretaryTab.LIVE_VOICE -> {
+                    GeminiLiveVoiceTab(
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                SecretaryTab.PROVIDER_SETTINGS -> {
+                    AiProviderSettingsScreen(
+                        viewModel = viewModel,
+                        modifier = Modifier.fillMaxSize(),
+                        onBack = { selectedTab = SecretaryTab.CHAT }
+                    )
+                }
             }
         }
     }
@@ -695,12 +728,15 @@ private fun SecretaryChatTab(
     input: String,
     allTasks: List<TaskEntity>,
     todayTasks: List<TaskEntity>,
+    currentModel: String = "gemini-3.5-flash",
+    onSelectModel: (String) -> Unit = {},
     onInputChange: (String) -> Unit,
     onSendMessage: (String) -> Unit,
     onOpenVoiceDialog: () -> Unit,
     onSaveTask: (String, TaskEntity) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val listState = rememberLazyListState()
 
     LaunchedEffect(messages.size, isThinking) {
@@ -709,25 +745,69 @@ private fun SecretaryChatTab(
         }
     }
 
+    val modelTiers = listOf(
+        Triple("gemini-3.5-flash", "🌟 عمومی (3.5 Flash)", "پاسخ متوازن و هوشمند"),
+        Triple("gemini-3.1-pro-preview", "🧠 استدلال پیچیده (3.1 Pro)", "مخصوص کارهای پیچیده و تحلیل عمیق"),
+        Triple("gemini-3.1-flash-lite-preview", "⚡ بسیار سریع (3.1 Lite)", "پاسخ‌دهی آنی و سریع")
+    )
+
     Column(modifier = modifier.fillMaxSize()) {
+        // Model Tier Chips Row
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "سطح مدل:",
+                style = MaterialTheme.typography.labelSmall,
+                fontSize = 10.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            modelTiers.forEach { (modelKey, label, tooltip) ->
+                val isSelected = currentModel == modelKey || (currentModel.isEmpty() && modelKey == "gemini-3.5-flash")
+                FilterChip(
+                    selected = isSelected,
+                    onClick = {
+                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                        onSelectModel(modelKey)
+                    },
+                    label = { Text(label, fontSize = 10.5.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    ),
+                    modifier = Modifier.pressScaleEffect(pressedScale = 0.95f)
+                )
+            }
+        }
+
         // Quick Prompt Chips
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 6.dp)
+                .padding(horizontal = 16.dp, vertical = 4.dp)
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             quickPrompts.forEach { prompt ->
                 SuggestionChip(
-                    onClick = { onSendMessage(prompt) },
+                    onClick = {
+                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                        onSendMessage(prompt)
+                    },
                     label = {
                         Text(text = prompt, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                     },
                     colors = SuggestionChipDefaults.suggestionChipColors(
                         containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
                     ),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                    modifier = Modifier.pressScaleEffect(pressedScale = 0.94f)
                 )
             }
         }
@@ -775,28 +855,46 @@ private fun SecretaryChatTab(
             items(messages, key = { it.id }) { msg ->
                 ChatMessageBubble(
                     message = msg,
-                    onSaveTask = { task -> onSaveTask(msg.id, task) }
+                    onSaveTask = { task -> onSaveTask(msg.id, task) },
+                    modifier = Modifier.animateItem()
                 )
             }
 
             if (isThinking) {
                 item {
-                    Row(
-                        modifier = Modifier.padding(start = 8.dp, top = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)),
+                        modifier = Modifier
+                            .padding(vertical = 4.dp)
+                            .animateItem()
                     ) {
-                        CircularProgressIndicator(
-                            strokeWidth = 2.dp,
-                            modifier = Modifier.size(16.dp),
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            text = "دستیار هوشمند GMTask در حال پردازش و تحلیل دقیق...",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 12.sp
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(24.dp)
+                                    .pulseGlow(color = MaterialTheme.colorScheme.primary, durationMillis = 900),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator(
+                                    strokeWidth = 2.5.dp,
+                                    modifier = Modifier.size(18.dp),
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            Text(
+                                text = "دستیار هوشمند GMTask در حال پردازش و استخراج اقدامات...",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 12.sp
+                            )
+                        }
                     }
                 }
             }
@@ -816,8 +914,13 @@ private fun SecretaryChatTab(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 IconButton(
-                    onClick = onOpenVoiceDialog,
-                    modifier = Modifier.testTag("btn_secretary_voice")
+                    onClick = {
+                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                        onOpenVoiceDialog()
+                    },
+                    modifier = Modifier
+                        .pressScaleEffect(0.92f)
+                        .testTag("btn_secretary_voice")
                 ) {
                     Icon(
                         imageVector = Icons.Default.Mic,
@@ -841,25 +944,35 @@ private fun SecretaryChatTab(
                         .testTag("input_secretary_chat")
                 )
 
+                val isSendActive = input.isNotBlank() && !isThinking
+                val sendBtnColor by animateColorAsState(
+                    targetValue = if (isSendActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium),
+                    label = "sendBtnColor"
+                )
+
                 IconButton(
                     onClick = {
-                        if (input.isNotBlank() && !isThinking) {
+                        if (isSendActive) {
+                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
                             onSendMessage(input)
                         }
                     },
-                    enabled = input.isNotBlank() && !isThinking,
+                    enabled = isSendActive,
                     modifier = Modifier.testTag("btn_send_secretary_chat")
                 ) {
                     Surface(
                         shape = CircleShape,
-                        color = if (input.isNotBlank() && !isThinking) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier.size(40.dp)
+                        color = sendBtnColor,
+                        modifier = Modifier
+                            .size(40.dp)
+                            .pressScaleEffect(pressedScale = 0.92f)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.Send,
                                 contentDescription = "ارسال پیام",
-                                tint = if (input.isNotBlank() && !isThinking) Color.White else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                                tint = if (isSendActive) Color.White else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -873,7 +986,8 @@ private fun SecretaryChatTab(
 @Composable
 private fun ChatMessageBubble(
     message: AssistantChatMessage,
-    onSaveTask: (TaskEntity) -> Unit
+    onSaveTask: (TaskEntity) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val isUser = message.role == ChatRole.USER
     val alignment = if (isUser) Alignment.End else Alignment.Start
@@ -881,7 +995,7 @@ private fun ChatMessageBubble(
     val context = LocalContext.current
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp),
         horizontalAlignment = alignment

@@ -1,10 +1,18 @@
 package com.example.ui.components
 
 import android.app.TimePickerDialog
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -13,7 +21,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -21,12 +34,12 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.calendar.JalaliCalendar
 import com.example.calendar.JalaliDate
+import com.example.data.TaskCategories
 import com.example.data.TaskEntity
 import com.example.data.TaskPriority
 import com.example.data.TaskRecurrence
-import com.example.data.TaskCategories
-import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.CircleShape
+import com.example.ui.theme.AccentTeal
+import com.example.ui.util.pressScaleEffect
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -39,18 +52,32 @@ fun TaskEditDialog(
     onDelete: ((TaskEntity) -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     var title by remember { mutableStateOf(task?.title ?: "") }
     var description by remember { mutableStateOf(task?.description ?: "") }
     var category by remember { mutableStateOf(task?.category ?: "کاری") }
     var priority by remember { mutableStateOf(task?.priority ?: TaskPriority.MEDIUM) }
     var dueDateJalali by remember { mutableStateOf(task?.dueDateJalali ?: initialDate.formatNumeric(false)) }
-    var dueTime by remember { mutableStateOf(task?.dueTime ?: "10:00") }
+    var dueTime by remember { mutableStateOf(task?.dueTime ?: "") }
     var hasAlarm by remember { mutableStateOf(task?.hasAlarm ?: false) }
-    var recurrence by remember { mutableStateOf(task?.recurrence ?: TaskRecurrence.NONE) }
-    var showVoiceDialog by remember { mutableStateOf(false) }
 
+    // Recurrence state
+    var recurrence by remember { mutableStateOf(task?.recurrence ?: TaskRecurrence.NONE) }
+    var recurrenceInterval by remember { mutableIntStateOf(task?.recurrenceInterval ?: 1) }
+    var selectedDaysOfWeek by remember {
+        mutableStateOf(
+            task?.recurrenceDaysOfWeek?.split(",")?.mapNotNull { it.trim().toIntOrNull() }?.toSet()
+                ?: emptySet()
+        )
+    }
+    var hasEndDate by remember { mutableStateOf(!task?.recurrenceEndDateJalali.isNullOrBlank()) }
+    var recurrenceEndDateJalali by remember {
+        mutableStateOf(task?.recurrenceEndDateJalali ?: initialDate.plusDays(30).formatNumeric(false))
+    }
+
+    var showVoiceDialog by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
-    val categories = listOf("کاری", "شخصی", "تحصیلی", "خرید", "سلامت", "عمومی")
+    var showEndDatePicker by remember { mutableStateOf(false) }
 
     if (showDatePicker) {
         val parsed = JalaliDate.parse(dueDateJalali) ?: initialDate
@@ -64,6 +91,31 @@ fun TaskEditDialog(
         )
     }
 
+    if (showEndDatePicker) {
+        val parsedEnd = JalaliDate.parse(recurrenceEndDateJalali) ?: initialDate.plusDays(30)
+        PersianDatePickerDialog(
+            initialDate = parsedEnd,
+            onDateSelected = { selected ->
+                recurrenceEndDateJalali = selected.formatNumeric(false)
+                showEndDatePicker = false
+            },
+            onDismiss = { showEndDatePicker = false }
+        )
+    }
+
+    var isDialogVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        isDialogVisible = true
+    }
+    val dialogScale by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (isDialogVisible) 1.0f else 0.92f,
+        animationSpec = androidx.compose.animation.core.spring(
+            dampingRatio = androidx.compose.animation.core.Spring.DampingRatioMediumBouncy,
+            stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow
+        ),
+        label = "dialogEntranceScale"
+    )
+
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = RoundedCornerShape(20.dp),
@@ -72,6 +124,10 @@ fun TaskEditDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 16.dp)
+                .graphicsLayer {
+                    scaleX = dialogScale
+                    scaleY = dialogScale
+                }
         ) {
             Column(
                 modifier = Modifier
@@ -146,6 +202,7 @@ fun TaskEditDialog(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
                         .clickable { showDatePicker = true }
                         .padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -172,7 +229,8 @@ fun TaskEditDialog(
                 OutlinedTextField(
                     value = dueTime,
                     onValueChange = { dueTime = it },
-                    label = { Text("ساعت انجام (مثال: 14:30)") },
+                    label = { Text("ساعت انجام وظیفه (اختیاری)") },
+                    placeholder = { Text("بدون ساعت (انجام در طول روز)") },
                     singleLine = true,
                     leadingIcon = {
                         Icon(
@@ -182,27 +240,39 @@ fun TaskEditDialog(
                         )
                     },
                     trailingIcon = {
-                        IconButton(
-                            onClick = {
-                                val parts = dueTime.split(":")
-                                val initialHour = parts.getOrNull(0)?.toIntOrNull() ?: 10
-                                val initialMinute = parts.getOrNull(1)?.toIntOrNull() ?: 0
-                                TimePickerDialog(
-                                    context,
-                                    { _, hourOfDay, minute ->
-                                        dueTime = String.format(Locale.US, "%02d:%02d", hourOfDay, minute)
-                                    },
-                                    initialHour,
-                                    initialMinute,
-                                    true
-                                ).show()
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (dueTime.isNotBlank()) {
+                                IconButton(onClick = { dueTime = "" }) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = "حذف ساعت",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
                             }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.AccessTime,
-                                contentDescription = "انتخاب ساعت از ساعت عقربه‌ای",
-                                tint = MaterialTheme.colorScheme.primary
-                            )
+                            IconButton(
+                                onClick = {
+                                    val parts = dueTime.split(":")
+                                    val initialHour = parts.getOrNull(0)?.toIntOrNull() ?: 10
+                                    val initialMinute = parts.getOrNull(1)?.toIntOrNull() ?: 0
+                                    TimePickerDialog(
+                                        context,
+                                        { _, hourOfDay, minute ->
+                                            dueTime = String.format(Locale.US, "%02d:%02d", hourOfDay, minute)
+                                        },
+                                        initialHour,
+                                        initialMinute,
+                                        true
+                                    ).show()
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.AccessTime,
+                                    contentDescription = "انتخاب ساعت از ساعت عقربه‌ای",
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
                         }
                     },
                     modifier = Modifier
@@ -219,10 +289,11 @@ fun TaskEditDialog(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     listOf(
-                        "۰۹:۰۰" to "09:00",
-                        "۱۲:۰۰" to "12:00",
-                        "۱۶:۰۰" to "16:00",
-                        "۲۰:۰۰" to "20:00"
+                        "صبح (۰۹:۰۰)" to "09:00",
+                        "ظهر (۱۲:۰۰)" to "12:00",
+                        "عصر (۱۶:۰۰)" to "16:00",
+                        "شب (۲۰:۰۰)" to "20:00",
+                        "بدون ساعت (تمام روز)" to ""
                     ).forEach { (display, rawTime) ->
                         SuggestionChip(
                             onClick = { dueTime = rawTime },
@@ -245,8 +316,12 @@ fun TaskEditDialog(
                         val isSelected = (priority == p)
                         FilterChip(
                             selected = isSelected,
-                            onClick = { priority = p },
-                            label = { Text(p.titleFa, style = MaterialTheme.typography.labelSmall) }
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                priority = p
+                            },
+                            label = { Text(p.titleFa, style = MaterialTheme.typography.labelSmall) },
+                            modifier = Modifier.pressScaleEffect(0.96f)
                         )
                     }
                 }
@@ -266,7 +341,10 @@ fun TaskEditDialog(
                         val isSelected = (category == cat.titleFa)
                         FilterChip(
                             selected = isSelected,
-                            onClick = { category = cat.titleFa },
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                category = cat.titleFa
+                            },
                             label = { Text(cat.titleFa, style = MaterialTheme.typography.labelSmall) },
                             leadingIcon = {
                                 Box(
@@ -275,31 +353,254 @@ fun TaskEditDialog(
                                         .background(cat.color, CircleShape)
                                 )
                             },
-                            modifier = Modifier.testTag("edit_category_${cat.id}")
+                            modifier = Modifier
+                                .pressScaleEffect(0.96f)
+                                .testTag("edit_category_${cat.id}")
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
-                // Recurrence Selection
-                Text("تکرار خودکار", style = MaterialTheme.typography.labelSmall)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                // =================================================================================
+                // RECURRING TASK CONFIGURATION SECTION
+                // =================================================================================
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                    border = BorderStroke(1.dp, if (recurrence != TaskRecurrence.NONE) AccentTeal.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    TaskRecurrence.entries.forEach { rec ->
-                        FilterChip(
-                            selected = recurrence == rec,
-                            onClick = { recurrence = rec },
-                            label = { Text(rec.titleFa, style = MaterialTheme.typography.labelSmall) }
-                        )
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Default.Repeat,
+                                    contentDescription = null,
+                                    tint = if (recurrence != TaskRecurrence.NONE) AccentTeal else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "تکرار خودکار وظیفه",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (recurrence != TaskRecurrence.NONE) AccentTeal else MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        // Recurrence Type Selector
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            TaskRecurrence.entries.forEach { rec ->
+                                FilterChip(
+                                    selected = recurrence == rec,
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        recurrence = rec
+                                        if (rec == TaskRecurrence.WEEKLY && selectedDaysOfWeek.isEmpty()) {
+                                            val currentDay = JalaliDate.parse(dueDateJalali)?.let {
+                                                JalaliCalendar.getDayOfWeek(it.year, it.month, it.day)
+                                            } ?: 0
+                                            selectedDaysOfWeek = setOf(currentDay)
+                                        }
+                                    },
+                                    label = { Text(rec.titleFa, fontSize = 11.sp, fontWeight = if (recurrence == rec) FontWeight.Bold else FontWeight.Normal) },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .pressScaleEffect(0.96f)
+                                )
+                            }
+                        }
+
+                        // Detailed recurrence options (shown when recurrence is not NONE)
+                        AnimatedVisibility(
+                            visible = recurrence != TaskRecurrence.NONE,
+                            enter = fadeIn() + expandVertically(),
+                            exit = fadeOut() + shrinkVertically()
+                        ) {
+                            Column(modifier = Modifier.padding(top = 10.dp)) {
+                                HorizontalDivider(
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                                    modifier = Modifier.padding(vertical = 6.dp)
+                                )
+
+                                // Interval Selector
+                                val unitText = when (recurrence) {
+                                    TaskRecurrence.DAILY -> "روز"
+                                    TaskRecurrence.WEEKLY -> "هفته"
+                                    TaskRecurrence.MONTHLY -> "ماه"
+                                    TaskRecurrence.NONE -> ""
+                                }
+                                Text(
+                                    text = "فاصله تکرار (هر چند $unitText؟):",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    listOf(1, 2, 3, 4).forEach { intervalOption ->
+                                        FilterChip(
+                                            selected = recurrenceInterval == intervalOption,
+                                            onClick = { recurrenceInterval = intervalOption },
+                                            label = {
+                                                Text(
+                                                    "هر $intervalOption $unitText",
+                                                    fontSize = 11.sp,
+                                                    fontWeight = if (recurrenceInterval == intervalOption) FontWeight.Bold else FontWeight.Normal
+                                                )
+                                            }
+                                        )
+                                    }
+                                }
+
+                                // Weekly: Days of Week Multi-Selection
+                                if (recurrence == TaskRecurrence.WEEKLY) {
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Text(
+                                        text = "روزهای تکرار در هفته:",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        val dayMap = listOf(
+                                            0 to "شنبه",
+                                            1 to "۱ش",
+                                            2 to "۲ش",
+                                            3 to "۳ش",
+                                            4 to "۴ش",
+                                            5 to "۵ش",
+                                            6 to "جمعه"
+                                        )
+                                        dayMap.forEach { (dayIdx, label) ->
+                                            val isDaySelected = selectedDaysOfWeek.contains(dayIdx)
+                                            FilterChip(
+                                                selected = isDaySelected,
+                                                onClick = {
+                                                    selectedDaysOfWeek = if (isDaySelected) {
+                                                        if (selectedDaysOfWeek.size > 1) selectedDaysOfWeek - dayIdx else selectedDaysOfWeek
+                                                    } else {
+                                                        selectedDaysOfWeek + dayIdx
+                                                    }
+                                                },
+                                                label = { Text(label, fontSize = 11.sp) }
+                                            )
+                                        }
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.height(10.dp))
+
+                                // End Date Toggle & Picker
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = "پایان تکرار در تاریخ معین",
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                    Switch(
+                                        checked = hasEndDate,
+                                        onCheckedChange = { hasEndDate = it }
+                                    )
+                                }
+
+                                if (hasEndDate) {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = MaterialTheme.colorScheme.surface,
+                                        border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .clickable { showEndDatePicker = true }
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Event,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                                Spacer(modifier = Modifier.width(6.dp))
+                                                Text("تاریخ پایان تکرار:", style = MaterialTheme.typography.labelSmall)
+                                            }
+                                            Text(
+                                                text = recurrenceEndDateJalali,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                    }
+                                }
+
+                                // Recurrence Live Summary Badge
+                                Spacer(modifier = Modifier.height(8.dp))
+                                val daysOfWeekStr = if (recurrence == TaskRecurrence.WEEKLY && selectedDaysOfWeek.isNotEmpty()) {
+                                    selectedDaysOfWeek.sorted().joinToString(",")
+                                } else null
+                                val summary = recurrence.getSummary(
+                                    interval = recurrenceInterval,
+                                    daysOfWeek = daysOfWeekStr,
+                                    endDateJalali = if (hasEndDate) recurrenceEndDateJalali else null
+                                )
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = AccentTeal.copy(alpha = 0.12f),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Info,
+                                            contentDescription = null,
+                                            tint = AccentTeal,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = summary,
+                                            fontSize = 11.sp,
+                                            color = AccentTeal,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
                 // Alarm switch
                 Row(
@@ -324,8 +625,12 @@ fun TaskEditDialog(
                 ) {
                     if (task != null && onDelete != null) {
                         TextButton(
-                            onClick = { onDelete(task) },
-                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onDelete(task)
+                            },
+                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                            modifier = Modifier.pressScaleEffect(0.95f)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.DeleteOutline,
@@ -340,13 +645,21 @@ fun TaskEditDialog(
                     }
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = onDismiss) {
+                        TextButton(
+                            onClick = onDismiss,
+                            modifier = Modifier.pressScaleEffect(0.95f)
+                        ) {
                             Text("انصراف")
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Button(
                             onClick = {
                                 if (title.isNotBlank()) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    val daysOfWeekString = if (recurrence == TaskRecurrence.WEEKLY && selectedDaysOfWeek.isNotEmpty()) {
+                                        selectedDaysOfWeek.sorted().joinToString(",")
+                                    } else null
+
                                     onSave(
                                         TaskEntity(
                                             id = task?.id ?: 0,
@@ -361,13 +674,20 @@ fun TaskEditDialog(
                                             completedTimestamp = task?.completedTimestamp,
                                             hasAlarm = hasAlarm,
                                             recurrence = recurrence,
+                                            recurrenceInterval = if (recurrence != TaskRecurrence.NONE) recurrenceInterval else 1,
+                                            recurrenceDaysOfWeek = daysOfWeekString,
+                                            recurrenceEndDateJalali = if (recurrence != TaskRecurrence.NONE && hasEndDate) recurrenceEndDateJalali else null,
+                                            recurrenceCount = task?.recurrenceCount,
+                                            recurrenceCurrentIndex = task?.recurrenceCurrentIndex ?: 1,
                                             parentRecurringTaskId = task?.parentRecurringTaskId
                                         )
                                     )
                                 }
                             },
                             enabled = title.isNotBlank(),
-                            modifier = Modifier.testTag("save_task_button")
+                            modifier = Modifier
+                                .pressScaleEffect(0.95f)
+                                .testTag("save_task_button")
                         ) {
                             Text("ذخیره")
                         }

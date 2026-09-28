@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import kotlinx.coroutines.launch
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -42,10 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.calendar.JalaliCalendar
 import com.example.calendar.PersianHolidays
-import com.example.data.TaskEntity
-import com.example.data.TaskPriority
-import com.example.data.TaskCategories
-import com.example.data.TaskSortOrder
+import com.example.data.*
 import com.example.ui.MainTab
 import com.example.ui.TaskStatusFilter
 import com.example.ui.TaskViewModel
@@ -55,10 +53,14 @@ import com.example.ui.components.EmptyTasksState
 import com.example.ui.components.FocusModeBanner
 import com.example.ui.components.FocusModeEmptyState
 import com.example.ui.components.GMTaskBrandHeader
+import com.example.ui.components.GeminiSmartTaskInputBar
+import com.example.ui.components.MinimalTaskList
 import com.example.ui.components.TaskItemCard
 import com.example.ui.components.VoiceToTaskDialog
 import com.example.ui.theme.*
+import com.example.ui.util.*
 
+@Immutable
 private data class CategoryItem(val name: String, val icon: ImageVector, val color: Color)
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -68,6 +70,7 @@ fun TaskListView(
     onEditTask: (TaskEntity) -> Unit,
     onAddNewTask: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenTaskCrudManager: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val allTasks by viewModel.allTasks.collectAsState()
@@ -78,6 +81,9 @@ fun TaskListView(
     val sortOrder by viewModel.taskSortOrder.collectAsState()
     val isTwoColumn by viewModel.isTwoColumnLayout.collectAsState()
     val isFocusMode by viewModel.isFocusMode.collectAsState()
+    val isMinimalMode by viewModel.isMinimalMode.collectAsState()
+    val isAiTaskCreating by viewModel.isAiTaskCreating.collectAsState()
+    val lastAiCreatedTask by viewModel.lastAiCreatedTask.collectAsState()
     val visibleTaskLimit by viewModel.visibleTaskLimit.collectAsState()
     val syncStatus by viewModel.syncStatus.collectAsState()
 
@@ -197,6 +203,46 @@ fun TaskListView(
     var showVoiceToTaskDialog by remember { mutableStateOf(false) }
 
     val haptic = LocalHapticFeedback.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+
+    var recurringTaskToDelete by remember { mutableStateOf<TaskEntity?>(null) }
+    val recurringNotification by viewModel.recurringNotification.collectAsState()
+
+    LaunchedEffect(recurringNotification) {
+        recurringNotification?.let { msg ->
+            snackbarHostState.showSnackbar(
+                message = msg,
+                duration = SnackbarDuration.Short
+            )
+            viewModel.dismissRecurringNotification()
+        }
+    }
+
+    val handleDeleteWithUndo: (TaskEntity) -> Unit = { task ->
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        viewModel.deleteTask(task)
+        coroutineScope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar(
+                message = "«${task.title}» حذف شد",
+                actionLabel = "بازگردانی",
+                duration = SnackbarDuration.Short
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                viewModel.saveTask(task)
+            }
+        }
+    }
+
+    val handleTaskDeleteRequest: (TaskEntity) -> Unit = { task ->
+        if (task.recurrence != TaskRecurrence.NONE) {
+            recurringTaskToDelete = task
+        } else {
+            handleDeleteWithUndo(task)
+        }
+    }
+
     var selectedTaskIds by remember { mutableStateOf(setOf<Long>()) }
     val isSelectionMode = selectedTaskIds.isNotEmpty()
     var showBatchDeleteConfirmDialog by remember { mutableStateOf(false) }
@@ -281,6 +327,23 @@ fun TaskListView(
 
         Scaffold(
             containerColor = if (isFocusMode) Color.Transparent else MaterialTheme.colorScheme.background,
+            snackbarHost = {
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier
+                        .padding(bottom = if (isSelectionMode) 76.dp else 12.dp)
+                        .testTag("tasks_snackbar_host")
+                ) { data ->
+                    Snackbar(
+                        snackbarData = data,
+                        shape = RoundedCornerShape(14.dp),
+                        containerColor = MaterialTheme.colorScheme.inverseSurface,
+                        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                        actionColor = MaterialTheme.colorScheme.primary,
+                        actionContentColor = MaterialTheme.colorScheme.primary
+                    )
+                }
+            },
             topBar = {
                 if (isSelectionMode) {
                     TopAppBar(
@@ -495,6 +558,52 @@ fun TaskListView(
                                 }
                             }
 
+                            // Minimal LazyColumn View Mode switcher
+                            IconButton(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    viewModel.toggleMinimalMode()
+                                },
+                                modifier = Modifier.testTag("btn_toggle_minimal_mode")
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (isMinimalMode) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                                    modifier = Modifier.size(40.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = if (isMinimalMode) Icons.Default.FormatListBulleted else Icons.Outlined.Checklist,
+                                            contentDescription = if (isMinimalMode) "خروج از نمای مینیمال" else "نمای مینیمال با LazyColumn",
+                                            tint = if (isMinimalMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (onOpenTaskCrudManager != null) {
+                                IconButton(
+                                    onClick = onOpenTaskCrudManager,
+                                    modifier = Modifier.testTag("btn_open_crud_manager")
+                                ) {
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                                        modifier = Modifier.size(40.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.ChecklistRtl,
+                                                contentDescription = "مدیریت پیشرفته وظایف (CRUD)",
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
                             IconButton(
                                 onClick = onOpenSettings,
                                 modifier = Modifier
@@ -599,7 +708,9 @@ fun TaskListView(
                             onClick = { showVoiceToTaskDialog = true },
                             containerColor = MaterialTheme.colorScheme.secondaryContainer,
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.testTag("fab_voice_task")
+                            modifier = Modifier
+                                .pressScaleEffect(pressedScale = 0.92f)
+                                .testTag("fab_voice_task")
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Mic,
@@ -625,7 +736,9 @@ fun TaskListView(
                             },
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.testTag("fab_add_task")
+                            modifier = Modifier
+                                .pressScaleEffect(pressedScale = 0.92f)
+                                .testTag("fab_add_task")
                         )
                     }
                 }
@@ -633,12 +746,46 @@ fun TaskListView(
             floatingActionButtonPosition = if (isSelectionMode) FabPosition.Center else FabPosition.End,
             modifier = Modifier.fillMaxSize()
         ) { padding ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(horizontal = 14.dp)
-            ) {
+            if (isMinimalMode && !isFocusMode) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                ) {
+                    MinimalTaskList(
+                        tasks = filteredTasks,
+                        onToggleTask = { task, completed ->
+                            if (isSelectionMode) {
+                                selectedTaskIds = if (task.id in selectedTaskIds) selectedTaskIds - task.id else selectedTaskIds + task.id
+                            } else {
+                                viewModel.toggleTaskCompletion(task, completed)
+                            }
+                        },
+                        onClickTask = { task ->
+                            if (isSelectionMode) {
+                                selectedTaskIds = if (task.id in selectedTaskIds) selectedTaskIds - task.id else selectedTaskIds + task.id
+                            } else {
+                                onEditTask(task)
+                            }
+                        },
+                        onDeleteTask = { task -> handleTaskDeleteRequest(task) },
+                        onQuickAddTask = { title -> viewModel.quickAddTask(title) },
+                        onAiAddTask = { text -> viewModel.createTaskWithGemini(text) },
+                        isAiAnalyzing = isAiTaskCreating,
+                        selectedStatus = selectedStatus,
+                        onStatusFilterChange = { newStatus -> viewModel.setStatusFilter(newStatus) },
+                        lazyListState = lazyListState,
+                        showQuickAddBar = true,
+                        showHeader = true
+                    )
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                        .padding(horizontal = 14.dp)
+                ) {
                 if (isFocusMode) {
                     FocusModeBanner(
                         taskCount = focusTotalCount,
@@ -648,6 +795,24 @@ fun TaskListView(
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                 } else {
+                    // Smart Natural Language Task Input Field powered by Gemini AI
+                    if (searchQuery.isBlank()) {
+                        GeminiSmartTaskInputBar(
+                            isAnalyzing = isAiTaskCreating,
+                            onSubmitInput = { input ->
+                                viewModel.createTaskWithGemini(input)
+                            },
+                            lastCreatedTask = lastAiCreatedTask,
+                            onDismissFeedback = { viewModel.clearAiCreationFeedback() },
+                            onEditCreatedTask = { task -> onEditTask(task) },
+                            onOpenVoiceInput = { showVoiceToTaskDialog = true },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp)
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                    }
+
                     // Ultra Slim AI Recommendation Pill Widget (Takes minimal ~42dp space)
                     if (searchQuery.isBlank()) {
                         val dailyPulse by viewModel.dailyPulse.collectAsState()
@@ -729,16 +894,39 @@ fun TaskListView(
 
                         FilterChip(
                             selected = isSelected,
-                            onClick = { viewModel.setStatusFilter(status) },
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                viewModel.setStatusFilter(status)
+                            },
                             label = {
-                                Text(
-                                    text = "${status.titleFa} ($count)",
-                                    fontSize = 11.5.sp,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = status.titleFa,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                    )
+                                    AnimatedContent(
+                                        targetState = count,
+                                        transitionSpec = {
+                                            slideInVertically { it / 2 } + fadeIn() togetherWith slideOutVertically { -it / 2 } + fadeOut()
+                                        },
+                                        label = "statusCount_${status.name}"
+                                    ) { c ->
+                                        Text(
+                                            text = "($c)",
+                                            fontSize = 11.sp,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                        )
+                                    }
+                                }
                             },
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .pressScaleEffect(0.96f)
                         )
                     }
                 }
@@ -758,7 +946,10 @@ fun TaskListView(
                         val isSortedByCategory = (sortOrder == TaskSortOrder.CATEGORY)
                         FilterChip(
                             selected = isSortedByCategory,
-                            onClick = { viewModel.toggleCategorySorting() },
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                viewModel.toggleCategorySorting()
+                            },
                             label = {
                                 Text(
                                     text = if (isSortedByCategory) "مرتب‌شده با دسته‌بندی" else "مرتب‌سازی دسته‌ای",
@@ -775,7 +966,9 @@ fun TaskListView(
                                 )
                             },
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.testTag("sort_by_category_chip")
+                            modifier = Modifier
+                                .pressScaleEffect(0.96f)
+                                .testTag("sort_by_category_chip")
                         )
 
                         VerticalDivider(
@@ -790,7 +983,10 @@ fun TaskListView(
                             val count = dailyCategoryCounts[cat.name] ?: 0
                             FilterChip(
                                 selected = isSelected,
-                                onClick = { viewModel.setCategoryFilter(cat.name) },
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    viewModel.setCategoryFilter(cat.name)
+                                },
                                 label = {
                                     Text(
                                         text = "${cat.name} ($count)",
@@ -815,7 +1011,9 @@ fun TaskListView(
                                     }
                                 },
                                 shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.testTag("filter_chip_${cat.name}")
+                                modifier = Modifier
+                                    .pressScaleEffect(0.96f)
+                                    .testTag("filter_chip_${cat.name}")
                             )
                         }
                     }
@@ -863,6 +1061,7 @@ fun TaskListView(
                                     isSelected = task.id in selectedTaskIds,
                                     isSelectionMode = isSelectionMode,
                                     isGrid = true,
+                                    modifier = Modifier.animateItem(),
                                     onToggleCompleted = {
                                         if (isSelectionMode) {
                                             selectedTaskIds = if (task.id in selectedTaskIds) selectedTaskIds - task.id else selectedTaskIds + task.id
@@ -881,7 +1080,7 @@ fun TaskListView(
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                         selectedTaskIds = if (task.id in selectedTaskIds) selectedTaskIds - task.id else selectedTaskIds + task.id
                                     },
-                                    onDelete = { viewModel.deleteTask(task) }
+                                    onDelete = { handleTaskDeleteRequest(task) }
                                 )
                             }
                         }
@@ -902,6 +1101,7 @@ fun TaskListView(
                                     isSelected = task.id in selectedTaskIds,
                                     isSelectionMode = isSelectionMode,
                                     isGrid = true,
+                                    modifier = Modifier.animateItem(),
                                     onToggleCompleted = {
                                         if (isSelectionMode) {
                                             selectedTaskIds = if (task.id in selectedTaskIds) selectedTaskIds - task.id else selectedTaskIds + task.id
@@ -920,7 +1120,7 @@ fun TaskListView(
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                         selectedTaskIds = if (task.id in selectedTaskIds) selectedTaskIds - task.id else selectedTaskIds + task.id
                                     },
-                                    onDelete = { viewModel.deleteTask(task) }
+                                    onDelete = { handleTaskDeleteRequest(task) }
                                 )
                             }
                         }
@@ -998,6 +1198,7 @@ fun TaskListView(
                                     isSelected = task.id in selectedTaskIds,
                                     isSelectionMode = isSelectionMode,
                                     isGrid = false,
+                                    modifier = Modifier.animateItem(),
                                     onToggleCompleted = {
                                         if (isSelectionMode) {
                                             selectedTaskIds = if (task.id in selectedTaskIds) selectedTaskIds - task.id else selectedTaskIds + task.id
@@ -1016,7 +1217,7 @@ fun TaskListView(
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                         selectedTaskIds = if (task.id in selectedTaskIds) selectedTaskIds - task.id else selectedTaskIds + task.id
                                     },
-                                    onDelete = { viewModel.deleteTask(task) }
+                                    onDelete = { handleTaskDeleteRequest(task) }
                                 )
                             }
                         }
@@ -1037,6 +1238,7 @@ fun TaskListView(
                                     isSelected = task.id in selectedTaskIds,
                                     isSelectionMode = isSelectionMode,
                                     isGrid = false,
+                                    modifier = Modifier.animateItem(),
                                     onToggleCompleted = {
                                         if (isSelectionMode) {
                                             selectedTaskIds = if (task.id in selectedTaskIds) selectedTaskIds - task.id else selectedTaskIds + task.id
@@ -1055,7 +1257,7 @@ fun TaskListView(
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                         selectedTaskIds = if (task.id in selectedTaskIds) selectedTaskIds - task.id else selectedTaskIds + task.id
                                     },
-                                    onDelete = { viewModel.deleteTask(task) }
+                                    onDelete = { handleTaskDeleteRequest(task) }
                                 )
                             }
                         }
@@ -1110,6 +1312,7 @@ fun TaskListView(
                     }
                 }
             }
+            }
         }
     }
 
@@ -1160,6 +1363,75 @@ fun TaskListView(
                     modifier = Modifier.testTag("btn_cancel_batch_delete")
                 ) {
                     Text("انصراف")
+                }
+            }
+        )
+    }
+
+    if (recurringTaskToDelete != null) {
+        val target = recurringTaskToDelete!!
+        AlertDialog(
+            onDismissRequest = { recurringTaskToDelete = null },
+            icon = {
+                Icon(
+                    imageVector = Icons.Default.Repeat,
+                    contentDescription = null,
+                    tint = AccentTeal,
+                    modifier = Modifier.size(28.dp)
+                )
+            },
+            title = {
+                Text(
+                    text = "حذف وظیفه تکرارشونده",
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
+            },
+            text = {
+                Text(
+                    text = "وظیفه «${target.title}» دارای تکرار خودکار است.\nمایلید فقط همین نوبت حذف شود یا تمام وظایف این سری تکرار؟",
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.deleteTaskWithSeriesOption(target, deleteEntireSeries = true)
+                        recurringTaskToDelete = null
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar("تمام وظایف این سری تکرار حذف شدند")
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    ),
+                    modifier = Modifier.testTag("btn_delete_entire_recurring_series")
+                ) {
+                    Text("حذف تمام سری تکرار", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                }
+            },
+            dismissButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedButton(
+                        onClick = { recurringTaskToDelete = null }
+                    ) {
+                        Text("انصراف", fontSize = 12.sp)
+                    }
+                    Button(
+                        onClick = {
+                            handleDeleteWithUndo(target)
+                            recurringTaskToDelete = null
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                        ),
+                        modifier = Modifier.testTag("btn_delete_single_occurrence")
+                    ) {
+                        Text("فقط این نوبت", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                    }
                 }
             }
         )

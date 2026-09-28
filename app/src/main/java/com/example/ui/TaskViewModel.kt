@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.lifecycle.AndroidViewModel
@@ -42,10 +43,15 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
 
     private val KEY_DARK_THEME = booleanPreferencesKey("pref_dark_theme")
     private val KEY_TWO_COLUMN = booleanPreferencesKey("pref_two_column")
+    private val KEY_MINIMAL_MODE = booleanPreferencesKey("pref_minimal_mode")
     private val KEY_FONT_SCALE = floatPreferencesKey("pref_font_scale")
     private val KEY_BIOMETRIC_LOCK = booleanPreferencesKey("pref_biometric_lock")
+    private val KEY_AUTO_LOCK_TIMEOUT = intPreferencesKey("pref_auto_lock_timeout_minutes")
+    private val KEY_SECURE_SCREEN = booleanPreferencesKey("pref_secure_screen")
     private val KEY_SOUND_EFFECT = booleanPreferencesKey("pref_sound_effect")
     private val KEY_RECENT_VOICE_COMMANDS = stringPreferencesKey("pref_recent_voice_commands_json")
+    private val KEY_NOTE_COLUMN_COUNT = intPreferencesKey("pref_note_column_count")
+    private val KEY_FIRST_LAUNCH_AUTH_DONE = booleanPreferencesKey("pref_first_launch_auth_done")
 
     val aiConfig: StateFlow<AiRequestConfig>
     val allAiSettings: StateFlow<AllAiSettings>
@@ -59,12 +65,32 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         .map { it[KEY_TWO_COLUMN] ?: false }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
+    val isMinimalMode: StateFlow<Boolean> = context.dataStore.data
+        .map { it[KEY_MINIMAL_MODE] ?: false }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val noteColumnCount: StateFlow<Int> = context.dataStore.data
+        .map { it[KEY_NOTE_COLUMN_COUNT] ?: 2 }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 2)
+
+    val isFirstLaunchAuthDone: StateFlow<Boolean> = context.dataStore.data
+        .map { it[KEY_FIRST_LAUNCH_AUTH_DONE] ?: true }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
     val fontScale: StateFlow<Float> = context.dataStore.data
         .map { it[KEY_FONT_SCALE] ?: 1.0f }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 1.0f)
 
     val isBiometricLockEnabled: StateFlow<Boolean> = context.dataStore.data
         .map { it[KEY_BIOMETRIC_LOCK] ?: false }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val autoLockTimeoutMinutes: StateFlow<Int> = context.dataStore.data
+        .map { it[KEY_AUTO_LOCK_TIMEOUT] ?: 0 }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+    val isSecureScreenEnabled: StateFlow<Boolean> = context.dataStore.data
+        .map { it[KEY_SECURE_SCREEN] ?: false }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     val isSoundEffectEnabled: StateFlow<Boolean> = context.dataStore.data
@@ -83,7 +109,7 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), RecentVoiceCommand.getDefaultInitialCommands())
 
-    private val _isAppUnlocked = MutableStateFlow(false)
+    private val _isAppUnlocked = MutableStateFlow(true)
     val isAppUnlocked: StateFlow<Boolean> = _isAppUnlocked.asStateFlow()
 
     private val _currentTab = MutableStateFlow(MainTab.TASKS)
@@ -154,6 +180,7 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
     val showAllDoneCelebration: StateFlow<Boolean> = _showAllDoneCelebration.asStateFlow()
 
     val allTasks: StateFlow<List<TaskEntity>>
+    val recurringTasks: StateFlow<List<TaskEntity>>
     val allCategories: StateFlow<List<String>>
     val tasksSortedByDate: StateFlow<List<TaskEntity>>
     val todayTasks: StateFlow<List<TaskEntity>>
@@ -163,6 +190,13 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
     val todayNote: StateFlow<NoteEntity?>
     val selectedDateTasks: StateFlow<List<TaskEntity>>
     val selectedDateNote: StateFlow<NoteEntity?>
+
+    private val _recurringNotification = MutableStateFlow<String?>(null)
+    val recurringNotification: StateFlow<String?> = _recurringNotification.asStateFlow()
+
+    fun dismissRecurringNotification() {
+        _recurringNotification.value = null
+    }
 
     private val _noteSearchQuery = MutableStateFlow("")
     val noteSearchQuery: StateFlow<String> = _noteSearchQuery.asStateFlow()
@@ -195,6 +229,9 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
         allTasks = repository.getAllTasks()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+        recurringTasks = repository.getAllRecurringTasks()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
         allCategories = repository.getAllCategories()
@@ -330,6 +367,113 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun setMinimalMode(enabled: Boolean) {
+        viewModelScope.launch {
+            context.dataStore.edit { it[KEY_MINIMAL_MODE] = enabled }
+        }
+    }
+
+    fun toggleMinimalMode() {
+        setMinimalMode(!isMinimalMode.value)
+    }
+
+    private val _isAiTaskCreating = MutableStateFlow(false)
+    val isAiTaskCreating: StateFlow<Boolean> = _isAiTaskCreating.asStateFlow()
+
+    private val _lastAiCreatedTask = MutableStateFlow<TaskEntity?>(null)
+    val lastAiCreatedTask: StateFlow<TaskEntity?> = _lastAiCreatedTask.asStateFlow()
+
+    private val _aiCreationFeedback = MutableStateFlow<String?>(null)
+    val aiCreationFeedback: StateFlow<String?> = _aiCreationFeedback.asStateFlow()
+
+    fun clearAiCreationFeedback() {
+        _lastAiCreatedTask.value = null
+        _aiCreationFeedback.value = null
+    }
+
+    /**
+     * Uses Gemini AI to analyze free-form user input and automatically create
+     * a task with appropriate priority, Jalali date, time, and category.
+     */
+    fun createTaskWithGemini(
+        userInput: String,
+        onSuccess: ((TaskEntity) -> Unit)? = null,
+        onError: ((String) -> Unit)? = null
+    ) {
+        val cleanInput = userInput.trim()
+        if (cleanInput.isBlank()) return
+
+        viewModelScope.launch {
+            _isAiTaskCreating.value = true
+            try {
+                val suggestion = GeminiAiAssistant.analyzeTaskInput(cleanInput, aiConfig.value)
+                val newTask = TaskEntity(
+                    title = suggestion.title.ifBlank { cleanInput },
+                    dueDateJalali = suggestion.suggestedDateJalali,
+                    dueTime = suggestion.suggestedTime.takeIf { it.isNotBlank() },
+                    priority = suggestion.priority,
+                    category = suggestion.category,
+                    hasAlarm = suggestion.hasAlarm,
+                    description = suggestion.reasoning,
+                    isCompleted = false
+                )
+                val newId = repository.insertTask(newTask)
+                val savedTask = newTask.copy(id = newId)
+                syncManager.pushTaskToCloud(savedTask)
+
+                _lastAiCreatedTask.value = savedTask
+                val timeLabel = savedTask.dueTime?.let { "ساعت $it" } ?: ""
+                _aiCreationFeedback.value = "تسک «${savedTask.title}» با اولویت ${savedTask.priority.titleFa} برای ${savedTask.dueDateJalali} $timeLabel با هوش مصنوعی جمینای ایجاد شد ✨"
+
+                addRecentVoiceCommand(cleanInput, savedTask.category)
+                onSuccess?.invoke(savedTask)
+            } catch (e: Exception) {
+                val todayStr = JalaliCalendar.now().formatNumeric(false)
+                val fallbackTask = TaskEntity(
+                    title = cleanInput,
+                    dueDateJalali = todayStr,
+                    priority = TaskPriority.MEDIUM,
+                    category = "عمومی",
+                    isCompleted = false
+                )
+                val id = repository.insertTask(fallbackTask)
+                val saved = fallbackTask.copy(id = id)
+                syncManager.pushTaskToCloud(saved)
+                _lastAiCreatedTask.value = saved
+                _aiCreationFeedback.value = "تسک «${saved.title}» ایجاد شد."
+                onError?.invoke(e.localizedMessage ?: "خطا در تحلیل هوش مصنوعی")
+            } finally {
+                _isAiTaskCreating.value = false
+            }
+        }
+    }
+
+    fun quickAddTask(title: String, category: String = "کاری") {
+        if (title.isBlank()) return
+        val todayStr = JalaliCalendar.now().formatNumeric(false)
+        val newTask = TaskEntity(
+            title = title.trim(),
+            dueDateJalali = todayStr,
+            priority = TaskPriority.MEDIUM,
+            category = category,
+            isCompleted = false
+        )
+        saveTask(newTask)
+    }
+
+    fun setNoteColumnCount(count: Int) {
+        viewModelScope.launch {
+            val validCount = count.coerceIn(1, 3)
+            context.dataStore.edit { it[KEY_NOTE_COLUMN_COUNT] = validCount }
+        }
+    }
+
+    fun setFirstLaunchAuthDone(done: Boolean) {
+        viewModelScope.launch {
+            context.dataStore.edit { it[KEY_FIRST_LAUNCH_AUTH_DONE] = done }
+        }
+    }
+
     fun setFontScale(scale: Float) {
         viewModelScope.launch {
             context.dataStore.edit { it[KEY_FONT_SCALE] = scale }
@@ -339,7 +483,26 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
     fun setBiometricLock(enabled: Boolean) {
         viewModelScope.launch {
             context.dataStore.edit { it[KEY_BIOMETRIC_LOCK] = enabled }
+            if (!enabled) {
+                _isAppUnlocked.value = true
+            }
         }
+    }
+
+    fun setAutoLockTimeoutMinutes(minutes: Int) {
+        viewModelScope.launch {
+            context.dataStore.edit { it[KEY_AUTO_LOCK_TIMEOUT] = minutes }
+        }
+    }
+
+    fun setSecureScreenEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            context.dataStore.edit { it[KEY_SECURE_SCREEN] = enabled }
+        }
+    }
+
+    fun lockAppNow() {
+        _isAppUnlocked.value = false
     }
 
     fun setSoundEffectEnabled(enabled: Boolean) {
@@ -374,6 +537,15 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
                 // Trigger quick confetti burst
                 _showConfettiBurst.value = true
 
+                // Check and trigger recurrence logic: spawn next occurrence in Room
+                if (task.recurrence != TaskRecurrence.NONE) {
+                    val nextTask = repository.handleRecurringTaskCompletion(updated)
+                    if (nextTask != null) {
+                        syncManager.pushTaskToCloud(nextTask)
+                        _recurringNotification.value = "تکرار بعدی این وظیفه برای تاریخ ${nextTask.dueDateJalali} ثبت شد 🔁"
+                    }
+                }
+
                 // Check if all today's tasks are done
                 val todayStr = JalaliCalendar.now().formatNumeric(false)
                 if (task.dueDateJalali == todayStr) {
@@ -387,45 +559,78 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun deleteTaskWithSeriesOption(task: TaskEntity, deleteEntireSeries: Boolean) {
+        viewModelScope.launch {
+            if (deleteEntireSeries && task.recurrence != TaskRecurrence.NONE) {
+                val rootParentId = task.parentRecurringTaskId ?: task.id
+                val series = repository.getRecurringSeriesSync(rootParentId)
+                repository.deleteRecurringSeries(rootParentId)
+                series.forEach { syncManager.deleteTaskFromCloud(it.id) }
+            } else {
+                deleteTask(task)
+            }
+        }
+    }
+
     fun insertTask(task: TaskEntity, onResult: ((Long) -> Unit)? = null) {
         viewModelScope.launch {
-            val id = repository.insertTask(task)
-            val insertedTask = task.copy(id = id)
-            syncManager.pushTaskToCloud(insertedTask)
-            onResult?.invoke(id)
+            try {
+                val id = repository.insertTask(task)
+                val insertedTask = task.copy(id = id)
+                syncManager.pushTaskToCloud(insertedTask)
+                onResult?.invoke(id)
+            } catch (e: Exception) {
+                android.util.Log.e("TaskViewModel", "Failed to insert task", e)
+            }
         }
     }
 
     fun updateTask(task: TaskEntity) {
         viewModelScope.launch {
-            repository.updateTask(task)
-            syncManager.pushTaskToCloud(task)
+            try {
+                repository.updateTask(task)
+                syncManager.pushTaskToCloud(task)
+            } catch (e: Exception) {
+                android.util.Log.e("TaskViewModel", "Failed to update task", e)
+            }
         }
     }
 
     fun saveTask(task: TaskEntity) {
         viewModelScope.launch {
-            if (task.id == 0L) {
-                val id = repository.insertTask(task)
-                syncManager.pushTaskToCloud(task.copy(id = id))
-            } else {
-                repository.updateTask(task)
-                syncManager.pushTaskToCloud(task)
+            try {
+                if (task.id == 0L) {
+                    val id = repository.insertTask(task)
+                    syncManager.pushTaskToCloud(task.copy(id = id))
+                } else {
+                    repository.updateTask(task)
+                    syncManager.pushTaskToCloud(task)
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("TaskViewModel", "Failed to save task", e)
             }
         }
     }
 
     fun deleteTask(task: TaskEntity) {
         viewModelScope.launch {
-            repository.deleteTask(task)
-            syncManager.deleteTaskFromCloud(task.id)
+            try {
+                repository.deleteTask(task)
+                syncManager.deleteTaskFromCloud(task.id)
+            } catch (e: Exception) {
+                android.util.Log.e("TaskViewModel", "Failed to delete task", e)
+            }
         }
     }
 
     fun deleteTaskById(id: Long) {
         viewModelScope.launch {
-            repository.deleteTaskById(id)
-            syncManager.deleteTaskFromCloud(id)
+            try {
+                repository.deleteTaskById(id)
+                syncManager.deleteTaskFromCloud(id)
+            } catch (e: Exception) {
+                android.util.Log.e("TaskViewModel", "Failed to delete task by id", e)
+            }
         }
     }
 

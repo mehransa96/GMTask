@@ -1,7 +1,10 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -26,24 +29,30 @@ import com.example.ui.TaskViewModel
 import com.example.ui.components.CreatorTagBadge
 import com.example.ui.components.WeeklyTaskBarChart
 import com.example.ui.theme.*
+import com.example.ui.util.*
 
 @Composable
 fun WeeklyReportView(
     viewModel: TaskViewModel,
     modifier: Modifier = Modifier
 ) {
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val allTasks by viewModel.allTasks.collectAsState()
     val allNotes by viewModel.allNotes.collectAsState()
-    val weeklyData = viewModel.getWeeklyReportData()
+    val weeklyData = remember(allTasks) { viewModel.getWeeklyReportData() }
 
-    val totalWeeklyTasks = weeklyData.sumOf { it.totalCount }
-    val completedWeeklyTasks = weeklyData.sumOf { it.completedCount }
-    val completionPercentage = if (totalWeeklyTasks > 0) (completedWeeklyTasks * 100) / totalWeeklyTasks else 0
+    val totalWeeklyTasks = remember(weeklyData) { weeklyData.sumOf { it.totalCount } }
+    val completedWeeklyTasks = remember(weeklyData) { weeklyData.sumOf { it.completedCount } }
+    val completionPercentage = remember(totalWeeklyTasks, completedWeeklyTasks) {
+        if (totalWeeklyTasks > 0) (completedWeeklyTasks * 100) / totalWeeklyTasks else 0
+    }
 
     // Lifetime stats
-    val totalAllTasks = allTasks.size
-    val completedAllTasks = allTasks.count { it.isCompleted }
-    val lifetimeCompletionPercentage = if (totalAllTasks > 0) (completedAllTasks * 100) / totalAllTasks else 0
+    val totalAllTasks = remember(allTasks) { allTasks.size }
+    val completedAllTasks = remember(allTasks) { allTasks.count { it.isCompleted } }
+    val lifetimeCompletionPercentage = remember(totalAllTasks, completedAllTasks) {
+        if (totalAllTasks > 0) (completedAllTasks * 100) / totalAllTasks else 0
+    }
 
     // Category breakdown
     val categories = listOf("کاری", "شخصی", "تحصیلی", "خرید", "سلامت", "عمومی")
@@ -132,7 +141,11 @@ fun WeeklyReportView(
                 color = MaterialTheme.colorScheme.surface,
                 tonalElevation = 2.dp,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                modifier = Modifier.weight(1f)
+                modifier = Modifier
+                    .weight(1f)
+                    .staggeredEntrance(0)
+                    .pressScaleEffect(0.95f)
+                    .clickable { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove) }
             ) {
                 Column(
                     modifier = Modifier.padding(12.dp),
@@ -153,11 +166,13 @@ fun WeeklyReportView(
                         )
                     }
                     Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = "$totalWeeklyTasks",
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = PrimaryBlue
+                    AnimatedNumberCounter(
+                        targetValue = totalWeeklyTasks,
+                        textStyle = MaterialTheme.typography.headlineSmall.copy(
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        textColor = PrimaryBlue
                     )
                     Text("کل وظایف هفته", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -168,7 +183,11 @@ fun WeeklyReportView(
                 color = MaterialTheme.colorScheme.surface,
                 tonalElevation = 2.dp,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                modifier = Modifier.weight(1f)
+                modifier = Modifier
+                    .weight(1f)
+                    .staggeredEntrance(1)
+                    .pressScaleEffect(0.95f)
+                    .clickable { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove) }
             ) {
                 Column(
                     modifier = Modifier.padding(12.dp),
@@ -189,11 +208,13 @@ fun WeeklyReportView(
                         )
                     }
                     Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = "$completedWeeklyTasks",
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = LowEmerald
+                    AnimatedNumberCounter(
+                        targetValue = completedWeeklyTasks,
+                        textStyle = MaterialTheme.typography.headlineSmall.copy(
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        textColor = LowEmerald
                     )
                     Text("انجام‌شده", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -204,7 +225,11 @@ fun WeeklyReportView(
                 color = MaterialTheme.colorScheme.surface,
                 tonalElevation = 2.dp,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                modifier = Modifier.weight(1f)
+                modifier = Modifier
+                    .weight(1f)
+                    .staggeredEntrance(2)
+                    .pressScaleEffect(0.95f)
+                    .clickable { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove) }
             ) {
                 Column(
                     modifier = Modifier.padding(12.dp),
@@ -225,11 +250,14 @@ fun WeeklyReportView(
                         )
                     }
                     Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = "$completionPercentage٪",
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = AccentTeal
+                    AnimatedNumberCounter(
+                        targetValue = completionPercentage,
+                        suffix = "٪",
+                        textStyle = MaterialTheme.typography.headlineSmall.copy(
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        textColor = AccentTeal
                     )
                     Text("نرخ موفقیت", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -309,12 +337,10 @@ fun WeeklyReportView(
                                 Text("$done از $total انجام شده (${(ratio * 100).toInt()}٪)", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Spacer(modifier = Modifier.height(4.dp))
-                            LinearProgressIndicator(
-                                progress = { ratio },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(6.dp)
-                                    .clip(RoundedCornerShape(3.dp)),
+                            AnimatedProgressBar(
+                                progress = ratio,
+                                modifier = Modifier.fillMaxWidth(),
+                                height = 7.dp,
                                 color = when (catName) {
                                     "کاری" -> CategoryWork
                                     "شخصی" -> CategoryPersonal
@@ -357,17 +383,23 @@ fun WeeklyReportView(
                             shape = RoundedCornerShape(12.dp),
                             color = color.copy(alpha = 0.1f),
                             border = BorderStroke(1.dp, color.copy(alpha = 0.3f)),
-                            modifier = Modifier.weight(1f).padding(horizontal = 4.dp)
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(horizontal = 4.dp)
+                                .pressScaleEffect(0.94f)
+                                .clickable { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove) }
                         ) {
                             Column(
                                 modifier = Modifier.padding(vertical = 10.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Text(
-                                    text = "$count",
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = color
+                                AnimatedNumberCounter(
+                                    targetValue = count,
+                                    textStyle = androidx.compose.ui.text.TextStyle(
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    textColor = color
                                 )
                                 Text(
                                     text = priority.titleFa,
@@ -398,17 +430,38 @@ fun WeeklyReportView(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("$totalAllTasks", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    AnimatedNumberCounter(
+                        targetValue = totalAllTasks,
+                        textStyle = androidx.compose.ui.text.TextStyle(
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        textColor = MaterialTheme.colorScheme.primary
+                    )
                     Text("کل وظایف", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Box(modifier = Modifier.width(1.dp).height(30.dp).background(MaterialTheme.colorScheme.outlineVariant))
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("$completedAllTasks", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = LowEmerald)
+                    AnimatedNumberCounter(
+                        targetValue = completedAllTasks,
+                        textStyle = androidx.compose.ui.text.TextStyle(
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        textColor = LowEmerald
+                    )
                     Text("کل انجام‌شده", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Box(modifier = Modifier.width(1.dp).height(30.dp).background(MaterialTheme.colorScheme.outlineVariant))
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("${allNotes.size}", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = AccentPurple)
+                    AnimatedNumberCounter(
+                        targetValue = allNotes.size,
+                        textStyle = androidx.compose.ui.text.TextStyle(
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        textColor = AccentPurple
+                    )
                     Text("یادداشت‌ها", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
