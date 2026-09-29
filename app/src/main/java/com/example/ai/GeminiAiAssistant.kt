@@ -75,16 +75,6 @@ data class DayScheduleTimeBlock(
     val energyTip: String
 )
 
-data class AiTaskSuggestion(
-    val title: String,
-    val suggestedDateJalali: String,
-    val suggestedTime: String,
-    val priority: TaskPriority,
-    val hasAlarm: Boolean,
-    val category: String,
-    val reasoning: String
-)
-
 object GeminiAiAssistant {
 
     /**
@@ -314,11 +304,11 @@ object GeminiAiAssistant {
         // Check for task creation intent
         val isAddIntent = lower.contains("ثبت") || lower.contains("تنظیم") || lower.contains("یادآوری کن") || lower.contains("اضافه کن") || lower.contains("قرار بذار") || lower.contains("جلسه بذار")
         if (isAddIntent) {
-            val suggestion = fallbackParser(input, today, todayStr, tomorrowStr, today.plusDays(2).formatNumeric(false))
+            val suggestion = LocalTaskParser.parse(input, today)
             val task = TaskEntity(
                 title = suggestion.title,
                 dueDateJalali = suggestion.suggestedDateJalali,
-                dueTime = suggestion.suggestedTime,
+                dueTime = suggestion.suggestedTime.ifBlank { null },
                 priority = suggestion.priority,
                 category = suggestion.category,
                 hasAlarm = suggestion.hasAlarm
@@ -750,29 +740,31 @@ object GeminiAiAssistant {
      */
     suspend fun analyzeTaskInput(
         userInput: String,
-        config: AiRequestConfig? = null
+        config: AiRequestConfig? = null,
+        defaultDate: JalaliDate? = null
     ): AiTaskSuggestion = withContext(Dispatchers.IO) {
         val config = config ?: runCatching { defaultConfigProvider() }.getOrNull()
         val today = JalaliCalendar.now()
+        // The date a task gets when the text names none, e.g. the day selected in the calendar.
+        val fallbackDate = defaultDate ?: today
         val todayStr = today.formatNumeric(false)
-        val tomorrow = today.plusDays(1)
-        val tomorrowStr = tomorrow.formatNumeric(false)
-        val afterTomorrow = today.plusDays(2)
-        val afterTomorrowStr = afterTomorrow.formatNumeric(false)
+        val tomorrowStr = today.plusDays(1).formatNumeric(false)
+        val fallbackDateStr = fallbackDate.formatNumeric(false)
 
         if (config != null && config.getEffectiveApiKey().isNotBlank()) {
             try {
                 val prompt = """
-                    You are an expert Persian task parsing assistant powered by Gemini AI for the GMTask Android app.
+                    You are an expert Persian task parsing assistant for the GMTask Android app.
                     Today's Jalali date: $todayStr. Tomorrow: $tomorrowStr.
+                    If the input names no date, use $fallbackDateStr.
                     User input: "$userInput"
 
                     Extract:
                     1. Clean concise task title (Persian, remove temporal markers like 'فردا ساعت ۴')
-                    2. Due date in Jalali YYYY/MM/DD (e.g. $todayStr or $tomorrowStr)
-                    3. Due time in HH:mm (24-hour format e.g. 16:00, default 10:00)
+                    2. Due date in Jalali YYYY/MM/DD
+                    3. Due time in HH:mm (24-hour, e.g. 16:00), or "" if the input names no time
                     4. Priority: exactly LOW, MEDIUM, HIGH, or URGENT (e.g. فوری/ضروری/مهم -> URGENT or HIGH, عادی -> LOW, default MEDIUM)
-                    5. hasAlarm: true/false
+                    5. hasAlarm: true only if a time was given
                     6. category: کاری, شخصی, تحصیلی, خرید, سلامت, مالی, or عمومی
                     7. reasoning: 1 Persian sentence explaining why this priority and time were chosen
 
@@ -796,117 +788,36 @@ object GeminiAiAssistant {
                     history = emptyList(),
                     userMessage = userInput
                 )
-                return@withContext parseAiJson(text, userInput, todayStr)
+                return@withContext parseAiJson(text, userInput, today, fallbackDate)
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                return@withContext fallbackParser(userInput, today, todayStr, tomorrowStr, afterTomorrowStr)
+                return@withContext LocalTaskParser.parse(userInput, today, fallbackDate)
             }
         } else {
-            return@withContext fallbackParser(userInput, today, todayStr, tomorrowStr, afterTomorrowStr)
+            return@withContext LocalTaskParser.parse(userInput, today, fallbackDate)
         }
     }
 
-    private fun parseAiJson(jsonText: String, originalInput: String, defaultDate: String): AiTaskSuggestion {
+    private fun parseAiJson(jsonText: String, originalInput: String, today: JalaliDate, fallbackDate: JalaliDate): AiTaskSuggestion {
         try {
             val clean = AiOutputSanitizer.stripCodeFences(jsonText)
             val start = clean.indexOf('{')
             val end = clean.lastIndexOf('}')
             val json = JSONObject(clean.substring(start, end + 1))
-            val time = AiOutputSanitizer.time(json.optString("dueTime")) ?: "10:00"
+            val time = AiOutputSanitizer.time(json.optString("dueTime"))
             return AiTaskSuggestion(
                 title = AiOutputSanitizer.title(json.optString("title"), originalInput),
-                suggestedDateJalali = AiOutputSanitizer.date(json.optString("dueDateJalali"), defaultDate),
-                suggestedTime = time,
+                suggestedDateJalali = AiOutputSanitizer.date(json.optString("dueDateJalali"), fallbackDate.formatNumeric(false)),
+                suggestedTime = time.orEmpty(),
                 priority = AiOutputSanitizer.priority(json.optString("priority"), TaskPriority.MEDIUM),
-                hasAlarm = json.optBoolean("hasAlarm", true),
+                // An alarm needs a time; without one it would fire at an arbitrary default hour.
+                hasAlarm = time != null && json.optBoolean("hasAlarm", true),
                 category = AiOutputSanitizer.category(json.optString("category")),
                 reasoning = json.optString("reasoning").take(300).ifBlank { "تحلیل هوشمند" }
             )
         } catch (e: Exception) {
-            val today = JalaliCalendar.now()
-            return fallbackParser(originalInput, today, defaultDate, defaultDate, defaultDate)
+            return LocalTaskParser.parse(originalInput, today, fallbackDate)
         }
-    }
-
-    private fun fallbackParser(
-        input: String,
-        today: JalaliDate,
-        todayStr: String,
-        tomorrowStr: String,
-        afterTomorrowStr: String
-    ): AiTaskSuggestion {
-        val lower = input.lowercase(Locale.ROOT)
-
-        // Date detection
-        val date = when {
-            lower.contains("پس فردا") || lower.contains("پس‌فردا") -> afterTomorrowStr
-            lower.contains("فردا") -> tomorrowStr
-            else -> todayStr
-        }
-
-        // Time detection
-        var extractedTime = "10:00"
-        val isPm = lower.contains("عصر") || lower.contains("بعد از ظهر") || lower.contains("بعدازظهر") || lower.contains("غروب") || lower.contains("شب")
-        val hourMatch = Regex("(?:ساعت|ساعته)?\\s*(\\d{1,2})").find(lower)
-        if (hourMatch != null) {
-            val rawH = hourMatch.groupValues[1].toIntOrNull()
-            if (rawH != null && rawH in 1..24) {
-                val finalH = if (isPm && rawH in 1..11) rawH + 12 else rawH
-                val minute = if (lower.contains("نیم")) "30" else if (lower.contains("ربع")) "15" else "00"
-                extractedTime = String.format(Locale.ROOT, "%02d:%s", finalH.coerceIn(0, 23), minute)
-            }
-        } else if (lower.contains("ساعت چهار") || lower.contains("ساعت ۴")) {
-            extractedTime = if (isPm) "16:00" else "04:00"
-        } else if (lower.contains("ساعت پنج") || lower.contains("ساعت ۵")) {
-            extractedTime = if (isPm) "17:00" else "05:00"
-        } else if (lower.contains("ساعت شش") || lower.contains("ساعت ۶")) {
-            extractedTime = if (isPm) "18:00" else "06:00"
-        } else if (lower.contains("عصر")) {
-            extractedTime = "17:00"
-        } else if (lower.contains("صبح")) {
-            extractedTime = "09:00"
-        } else if (lower.contains("شب")) {
-            extractedTime = "20:00"
-        }
-
-        // Priority detection
-        val priority = when {
-            lower.contains("فوری") || lower.contains("خیلی مهم") || lower.contains("حیاتی") || lower.contains("ضروری") -> TaskPriority.URGENT
-            lower.contains("مهم") || lower.contains("اولویت بالا") -> TaskPriority.HIGH
-            lower.contains("پایین") || lower.contains("عادی") || lower.contains("فرصت هست") -> TaskPriority.LOW
-            else -> TaskPriority.MEDIUM
-        }
-
-        // Category detection
-        val category = when {
-            lower.contains("خرید") || lower.contains("سوپرمارکت") || lower.contains("نان") || lower.contains("میوه") || lower.contains("فروشگاه") -> "خرید"
-            lower.contains("دکتر") || lower.contains("پزشک") || lower.contains("آزمایش") || lower.contains("دارو") || lower.contains("ورزش") || lower.contains("سلامت") || lower.contains("قرص") -> "سلامت"
-            lower.contains("درس") || lower.contains("دانشگاه") || lower.contains("مدرسه") || lower.contains("امتحان") || lower.contains("تحصیلی") || lower.contains("پروژه دانشگاه") || lower.contains("مقاله") -> "تحصیلی"
-            lower.contains("جلسه") || lower.contains("کاری") || lower.contains("شرکت") || lower.contains("مدیر") || lower.contains("همکار") || lower.contains("قرارداد") || lower.contains("اداری") || lower.contains("فایل") -> "کاری"
-            lower.contains("خانواده") || lower.contains("خانه") || lower.contains("شخصی") || lower.contains("تلفن") || lower.contains("تبریک") -> "شخصی"
-            else -> "عمومی"
-        }
-
-        // Clean title
-        var cleanTitle = input
-        val removeWords = listOf("فردا", "پس فردا", "پس‌فردا", "امروز", "ساعت", "صبح", "عصر", "شب", "بعد از ظهر", "فوری", "مهم", "دارم", "باید", "لطفا", "حتما", "ثبت کن", "یادآوری کن", "تنظیم کن")
-        for (w in removeWords) {
-            cleanTitle = cleanTitle.replace(w, "")
-        }
-        cleanTitle = cleanTitle.replace(Regex("\\d{1,2}:\\d{2}"), "")
-            .replace(Regex("\\d{1,2}"), "")
-            .trim()
-            .ifBlank { input }
-
-        return AiTaskSuggestion(
-            title = cleanTitle,
-            suggestedDateJalali = date,
-            suggestedTime = extractedTime,
-            priority = priority,
-            hasAlarm = true,
-            category = category,
-            reasoning = "تشخیص هوشمند مشخصات، زمان و اولویت از گفتار شما"
-        )
     }
 
     /**
