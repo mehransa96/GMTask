@@ -26,7 +26,7 @@ import com.example.calendar.JalaliCalendar
 import com.example.data.TaskEntity
 import com.example.security.BiometricAuthManager
 import com.example.security.BiometricCapability
-import com.example.ui.TaskViewModel
+import com.example.ui.SettingsViewModel
 import com.example.ui.components.CreatorTagBadge
 import com.example.ui.components.FirebaseAuthCard
 import com.example.ui.components.FirebaseCloudSyncCard
@@ -37,7 +37,7 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsView(
-    viewModel: TaskViewModel,
+    viewModel: SettingsViewModel,
     onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {

@@ -8,7 +8,6 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.ai.AiRequestConfig
 import com.example.security.SecretCipher
-import com.example.ui.dataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -61,7 +60,7 @@ class AiSettingsRepository(private val context: Context) {
     private suspend fun saveApiKey(key: Preferences.Key<String>, value: String) {
         context.secureAiStore.edit { it.putSecret(key, value) }
         // Drop any plaintext copy written by older versions.
-        context.dataStore.edit { it.remove(key) }
+        context.settingsDataStore.edit { it.remove(key) }
     }
 
     /**
@@ -69,13 +68,13 @@ class AiSettingsRepository(private val context: Context) {
      * encrypted store. Safe to call repeatedly.
      */
     suspend fun migrateLegacyPlaintextKeys() {
-        val legacy = context.dataStore.data.first()
+        val legacy = context.settingsDataStore.data.first()
         val toMigrate = apiKeyPrefKeys.mapNotNull { key -> legacy[key]?.let { key to it } }
         if (toMigrate.isEmpty()) return
         context.secureAiStore.edit { secure ->
             toMigrate.forEach { (key, value) -> if (secure[key] == null) secure.putSecret(key, value) }
         }
-        context.dataStore.edit { prefs -> toMigrate.forEach { (key, _) -> prefs.remove(key) } }
+        context.settingsDataStore.edit { prefs -> toMigrate.forEach { (key, _) -> prefs.remove(key) } }
     }
 
     private val KEY_AI_PROVIDER = stringPreferencesKey("ai_pref_provider")
@@ -97,7 +96,7 @@ class AiSettingsRepository(private val context: Context) {
     private val KEY_CUSTOM_BASE_URL = stringPreferencesKey("ai_pref_custom_base_url")
     private val KEY_CUSTOM_MODEL = stringPreferencesKey("ai_pref_custom_model")
 
-    val allAiSettingsFlow: Flow<AllAiSettings> = combine(context.dataStore.data, context.secureAiStore.data) { prefs, secure ->
+    val allAiSettingsFlow: Flow<AllAiSettings> = combine(context.settingsDataStore.data, context.secureAiStore.data) { prefs, secure ->
         val providerStr = prefs[KEY_AI_PROVIDER] ?: AiProviderType.GEMINI.name
         val provider = try {
             AiProviderType.valueOf(providerStr)
@@ -153,17 +152,17 @@ class AiSettingsRepository(private val context: Context) {
     }
 
     suspend fun saveProvider(provider: AiProviderType) {
-        context.dataStore.edit { it[KEY_AI_PROVIDER] = provider.name }
+        context.settingsDataStore.edit { it[KEY_AI_PROVIDER] = provider.name }
     }
 
     suspend fun saveGeminiConfig(apiKey: String, model: String) {
         saveApiKey(KEY_GEMINI_API_KEY, apiKey)
-        context.dataStore.edit { it[KEY_GEMINI_MODEL] = model }
+        context.settingsDataStore.edit { it[KEY_GEMINI_MODEL] = model }
     }
 
     suspend fun saveOpenAiConfig(apiKey: String, baseUrl: String, model: String) {
         saveApiKey(KEY_OPENAI_API_KEY, apiKey)
-        context.dataStore.edit {
+        context.settingsDataStore.edit {
             it[KEY_OPENAI_BASE_URL] = baseUrl
             it[KEY_OPENAI_MODEL] = model
         }
@@ -171,12 +170,12 @@ class AiSettingsRepository(private val context: Context) {
 
     suspend fun saveOpenRouterConfig(apiKey: String, model: String) {
         saveApiKey(KEY_OPENROUTER_API_KEY, apiKey)
-        context.dataStore.edit { it[KEY_OPENROUTER_MODEL] = model }
+        context.settingsDataStore.edit { it[KEY_OPENROUTER_MODEL] = model }
     }
 
     suspend fun saveClaudeConfig(apiKey: String, baseUrl: String, model: String) {
         saveApiKey(KEY_CLAUDE_API_KEY, apiKey)
-        context.dataStore.edit {
+        context.settingsDataStore.edit {
             it[KEY_CLAUDE_BASE_URL] = baseUrl
             it[KEY_CLAUDE_MODEL] = model
         }
@@ -184,7 +183,7 @@ class AiSettingsRepository(private val context: Context) {
 
     suspend fun saveCustomConfig(apiKey: String, baseUrl: String, model: String) {
         saveApiKey(KEY_CUSTOM_API_KEY, apiKey)
-        context.dataStore.edit {
+        context.settingsDataStore.edit {
             it[KEY_CUSTOM_BASE_URL] = baseUrl
             it[KEY_CUSTOM_MODEL] = model
         }
@@ -205,7 +204,7 @@ class AiSettingsRepository(private val context: Context) {
             AiProviderType.CUSTOM_OPENAI -> KEY_CUSTOM_API_KEY
         }
         saveApiKey(apiKeyPref, apiKey)
-        context.dataStore.edit { prefs ->
+        context.settingsDataStore.edit { prefs ->
             if (setAsActive) {
                 prefs[KEY_AI_PROVIDER] = provider.name
             }

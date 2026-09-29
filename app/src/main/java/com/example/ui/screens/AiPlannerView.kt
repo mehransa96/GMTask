@@ -46,6 +46,7 @@ import com.example.data.RecentVoiceCommand
 import com.example.data.TaskEntity
 import com.example.data.TaskPriority
 import com.example.data.AiProviderType
+import com.example.ui.AssistantViewModel
 import com.example.ui.TaskViewModel
 import com.example.ui.components.*
 import com.example.ui.theme.*
@@ -70,6 +71,7 @@ enum class SecretaryTab(val titleFa: String) {
 @Composable
 fun AiPlannerView(
     viewModel: TaskViewModel,
+    assistantViewModel: AssistantViewModel,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -78,10 +80,10 @@ fun AiPlannerView(
 
     val allTasks by viewModel.allTasks.collectAsState()
     val todayTasks by viewModel.todayTasks.collectAsState()
-    val secretaryMessages by viewModel.secretaryMessages.collectAsState()
-    val isThinking by viewModel.isSecretaryThinking.collectAsState()
-    val recentVoiceCommands by viewModel.recentVoiceCommands.collectAsState()
-    val aiConfig by viewModel.aiConfig.collectAsState()
+    val secretaryMessages by assistantViewModel.secretaryMessages.collectAsState()
+    val isThinking by assistantViewModel.isSecretaryThinking.collectAsState()
+    val recentVoiceCommands by assistantViewModel.recentVoiceCommands.collectAsState()
+    val aiConfig by assistantViewModel.aiConfig.collectAsState()
 
     var selectedTab by remember { mutableStateOf(SecretaryTab.CHAT) }
     var chatInput by remember { mutableStateOf("") }
@@ -95,7 +97,7 @@ fun AiPlannerView(
 
     // Initialize greeting if empty
     LaunchedEffect(Unit) {
-        viewModel.initSecretaryGreetingIfNeeded()
+        assistantViewModel.initSecretaryGreetingIfNeeded()
     }
 
     // Generate executive briefing based on live task state
@@ -373,16 +375,16 @@ fun AiPlannerView(
                         todayTasks = todayTasks,
                         currentModel = aiConfig.getEffectiveModel(),
                         onSelectModel = { selectedModel ->
-                            viewModel.saveGeminiConfig(aiConfig.getEffectiveApiKey(), selectedModel)
+                            assistantViewModel.saveGeminiConfig(aiConfig.getEffectiveApiKey(), selectedModel)
                         },
                         onInputChange = { chatInput = it },
                         onSendMessage = { text ->
-                            viewModel.sendSecretaryMessage(text)
+                            assistantViewModel.sendSecretaryMessage(text)
                             chatInput = ""
                         },
                         onOpenVoiceDialog = { showVoiceDialog = true },
                         onSaveTask = { msgId, task ->
-                            viewModel.saveSuggestedTaskFromSecretary(msgId, task)
+                            assistantViewModel.saveSuggestedTaskFromSecretary(msgId, task)
                         },
                         modifier = Modifier.fillMaxSize()
                     )
@@ -394,7 +396,7 @@ fun AiPlannerView(
                             viewModel.toggleTaskCompletion(task, completed)
                         },
                         onAutoOptimizeSchedule = {
-                            viewModel.autoOptimizeTodaySchedule { count ->
+                            assistantViewModel.autoOptimizeTodaySchedule { count ->
                                 Toast.makeText(context, "$count وظیفه امروز بر مبنای ریتم انرژی زمان‌بندی شد", Toast.LENGTH_SHORT).show()
                             }
                         },
@@ -413,33 +415,33 @@ fun AiPlannerView(
                                 AdviceActionType.START_FOCUS -> {
                                     selectedTab = SecretaryTab.CHAT
                                     advice.targetTask?.let {
-                                        viewModel.sendSecretaryMessage("می‌خواهم روی کار «${it.title}» تمرکز کنم. لطفاً یک راهنمای اجرایی کوتاه برای شروع بده.")
-                                    } ?: viewModel.sendSecretaryMessage("🚀 برنامه‌ریزی دقیق ساعت‌به‌ساعت امروز")
+                                        assistantViewModel.sendSecretaryMessage("می‌خواهم روی کار «${it.title}» تمرکز کنم. لطفاً یک راهنمای اجرایی کوتاه برای شروع بده.")
+                                    } ?: assistantViewModel.sendSecretaryMessage("🚀 برنامه‌ریزی دقیق ساعت‌به‌ساعت امروز")
                                 }
                                 AdviceActionType.AI_BREAKDOWN -> {
                                     selectedTab = SecretaryTab.CHAT
                                     advice.targetTask?.let {
-                                        viewModel.sendSecretaryMessage("لطفاً کار «${it.title}» را به ۴ اقدام اجرایی خرد کن.")
-                                    } ?: viewModel.sendSecretaryMessage("🧩 خرد کردن تسک‌های پیچیده به اقدامات اجرایی")
+                                        assistantViewModel.sendSecretaryMessage("لطفاً کار «${it.title}» را به ۴ اقدام اجرایی خرد کن.")
+                                    } ?: assistantViewModel.sendSecretaryMessage("🧩 خرد کردن تسک‌های پیچیده به اقدامات اجرایی")
                                 }
                                 AdviceActionType.VIEW_EISENHOWER -> {
                                     selectedTab = SecretaryTab.CHAT
-                                    viewModel.sendSecretaryMessage("🎯 تحلیل ماتریس آیزنهاور (فوری و مهم)")
+                                    assistantViewModel.sendSecretaryMessage("🎯 تحلیل ماتریس آیزنهاور (فوری و مهم)")
                                 }
                                 AdviceActionType.SCHEDULE_POMODORO -> {
                                     selectedTab = SecretaryTab.CHAT
-                                    viewModel.sendSecretaryMessage("⏱️ تنظیم زمان‌بندی به روش پومودورو")
+                                    assistantViewModel.sendSecretaryMessage("⏱️ تنظیم زمان‌بندی به روش پومودورو")
                                 }
                                 AdviceActionType.NONE -> {}
                             }
                         },
                         onRequestAiAdvice = { category, onResult ->
-                            viewModel.requestCreativeAdvice(category) { result ->
+                            assistantViewModel.requestCreativeAdvice(category) { result ->
                                 onResult(result)
                             }
                         },
                         onSendToChat = { text ->
-                            viewModel.sendSecretaryMessage(text)
+                            assistantViewModel.sendSecretaryMessage(text)
                             selectedTab = SecretaryTab.CHAT
                         },
                         isAiThinking = isThinking,
@@ -458,6 +460,7 @@ fun AiPlannerView(
                 SecretaryTab.NLP_PARSER -> {
                     NlpTaskDictationTab(
                         viewModel = viewModel,
+                        assistantViewModel = assistantViewModel,
                         pendingCommand = pendingCommandToRun,
                         onClearPendingCommand = { pendingCommandToRun = null },
                         modifier = Modifier.fillMaxSize()
@@ -475,7 +478,7 @@ fun AiPlannerView(
                 }
                 SecretaryTab.PROVIDER_SETTINGS -> {
                     AiProviderSettingsScreen(
-                        viewModel = viewModel,
+                        viewModel = assistantViewModel,
                         modifier = Modifier.fillMaxSize(),
                         onBack = { selectedTab = SecretaryTab.CHAT }
                     )
@@ -490,13 +493,13 @@ fun AiPlannerView(
             onDismiss = { showVoiceDialog = false },
             onSaveTask = { task ->
                 viewModel.saveTask(task)
-                viewModel.sendSecretaryMessage("من کار «${task.title}» را برای تاریخ ${task.dueDateJalali} ثبت کردم.")
+                assistantViewModel.sendSecretaryMessage("من کار «${task.title}» را برای تاریخ ${task.dueDateJalali} ثبت کردم.")
             },
             onOpenManualEdit = { task ->
                 chatInput = "لطفاً این کار را بررسی و برایم تنظیم کن: ${task.title} برای ${task.dueDateJalali} ساعت ${task.dueTime ?: "نامشخص"}"
             },
             onVoiceCommandCaptured = { text ->
-                viewModel.addRecentVoiceCommand(text)
+                assistantViewModel.addRecentVoiceCommand(text)
             }
         )
     }
@@ -517,20 +520,20 @@ fun AiPlannerView(
                     commands = recentVoiceCommands,
                     onReRunCommand = { cmd ->
                         showRecentVoiceCommandsSheet = false
-                        viewModel.addRecentVoiceCommand(cmd.commandText, cmd.categoryHint)
+                        assistantViewModel.addRecentVoiceCommand(cmd.commandText, cmd.categoryHint)
                         pendingCommandToRun = cmd.commandText
                         selectedTab = SecretaryTab.NLP_PARSER
                     },
                     onDeleteCommand = { cmd ->
-                        viewModel.removeRecentVoiceCommand(cmd.id)
+                        assistantViewModel.removeRecentVoiceCommand(cmd.id)
                     },
                     onClearAll = {
-                        viewModel.clearRecentVoiceCommands()
+                        assistantViewModel.clearRecentVoiceCommands()
                     },
                     onRestoreDefaults = {
-                        viewModel.clearRecentVoiceCommands()
+                        assistantViewModel.clearRecentVoiceCommands()
                         RecentVoiceCommand.getDefaultInitialCommands().forEach {
-                            viewModel.addRecentVoiceCommand(it.commandText, it.categoryHint)
+                            assistantViewModel.addRecentVoiceCommand(it.commandText, it.categoryHint)
                         }
                     }
                 )
@@ -546,7 +549,7 @@ fun AiPlannerView(
             text = { Text("آیا مایلید سابقه این گفتگو پاک شده و پیام خوش‌آمدگویی و آمار جدید منشی بارگذاری شود؟") },
             confirmButton = {
                 Button(onClick = {
-                    viewModel.clearSecretaryChat()
+                    assistantViewModel.clearSecretaryChat()
                     showClearConfirmDialog = false
                 }) {
                     Text("شروع مجدد")
@@ -562,14 +565,14 @@ fun AiPlannerView(
 
     if (showAiSettingsDialog) {
         AiSettingsDialog(
-            viewModel = viewModel,
+            viewModel = assistantViewModel,
             onDismiss = { showAiSettingsDialog = false }
         )
     }
 
     if (showAiMemoryDialog) {
         AiMemoryDialog(
-            viewModel = viewModel,
+            viewModel = assistantViewModel,
             onDismiss = { showAiMemoryDialog = false }
         )
     }
@@ -1447,13 +1450,14 @@ private fun TimeBlockCard(
 @Composable
 private fun NlpTaskDictationTab(
     viewModel: TaskViewModel,
+    assistantViewModel: AssistantViewModel,
     pendingCommand: String? = null,
     onClearPendingCommand: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    val recentVoiceCommands by viewModel.recentVoiceCommands.collectAsState()
+    val recentVoiceCommands by assistantViewModel.recentVoiceCommands.collectAsState()
     var currentlyRunningVoiceId by remember { mutableStateOf<String?>(null) }
 
     var userInput by remember { mutableStateOf("") }
@@ -1612,7 +1616,7 @@ private fun NlpTaskDictationTab(
                         onClick = {
                             if (userInput.isNotBlank()) {
                                 isLoading = true
-                                viewModel.addRecentVoiceCommand(userInput)
+                                assistantViewModel.addRecentVoiceCommand(userInput)
                                 coroutineScope.launch {
                                     suggestion = GeminiAiAssistant.analyzeTaskInput(userInput)
                                     isLoading = false
@@ -1672,7 +1676,7 @@ private fun NlpTaskDictationTab(
                     )
                 },
                 onVoiceCommandCaptured = { text ->
-                    viewModel.addRecentVoiceCommand(text)
+                    assistantViewModel.addRecentVoiceCommand(text)
                 }
             )
         }
@@ -1686,7 +1690,7 @@ private fun NlpTaskDictationTab(
                 userInput = cmd.commandText
                 currentlyRunningVoiceId = cmd.id
                 isLoading = true
-                viewModel.addRecentVoiceCommand(cmd.commandText, cmd.categoryHint)
+                assistantViewModel.addRecentVoiceCommand(cmd.commandText, cmd.categoryHint)
                 coroutineScope.launch {
                     suggestion = GeminiAiAssistant.analyzeTaskInput(cmd.commandText)
                     isLoading = false
@@ -1694,15 +1698,15 @@ private fun NlpTaskDictationTab(
                 }
             },
             onDeleteCommand = { cmd ->
-                viewModel.removeRecentVoiceCommand(cmd.id)
+                assistantViewModel.removeRecentVoiceCommand(cmd.id)
             },
             onClearAll = {
-                viewModel.clearRecentVoiceCommands()
+                assistantViewModel.clearRecentVoiceCommands()
             },
             onRestoreDefaults = {
-                viewModel.clearRecentVoiceCommands()
+                assistantViewModel.clearRecentVoiceCommands()
                 RecentVoiceCommand.getDefaultInitialCommands().forEach {
-                    viewModel.addRecentVoiceCommand(it.commandText, it.categoryHint)
+                    assistantViewModel.addRecentVoiceCommand(it.commandText, it.categoryHint)
                 }
             },
             currentlyRunningId = currentlyRunningVoiceId

@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.sp
 import com.example.calendar.JalaliCalendar
 import com.example.calendar.JalaliDate
 import com.example.data.NoteEntity
-import com.example.ui.TaskViewModel
+import com.example.ui.NotesViewModel
 import com.example.ui.components.CreatorTagBadge
 import com.example.ui.components.EmptyNotesState
 import com.example.ui.components.PersianDatePickerDialog
@@ -84,7 +84,7 @@ fun parseHexColor(hex: String, fallback: Color = Color(0xFF3B82F6)): Color {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotesView(
-    viewModel: TaskViewModel,
+    viewModel: NotesViewModel,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
