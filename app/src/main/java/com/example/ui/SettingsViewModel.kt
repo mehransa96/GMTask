@@ -1,5 +1,6 @@
 package com.example.ui
 
+import com.example.util.UserMessages
 import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
@@ -48,12 +49,12 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun backupToCloud(onComplete: (Boolean, String) -> Unit) = launch {
         val result = syncManager.backupToCloud()
-        onComplete(result.isSuccess, result.fold({ "پشتیبان‌گیری ابری با موفقیت انجام شد." }, { it.message ?: "خطا در ارتباط با سرور ابری" }))
+        onComplete(result.isSuccess, result.fold({ "پشتیبان‌گیری ابری با موفقیت انجام شد." }, { UserMessages.of(it, "خطا در ارتباط با سرور ابری") }))
     }
 
     fun restoreFromCloud(onComplete: (Boolean, String) -> Unit) = launch {
         val result = syncManager.restoreFromCloud()
-        onComplete(result.isSuccess, result.fold({ "اطلاعات با موفقیت از فضای ابری بازیابی شد." }, { it.message ?: "خطا در بازیابی اطلاعات" }))
+        onComplete(result.isSuccess, result.fold({ "اطلاعات با موفقیت از فضای ابری بازیابی شد." }, { UserMessages.of(it, "خطا در بازیابی اطلاعات") }))
     }
 
     suspend fun exportTasksToJson(): String = TaskBackupManager.exportTasksToJson(repository.getAllTasksSync())

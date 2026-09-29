@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.ai.AiErrors
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
@@ -341,7 +342,7 @@ fun AiSettingsDialog(
                                                 testResultText = "اتصال موفق: $msg"
                                             }.onFailure { err ->
                                                 testIsSuccess = false
-                                                testResultText = "خطا: ${err.localizedMessage ?: "عدم برقراری ارتباط"}"
+                                                testResultText = AiErrors.userMessage(err)
                                             }
                                         }
                                     },

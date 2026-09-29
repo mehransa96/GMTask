@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ai.AiErrors
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -568,7 +569,7 @@ fun AiProviderSettingsScreen(
                                         testResultText = "پاسخ موفق: $msg"
                                     }.onFailure { err ->
                                         testIsSuccess = false
-                                        testResultText = "خطا در اتصال: ${err.localizedMessage ?: "عدم برقراری ارتباط با سرور"}"
+                                        testResultText = AiErrors.userMessage(err)
                                     }
                                 }
                             },
