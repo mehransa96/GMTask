@@ -1,5 +1,7 @@
 package com.example.ui.screens.calendar
 
+import androidx.compose.runtime.ReadOnlyComposable
+import com.example.ui.theme.AppTheme
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -58,7 +60,8 @@ import com.example.calendar.PersianText
 import com.example.ui.util.pressScaleEffect
 
 /** Official red for holidays and Fridays, shared by every calendar element. */
-internal val HolidayColor = Color(0xFFE53935)
+internal val HolidayColor: Color
+    @Composable @ReadOnlyComposable get() = AppTheme.status.holiday
 
 private val WeekdayInitials = listOf("ش", "ی", "د", "س", "چ", "پ", "ج")
 private const val FRIDAY_INDEX = 6
