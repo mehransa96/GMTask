@@ -18,6 +18,7 @@ import com.example.sync.SyncStatus
 import com.example.ui.components.DayProgressData
 import com.example.util.SoundEffectManager
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
@@ -29,16 +30,11 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
-enum class TaskStatusFilter(val titleFa: String) {
-    ALL("همه"),
-    PENDING("در انتظار"),
-    COMPLETED("انجام‌شده")
-}
 
 /**
  * Task list, filters, pagination and task actions (tasks tab, calendar actions, AI tab actions).
@@ -98,60 +94,41 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
     // Filters, sorting, focus mode and pagination
     // ---------------------------------------------------------------------------------------------
 
-    private val _searchQuery = MutableStateFlow("")
-    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+    private val _query = MutableStateFlow(TaskListQuery())
+    val query: StateFlow<TaskListQuery> = _query.asStateFlow()
 
-    private val _selectedCategoryFilter = MutableStateFlow<String?>(ALL_CATEGORIES)
-    val selectedCategoryFilter: StateFlow<String?> = _selectedCategoryFilter.asStateFlow()
+    /** Filtered, sorted and paged list plus its counters, computed off the main thread. */
+    val taskListState: StateFlow<TaskListState> =
+        combine(allTasks, today, _query) { tasks, day, q ->
+            TaskListStateBuilder.build(tasks, day.formatNumeric(false), q)
+        }.flowOn(Dispatchers.Default).state(TaskListState())
 
-    private val _selectedStatusFilter = MutableStateFlow(TaskStatusFilter.ALL)
-    val selectedStatusFilter: StateFlow<TaskStatusFilter> = _selectedStatusFilter.asStateFlow()
-
-    private val _taskSortOrder = MutableStateFlow(TaskSortOrder.DEFAULT)
-    val taskSortOrder: StateFlow<TaskSortOrder> = _taskSortOrder.asStateFlow()
-
-    private val _isFocusMode = MutableStateFlow(false)
-    val isFocusMode: StateFlow<Boolean> = _isFocusMode.asStateFlow()
-
-    private val _visibleTaskLimit = MutableStateFlow(INITIAL_PAGE_SIZE)
-    val visibleTaskLimit: StateFlow<Int> = _visibleTaskLimit.asStateFlow()
-
-    fun setSearchQuery(query: String) {
-        resetPagination()
-        _searchQuery.value = query
+    /** Changing what is shown starts again from the first page. */
+    private fun updateQuery(resetPaging: Boolean = true, transform: (TaskListQuery) -> TaskListQuery) {
+        _query.update { current ->
+            val next = transform(current)
+            if (resetPaging) next.copy(visibleLimit = TaskListQuery.INITIAL_PAGE_SIZE) else next
+        }
     }
 
-    fun setCategoryFilter(category: String?) {
-        resetPagination()
-        _selectedCategoryFilter.value = category
+    fun setSearchQuery(search: String) = updateQuery { it.copy(search = search) }
+
+    fun setCategoryFilter(category: String?) = updateQuery { it.copy(category = category) }
+
+    fun setStatusFilter(filter: TaskStatusFilter) = updateQuery { it.copy(status = filter) }
+
+    fun setTaskSortOrder(sortOrder: TaskSortOrder) = updateQuery(resetPaging = false) { it.copy(sortOrder = sortOrder) }
+
+    fun toggleCategorySorting() = updateQuery(resetPaging = false) {
+        it.copy(sortOrder = if (it.sortOrder == TaskSortOrder.CATEGORY) TaskSortOrder.DEFAULT else TaskSortOrder.CATEGORY)
     }
 
-    fun setStatusFilter(filter: TaskStatusFilter) {
-        resetPagination()
-        _selectedStatusFilter.value = filter
-    }
+    fun toggleFocusMode() = updateQuery { it.copy(focusMode = !it.focusMode) }
 
-    fun setTaskSortOrder(sortOrder: TaskSortOrder) {
-        _taskSortOrder.value = sortOrder
-    }
+    fun setFocusMode(enabled: Boolean) = updateQuery { it.copy(focusMode = enabled) }
 
-    fun toggleCategorySorting() {
-        _taskSortOrder.update { if (it == TaskSortOrder.CATEGORY) TaskSortOrder.DEFAULT else TaskSortOrder.CATEGORY }
-    }
-
-    fun toggleFocusMode() = setFocusMode(!_isFocusMode.value)
-
-    fun setFocusMode(enabled: Boolean) {
-        resetPagination()
-        _isFocusMode.value = enabled
-    }
-
-    fun loadMoreTasks() {
-        _visibleTaskLimit.update { it + PAGE_INCREMENT }
-    }
-
-    private fun resetPagination() {
-        _visibleTaskLimit.value = INITIAL_PAGE_SIZE
+    fun loadMoreTasks() = updateQuery(resetPaging = false) {
+        it.copy(visibleLimit = it.visibleLimit + TaskListQuery.PAGE_INCREMENT)
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -304,6 +281,13 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
 
     fun deleteTask(task: TaskEntity) = runSafely("delete") { repository.deleteTask(task) }
 
+    /**
+     * Undo for a delete: re-inserts the task with its sync id (cancelling the pending cloud
+     * deletion). Previously undo called saveTask(), which became an UPDATE of the already
+     * deleted row, a silent no-op, so undo never restored anything.
+     */
+    fun restoreTask(task: TaskEntity) = runSafely("restore") { repository.insertTask(task) }
+
     fun batchDeleteTasks(tasks: List<TaskEntity>) = runSafely("batch delete") { repository.deleteTasks(tasks) }
 
     fun deleteTaskWithSeriesOption(task: TaskEntity, deleteEntireSeries: Boolean) = runSafely("delete series") {
@@ -368,10 +352,6 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     companion object {
-        const val INITIAL_PAGE_SIZE = 20
-        const val PAGE_INCREMENT = 20
-        const val ALL_CATEGORIES = "همه"
-
         private const val TAG = "TaskViewModel"
         private const val STOP_TIMEOUT_MS = 5_000L
         private const val PULSE_DEBOUNCE_MS = 300L

@@ -14,13 +14,6 @@ data class TaskCategoryInfo(
     val icon: ImageVector
 )
 
-enum class TaskSortOrder(val titleFa: String) {
-    DEFAULT("پیش‌فرض"),
-    CATEGORY("دسته‌بندی"),
-    TIME("ساعت"),
-    PRIORITY("اولویت")
-}
-
 object TaskCategories {
     val WORK = TaskCategoryInfo(
         id = "کاری",
