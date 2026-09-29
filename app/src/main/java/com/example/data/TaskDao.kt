@@ -22,32 +22,32 @@ interface TaskDao {
     // Reactive reads
     // ---------------------------------------------------------------------------------------------
 
-    @Query("SELECT * FROM tasks ORDER BY dueDateJalali ASC, priority DESC, id DESC")
+    @Query("SELECT * FROM tasks ORDER BY dueDateJalali ASC, ${TaskSql.PRIORITY_RANK} DESC, id DESC")
     fun getAllTasksOrderedByDate(): Flow<List<TaskEntity>>
 
-    @Query("SELECT * FROM tasks ORDER BY isCompleted ASC, priority DESC, dueDateJalali ASC, id DESC")
+    @Query("SELECT * FROM tasks ORDER BY isCompleted ASC, ${TaskSql.PRIORITY_RANK} DESC, dueDateJalali ASC, id DESC")
     fun getAllTasks(): Flow<List<TaskEntity>>
 
-    @Query("SELECT * FROM tasks ORDER BY isCompleted ASC, priority DESC, dueDateJalali ASC, id DESC LIMIT :limit OFFSET :offset")
+    @Query("SELECT * FROM tasks ORDER BY isCompleted ASC, ${TaskSql.PRIORITY_RANK} DESC, dueDateJalali ASC, id DESC LIMIT :limit OFFSET :offset")
     fun getTasksPaged(limit: Int, offset: Int): Flow<List<TaskEntity>>
 
-    @Query("SELECT * FROM tasks WHERE dueDateJalali = :date ORDER BY isCompleted ASC, priority DESC, id DESC")
+    @Query("SELECT * FROM tasks WHERE dueDateJalali = :date ORDER BY isCompleted ASC, ${TaskSql.PRIORITY_RANK} DESC, id DESC")
     fun getTasksByDate(date: String): Flow<List<TaskEntity>>
 
-    @Query("SELECT * FROM tasks WHERE category = :category ORDER BY dueDateJalali ASC, priority DESC, id DESC")
+    @Query("SELECT * FROM tasks WHERE category = :category ORDER BY dueDateJalali ASC, ${TaskSql.PRIORITY_RANK} DESC, id DESC")
     fun getTasksByCategory(category: String): Flow<List<TaskEntity>>
 
-    @Query("SELECT * FROM tasks WHERE dueDateJalali = :date AND category = :category ORDER BY isCompleted ASC, priority DESC, id DESC")
+    @Query("SELECT * FROM tasks WHERE dueDateJalali = :date AND category = :category ORDER BY isCompleted ASC, ${TaskSql.PRIORITY_RANK} DESC, id DESC")
     fun getTasksByDateAndCategory(date: String, category: String): Flow<List<TaskEntity>>
 
     @Query("SELECT DISTINCT category FROM tasks WHERE category IS NOT NULL AND category != '' ORDER BY category ASC")
     fun getAllCategories(): Flow<List<String>>
 
-    @Query("SELECT * FROM tasks WHERE dueDateJalali = :date AND (priority = 'HIGH' OR priority = 'URGENT') ORDER BY isCompleted ASC, priority DESC, id DESC")
+    @Query("SELECT * FROM tasks WHERE dueDateJalali = :date AND (priority = 'HIGH' OR priority = 'URGENT') ORDER BY isCompleted ASC, ${TaskSql.PRIORITY_RANK} DESC, id DESC")
     fun getHighPriorityTasksForDate(date: String): Flow<List<TaskEntity>>
 
     /** Blocking variant for the widget's RemoteViewsFactory, which runs on a binder thread. */
-    @Query("SELECT * FROM tasks WHERE dueDateJalali = :date AND (priority = 'HIGH' OR priority = 'URGENT') ORDER BY isCompleted ASC, priority DESC, id DESC")
+    @Query("SELECT * FROM tasks WHERE dueDateJalali = :date AND (priority = 'HIGH' OR priority = 'URGENT') ORDER BY isCompleted ASC, ${TaskSql.PRIORITY_RANK} DESC, id DESC")
     fun getHighPriorityTasksForDateBlocking(date: String): List<TaskEntity>
 
     @Query("SELECT * FROM tasks WHERE recurrence != 'NONE' ORDER BY dueDateJalali ASC, id DESC")
@@ -69,7 +69,7 @@ interface TaskDao {
     @Query("SELECT * FROM tasks WHERE syncId = :syncId LIMIT 1")
     suspend fun getTaskBySyncId(syncId: String): TaskEntity?
 
-    @Query("SELECT * FROM tasks ORDER BY dueDateJalali ASC, priority DESC, id ASC")
+    @Query("SELECT * FROM tasks ORDER BY dueDateJalali ASC, ${TaskSql.PRIORITY_RANK} DESC, id ASC")
     suspend fun getAllTasksSync(): List<TaskEntity>
 
     @Query("SELECT * FROM tasks WHERE recurrence != 'NONE' ORDER BY dueDateJalali ASC, id DESC")

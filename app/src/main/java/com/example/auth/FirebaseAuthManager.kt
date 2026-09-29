@@ -131,7 +131,7 @@ class FirebaseAuthManager private constructor(private val context: Context) : Fi
                 Result.failure(Exception("ورود ناموفق بود؛ کاربری یافت نشد."))
             }
         } catch (e: Throwable) {
-            Log.w(TAG, "signInWithEmail failed: ${e.message}", e)
+            Log.w(TAG, "signInWithEmail failed: ${e.javaClass.simpleName}")
             Result.failure(Exception(parseAuthError(e)))
         }
     }
@@ -169,7 +169,7 @@ class FirebaseAuthManager private constructor(private val context: Context) : Fi
                             .build()
                         user.updateProfile(profileUpdates).await()
                     } catch (pe: Exception) {
-                        Log.w(TAG, "Failed to update profile name: ${pe.message}")
+                        Log.w(TAG, "Failed to update profile name: ${pe.javaClass.simpleName}")
                     }
                 }
 
@@ -187,7 +187,7 @@ class FirebaseAuthManager private constructor(private val context: Context) : Fi
                 Result.failure(Exception("ایجاد حساب ناموفق بود."))
             }
         } catch (e: Throwable) {
-            Log.w(TAG, "signUpWithEmail failed: ${e.message}", e)
+            Log.w(TAG, "signUpWithEmail failed: ${e.javaClass.simpleName}")
             Result.failure(Exception(parseAuthError(e)))
         }
     }
@@ -208,7 +208,7 @@ class FirebaseAuthManager private constructor(private val context: Context) : Fi
             currentAuth.sendPasswordResetEmail(trimmedEmail).await()
             Result.success(Unit)
         } catch (e: Throwable) {
-            Log.w(TAG, "sendPasswordResetEmail failed: ${e.message}", e)
+            Log.w(TAG, "sendPasswordResetEmail failed: ${e.javaClass.simpleName}")
             Result.failure(Exception(parseAuthError(e)))
         }
     }
@@ -224,7 +224,7 @@ class FirebaseAuthManager private constructor(private val context: Context) : Fi
                 val result = auth?.signInAnonymously()?.await()
                 result?.user
             } catch (e: Exception) {
-                Log.w(TAG, "Firebase Anonymous Auth not available or restricted: ${e.message}. Using local guest session.")
+                Log.w(TAG, "Firebase Anonymous Auth not available or restricted: ${e.javaClass.simpleName}. Using local guest session.")
                 null
             }
 
@@ -261,14 +261,14 @@ class FirebaseAuthManager private constructor(private val context: Context) : Fi
             val result = auth?.signInAnonymously()?.await()
             val user = result?.user
             if (user != null) {
-                Log.d(TAG, "Anonymous sign in successful: ${user.uid}")
+                Log.d(TAG, "Anonymous sign in successful")
                 Result.success(user)
             } else {
                 signInAsGuest()
                 Result.success(null)
             }
         } catch (e: Exception) {
-            Log.w(TAG, "Firebase signInAnonymously failed (${e.message}), activating local guest session")
+            Log.w(TAG, "Firebase signInAnonymously failed (${e.javaClass.simpleName}), activating local guest session")
             signInAsGuest()
             Result.success(null)
         }

@@ -8,6 +8,7 @@ import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 import com.example.R
 import com.example.calendar.JalaliCalendar
+import com.example.calendar.PersianText
 import com.example.data.AppDatabase
 import com.example.data.TaskEntity
 import com.example.data.TaskPriority
@@ -50,17 +51,20 @@ class TodayHighPriorityRemoteViewsFactory(private val context: Context) : Remote
 
         views.setTextViewText(R.id.txt_widget_task_title, task.title)
         views.setTextViewText(R.id.txt_widget_task_category, task.category)
-        views.setTextViewText(R.id.txt_widget_task_time, task.dueTime ?: "امروز")
+        views.setTextViewText(R.id.txt_widget_task_time, task.dueTime?.let(PersianText::toPersianDigits) ?: "امروز")
 
         // Priority badge styling
         val priorityText = if (task.priority == TaskPriority.URGENT) "فوری" else "بالا"
         views.setTextViewText(R.id.txt_widget_priority_badge, priorityText)
 
         // Strikethrough if completed
+        // Rows are recycled, so both states set the flags explicitly.
         if (task.isCompleted) {
             views.setTextColor(R.id.txt_widget_task_title, Color.parseColor("#94A3B8"))
+            views.setInt(R.id.txt_widget_task_title, "setPaintFlags", Paint.STRIKE_THRU_TEXT_FLAG or Paint.ANTI_ALIAS_FLAG)
         } else {
             views.setTextColor(R.id.txt_widget_task_title, Color.parseColor("#0F172A"))
+            views.setInt(R.id.txt_widget_task_title, "setPaintFlags", Paint.ANTI_ALIAS_FLAG)
         }
 
         // Setup fillInIntent for quick toggle

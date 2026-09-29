@@ -55,14 +55,7 @@ fun WeeklyReportView(
     }
 
     // Category breakdown
-    val categories = listOf("کاری", "شخصی", "تحصیلی", "خرید", "سلامت", "عمومی")
-    val categoryStats = remember(allTasks) {
-        categories.map { cat ->
-            val tasksInCat = allTasks.filter { it.category == cat }
-            val completedInCat = tasksInCat.count { it.isCompleted }
-            Triple(cat, completedInCat, tasksInCat.size)
-        }.filter { it.third > 0 }
-    }
+    val categoryStats = remember(allTasks) { com.example.ui.ReportStats.byCategory(allTasks) }
 
     // Priority breakdown
     val priorityStats = remember(allTasks) {
@@ -334,7 +327,7 @@ fun WeeklyReportView(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(catName, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
-                                Text("$done از $total انجام شده (${(ratio * 100).toInt()}٪)", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(com.example.calendar.PersianText.toPersianDigits("$done از $total انجام شده (${(ratio * 100).toInt()}٪)"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Spacer(modifier = Modifier.height(4.dp))
                             AnimatedProgressBar(
