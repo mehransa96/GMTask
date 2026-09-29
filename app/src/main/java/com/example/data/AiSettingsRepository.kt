@@ -1,5 +1,7 @@
 package com.example.data
 
+import com.example.ai.AiModels
+
 import android.content.Context
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
@@ -107,27 +109,27 @@ class AiSettingsRepository(private val context: Context) {
         val gemini = ProviderStoredSettings(
             apiKey = secure.secret(KEY_GEMINI_API_KEY).ifBlank { prefs[KEY_GEMINI_API_KEY] ?: "" },
             baseUrl = AiProviderType.GEMINI.defaultBaseUrl,
-            modelName = prefs[KEY_GEMINI_MODEL] ?: AiProviderType.GEMINI.defaultModel
+            modelName = AiModels.resolve(AiProviderType.GEMINI, prefs[KEY_GEMINI_MODEL])
         )
         val openAi = ProviderStoredSettings(
             apiKey = secure.secret(KEY_OPENAI_API_KEY).ifBlank { prefs[KEY_OPENAI_API_KEY] ?: "" },
             baseUrl = prefs[KEY_OPENAI_BASE_URL] ?: AiProviderType.OPENAI.defaultBaseUrl,
-            modelName = prefs[KEY_OPENAI_MODEL] ?: AiProviderType.OPENAI.defaultModel
+            modelName = AiModels.resolve(AiProviderType.OPENAI, prefs[KEY_OPENAI_MODEL])
         )
         val openRouter = ProviderStoredSettings(
             apiKey = secure.secret(KEY_OPENROUTER_API_KEY).ifBlank { prefs[KEY_OPENROUTER_API_KEY] ?: "" },
             baseUrl = AiProviderType.OPENROUTER.defaultBaseUrl,
-            modelName = prefs[KEY_OPENROUTER_MODEL] ?: AiProviderType.OPENROUTER.defaultModel
+            modelName = AiModels.resolve(AiProviderType.OPENROUTER, prefs[KEY_OPENROUTER_MODEL])
         )
         val claude = ProviderStoredSettings(
             apiKey = secure.secret(KEY_CLAUDE_API_KEY).ifBlank { prefs[KEY_CLAUDE_API_KEY] ?: "" },
             baseUrl = prefs[KEY_CLAUDE_BASE_URL] ?: AiProviderType.CLAUDE_COMPATIBLE.defaultBaseUrl,
-            modelName = prefs[KEY_CLAUDE_MODEL] ?: AiProviderType.CLAUDE_COMPATIBLE.defaultModel
+            modelName = AiModels.resolve(AiProviderType.CLAUDE_COMPATIBLE, prefs[KEY_CLAUDE_MODEL])
         )
         val custom = ProviderStoredSettings(
             apiKey = secure.secret(KEY_CUSTOM_API_KEY).ifBlank { prefs[KEY_CUSTOM_API_KEY] ?: "" },
             baseUrl = prefs[KEY_CUSTOM_BASE_URL] ?: AiProviderType.CUSTOM_OPENAI.defaultBaseUrl,
-            modelName = prefs[KEY_CUSTOM_MODEL] ?: AiProviderType.CUSTOM_OPENAI.defaultModel
+            modelName = AiModels.resolve(AiProviderType.CUSTOM_OPENAI, prefs[KEY_CUSTOM_MODEL])
         )
 
         AllAiSettings(

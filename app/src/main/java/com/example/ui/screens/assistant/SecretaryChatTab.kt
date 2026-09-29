@@ -68,7 +68,7 @@ internal fun SecretaryChatTab(
     input: String,
     allTasks: List<TaskEntity>,
     todayTasks: List<TaskEntity>,
-    currentModel: String = "gemini-3.5-flash",
+    currentModel: String = com.example.ai.AiModels.GEMINI_TEXT,
     onSelectModel: (String) -> Unit = {},
     onInputChange: (String) -> Unit,
     onSendMessage: (String) -> Unit,
@@ -86,9 +86,9 @@ internal fun SecretaryChatTab(
     }
 
     val modelTiers = listOf(
-        Triple("gemini-3.5-flash", "🌟 عمومی (3.5 Flash)", "پاسخ متوازن و هوشمند"),
+        Triple(com.example.ai.AiModels.GEMINI_TEXT, "🌟 عمومی (3.8 Flash)", "پاسخ متوازن و هوشمند"),
         Triple("gemini-3.1-pro-preview", "🧠 استدلال پیچیده (3.1 Pro)", "مخصوص کارهای پیچیده و تحلیل عمیق"),
-        Triple("gemini-3.1-flash-lite-preview", "⚡ بسیار سریع (3.1 Lite)", "پاسخ‌دهی آنی و سریع")
+        Triple("gemini-3.5-flash-lite", "⚡ بسیار سریع (3.5 Flash-Lite)", "پاسخ‌دهی آنی و سریع")
     )
 
     Column(modifier = modifier.fillMaxSize()) {
@@ -109,7 +109,7 @@ internal fun SecretaryChatTab(
             )
 
             modelTiers.forEach { (modelKey, label, tooltip) ->
-                val isSelected = currentModel == modelKey || (currentModel.isEmpty() && modelKey == "gemini-3.5-flash")
+                val isSelected = currentModel == modelKey || (currentModel.isEmpty() && modelKey == com.example.ai.AiModels.GEMINI_TEXT)
                 FilterChip(
                     selected = isSelected,
                     onClick = {

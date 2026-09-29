@@ -360,7 +360,13 @@ class FirebaseSyncManager private constructor(
                 val data = doc.data ?: continue
                 val header = SyncMapper.header(doc.id, data)
                 val local = taskDao.getTaskBySyncId(header.syncId)
-                when (SyncConflictResolver.decide(local?.updatedAt, tombstones[header.syncId]?.deletedAt, header)) {
+                val tie = local != null && !header.deleted && local.updatedAt == header.updatedAt
+                val decision = SyncConflictResolver.decide(
+                    local?.updatedAt, tombstones[header.syncId]?.deletedAt, header,
+                    localFingerprint = if (tie) SyncMapper.fingerprint(local!!) else null,
+                    remoteFingerprint = if (tie) SyncMapper.remoteToTask(doc.id, data, local!!.id, local.parentRecurringTaskId)?.let(SyncMapper::fingerprint) else null
+                )
+                when (decision) {
                     MergeDecision.APPLY_REMOTE -> {
                         val parentLocalId = (data["parentSyncId"] as? String)?.let { taskDao.getTaskBySyncId(it)?.id }
                         val entity = SyncMapper.remoteToTask(doc.id, data, local?.id ?: 0L, parentLocalId) ?: continue
@@ -391,7 +397,13 @@ class FirebaseSyncManager private constructor(
                 val data = doc.data ?: continue
                 val header = SyncMapper.header(doc.id, data)
                 val local: NoteEntity? = noteDao.getNoteBySyncId(header.syncId)
-                when (SyncConflictResolver.decide(local?.updatedAt, tombstones[header.syncId]?.deletedAt, header)) {
+                val tie = local != null && !header.deleted && local.updatedAt == header.updatedAt
+                val decision = SyncConflictResolver.decide(
+                    local?.updatedAt, tombstones[header.syncId]?.deletedAt, header,
+                    localFingerprint = if (tie) SyncMapper.fingerprint(local!!) else null,
+                    remoteFingerprint = if (tie) SyncMapper.remoteToNote(doc.id, data, local!!.id)?.let(SyncMapper::fingerprint) else null
+                )
+                when (decision) {
                     MergeDecision.APPLY_REMOTE -> {
                         val entity = SyncMapper.remoteToNote(doc.id, data, local?.id ?: 0L) ?: continue
                         noteDao.insertOrUpdateNote(entity)

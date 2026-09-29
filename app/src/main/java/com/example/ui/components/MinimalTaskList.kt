@@ -265,7 +265,7 @@ fun MinimalTaskItemRow(
                                 modifier = Modifier.size(11.dp)
                             )
                             Text(
-                                text = time,
+                                text = com.example.calendar.PersianText.toPersianDigits(time),
                                 fontSize = 11.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
                             )

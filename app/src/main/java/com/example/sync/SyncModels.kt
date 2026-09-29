@@ -122,6 +122,31 @@ object SyncMapper {
         )
     }
 
+    /**
+     * Deterministic digest of the user-visible content, used only to break exact updatedAt
+     * ties: both devices compare the same two digests and so pick the same winner. Local ids,
+     * sync bookkeeping and the parent link (a device-local id) are excluded.
+     */
+    fun fingerprint(task: TaskEntity): String = digest(
+        listOf(
+            task.title, task.description, task.category, task.categoryColor, task.priority.name,
+            task.dueDateJalali, task.dueTime, task.isCompleted, task.completedTimestamp, task.hasAlarm,
+            task.recurrence.name, task.recurrenceInterval, task.recurrenceDaysOfWeek,
+            task.recurrenceEndDateJalali, task.recurrenceCount, task.recurrenceCurrentIndex, task.createdAt
+        )
+    )
+
+    fun fingerprint(note: NoteEntity): String =
+        digest(listOf(note.title, note.dateJalali, note.content, note.tags, note.tagColorHex))
+
+    private fun digest(fields: List<Any?>): String {
+        // Length-prefixed so ("ab","c") and ("a","bc") cannot collide.
+        val canonical = fields.joinToString("") { v -> (v?.toString() ?: "\u0000").let { "${it.length}:$it|" } }
+        return java.security.MessageDigest.getInstance("SHA-256")
+            .digest(canonical.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+    }
+
     private fun Map<String, Any?>.long(key: String): Long? = (this[key] as? Number)?.toLong()
 
     private inline fun <reified E : Enum<E>> enumOr(value: Any?, default: E): E =
@@ -134,16 +159,21 @@ enum class MergeDecision { APPLY_REMOTE, DELETE_LOCAL, KEEP_LOCAL, IGNORE }
 /**
  * Last-write-wins on the client-side [TaskEntity.updatedAt] timestamp, with tombstones.
  *
- * Ties keep the local copy (it is either identical, i.e. our own echo, or equally recent).
- * A local edit made after a remote deletion wins and resurrects the item; a remote deletion
- * newer than the local edit removes it. LWW depends on device clocks being roughly right; this
- * is an accepted trade-off for a single-user, multi-device app.
+ * Ties between two live versions are broken by content fingerprint (the larger wins), so two
+ * devices that saved different content in the same millisecond converge on the same version
+ * instead of each keeping its own forever; an identical fingerprint is our own echo. At a tie
+ * a deletion wins over an edit, on both sides. A local edit made after a remote deletion wins
+ * and resurrects the item; a remote deletion newer than the local edit removes it. LWW depends
+ * on device clocks being roughly right; this is an accepted trade-off for a single-user,
+ * multi-device app (see docs/ARCHITECTURE_DECISIONS.md, ADR-005).
  */
 object SyncConflictResolver {
     fun decide(
         localUpdatedAt: Long?,
         localTombstoneDeletedAt: Long?,
-        remote: SyncMapper.RemoteHeader
+        remote: SyncMapper.RemoteHeader,
+        localFingerprint: String? = null,
+        remoteFingerprint: String? = null
     ): MergeDecision {
         if (localUpdatedAt == null) {
             if (remote.deleted) return MergeDecision.IGNORE
@@ -155,6 +185,12 @@ object SyncConflictResolver {
         if (remote.deleted) {
             return if (remote.updatedAt >= localUpdatedAt) MergeDecision.DELETE_LOCAL else MergeDecision.KEEP_LOCAL
         }
-        return if (remote.updatedAt > localUpdatedAt) MergeDecision.APPLY_REMOTE else MergeDecision.KEEP_LOCAL
+        return when {
+            remote.updatedAt > localUpdatedAt -> MergeDecision.APPLY_REMOTE
+            remote.updatedAt < localUpdatedAt -> MergeDecision.KEEP_LOCAL
+            localFingerprint != null && remoteFingerprint != null && remoteFingerprint > localFingerprint ->
+                MergeDecision.APPLY_REMOTE
+            else -> MergeDecision.KEEP_LOCAL
+        }
     }
 }
