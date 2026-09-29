@@ -53,15 +53,15 @@ class NotificationWorker(
         val date = JalaliDate.parse(task.dueDateJalali)
         val whenText = buildString {
             if (date != null) append("${date.day} ${date.getMonthName()}")
-            task.dueTime?.takeIf { it.isNotBlank() }?.let { append(" ساعت $it") }
+            task.dueTime?.takeIf { it.isNotBlank() }?.let { append(" "); append(applicationContext.getString(R.string.notification_reminder_at_time, it)) }
         }
-        val body = PersianText.toPersianDigits(whenText.ifBlank { "زمان انجام این کار فرا رسیده است" })
+        val body = PersianText.toPersianDigits(whenText.ifBlank { applicationContext.getString(R.string.notification_reminder_due_now) })
 
         // Lock screen shows only a generic line; the task title stays private.
         val publicVersion = NotificationCompat.Builder(applicationContext, GMTaskApp.CHANNEL_REMINDERS)
             .setSmallIcon(R.drawable.ic_widget_check)
-            .setContentTitle("یادآور GMTask")
-            .setContentText("یک کار برنامه‌ریزی‌شده دارید")
+            .setContentTitle(applicationContext.getString(R.string.notification_public_title))
+            .setContentText(applicationContext.getString(R.string.notification_public_text))
             .build()
 
         val notification = NotificationCompat.Builder(applicationContext, GMTaskApp.CHANNEL_REMINDERS)
@@ -74,7 +74,7 @@ class NotificationWorker(
             .setPublicVersion(publicVersion)
             .setAutoCancel(true)
             .setContentIntent(contentIntent)
-            .addAction(R.drawable.ic_widget_check, "انجام شد", doneIntent)
+            .addAction(R.drawable.ic_widget_check, applicationContext.getString(R.string.notification_action_done), doneIntent)
             .build()
 
         try {

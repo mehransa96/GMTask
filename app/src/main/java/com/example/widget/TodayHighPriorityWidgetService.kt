@@ -51,10 +51,10 @@ class TodayHighPriorityRemoteViewsFactory(private val context: Context) : Remote
 
         views.setTextViewText(R.id.txt_widget_task_title, task.title)
         views.setTextViewText(R.id.txt_widget_task_category, task.category)
-        views.setTextViewText(R.id.txt_widget_task_time, task.dueTime?.let(PersianText::toPersianDigits) ?: "امروز")
+        views.setTextViewText(R.id.txt_widget_task_time, task.dueTime?.let(PersianText::toPersianDigits) ?: context.getString(R.string.widget_time_all_day))
 
         // Priority badge styling
-        val priorityText = if (task.priority == TaskPriority.URGENT) "فوری" else "بالا"
+        val priorityText = context.getString(if (task.priority == TaskPriority.URGENT) R.string.widget_priority_urgent else R.string.widget_priority_high)
         views.setTextViewText(R.id.txt_widget_priority_badge, priorityText)
 
         // Strikethrough if completed

@@ -6,10 +6,13 @@ import androidx.lifecycle.viewModelScope
 import com.example.AppContainer
 import com.example.ai.AiRequestConfig
 import com.example.ai.AssistantChatMessage
+import com.example.ai.DayPlanner
+import com.example.ai.LocalSecretary
 import com.example.ai.ChatRole
 import com.example.ai.GeminiAiAssistant
 import com.example.ai.UniversalAiClient
 import com.example.calendar.JalaliDate
+import com.example.calendar.PersianText
 import com.example.data.AiChatMessageEntity
 import com.example.data.AiProviderType
 import com.example.data.AiUserMemoryEntity
@@ -159,7 +162,7 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
                 )
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                val fallback = GeminiAiAssistant.generateLocalSecretaryResponse(
+                val fallback = LocalSecretary.respond(
                     input = cleanText,
                     allTasks = allTasks.value,
                     todayTasks = todayTasks.value,
@@ -203,14 +206,18 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
                 onComplete(0)
                 return@launch
             }
-            val optimized = GeminiAiAssistant.autoAssignOptimalTimes(tasks)
-            repository.updateTasks(optimized)
-            val count = optimized.size
-            aiChatDao.insertMessage(
-                assistantMessage(
-                    "من وظایف امروز شما ($count مورد) را بر مبنای ساعات اوج تمرکز، ریتم انرژی زیستی و اولویت‌ها زمان‌بندی کردم. اکنون جدول زمانی در تب برنامه‌ریزی به‌روزرسانی شده است."
+            // Only tasks that actually received a time are saved (and synced/rescheduled).
+            val changed = DayPlanner.assignOptimalTimes(tasks).zip(tasks).filter { (new, old) -> new != old }.map { it.first }
+            repository.updateTasks(changed)
+            val count = changed.size
+            val message = if (count == 0) {
+                "همه وظایف باز امروز از قبل ساعت دارند یا زمان آزادی باقی نمانده بود؛ چیزی تغییر نکرد."
+            } else {
+                PersianText.toPersianDigits(
+                    "برای $count وظیفهٔ بدون ساعت امروز، بر اساس اولویت و بازه‌های آزاد، ساعت پیشنهاد و ثبت کردم. جدول زمانی در تب برنامه‌ریزی به‌روز شد."
                 )
-            )
+            }
+            aiChatDao.insertMessage(assistantMessage(message))
             onComplete(count)
         }
     }
@@ -244,7 +251,7 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
                     )
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
-                    GeminiAiAssistant.generateLocalCreativeAdvice(categoryHint, todayList, overdue)
+                    LocalSecretary.creativeAdvice(categoryHint, todayList, overdue)
                 }
                 onResult(reply)
             } finally {
