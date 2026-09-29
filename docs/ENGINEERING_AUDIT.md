@@ -57,14 +57,21 @@ Legend: ✅ fixed in this change · 🟡 partially addressed · ⏳ open
 
 | # | Item | Notes |
 |---|---|---|
-| P2-1 | `TaskViewModel` (~1.2k lines) mixes settings, tasks, notes, AI chat, sync | Split into `SettingsViewModel`, `NotesViewModel`, `AssistantViewModel`; now straightforward because all data access goes through `AppContainer`. |
-| P2-2 | Oversized composables (`AiPlannerView` 1.9k, `TaskListView` 1.4k, `ProductivityHeatmap` 1k lines) | Extract stateless sections; move filtering/sorting out of composition into the ViewModel. |
+| P2-1 | `TaskViewModel` (~1.2k lines) mixed settings, lock, tasks, notes, calendar, AI chat, sync | ✅ Split into `AppViewModel`, `TaskViewModel`, `SettingsViewModel`, `NotesViewModel`, `CalendarViewModel`, `AssistantViewModel`; shared `UserPreferencesRepository`, `TodayClock`, `AppLockController`. |
+| P2-2 | Oversized composables | ✅ `TaskListView` 1.4k→330 (list logic moved to tested `TaskListStateBuilder`), `AiPlannerView` 1.9k→600, `SettingsView` 900→290, `CalendarView` 890→230, `NotesView` 1k→550; sections live in `screens/{tasks,assistant,settings,calendar,notes}/`. Remaining: `ProductivityHeatmap` (1k), `VoiceToTaskDialog` (1.1k). |
 | P2-3 | Navigation via booleans in `MainActivity` | Move to Navigation-Compose routes with `rememberSaveable` state. |
 | P2-4 | Design system | Centralize spacing/shape/elevation tokens; replace hard-coded `sp`/`Color(0xFF…)` in screens. |
 | P2-5 | Dates stored as `YYYY/MM/DD` strings | Works (zero-padded ASCII, now validated at every entry point); a future schema could store epoch days. |
 | P2-6 | Client-held AI keys | For a shipped product, route AI calls through a backend (e.g. Cloud Functions / Firebase AI Logic with App Check). |
 | P2-7 | Account switch | Local data is not bulk-uploaded to a *different* account; offer an explicit "clear local data on sign-out" option. |
 | P2-8 | `firestore_database_id` resource is unused | The app uses the `(default)` Firestore database; confirm which database the rules are deployed to. |
+
+Bugs found and fixed during the P2 refactor: undo-after-delete never restored the task; "clear
+recent commands" never cleared; the assistant greeting always said nothing was planned; the app
+lock could be enabled on devices without any screen lock (silently doing nothing); screenshot
+protection was only reachable with the lock on; backup files were read/written on the main
+thread; the calendar's "today", visible month and note draft did not survive midnight, rotation
+or a sync update respectively.
 
 ### P3 — Polish (open)
 
@@ -119,8 +126,11 @@ read anymore; every device keeps its full local copy and uploads it on first sig
 The environment used for this change could not reach Google's Maven repository, so AGP,
 AndroidX and Firebase could not be resolved and **no Android build could be run**. Validation was:
 
-* All pure-Kotlin domain code and its unit tests compiled and passed on the JVM (43 tests).
-* Android-layer changes were reviewed by hand against the APIs they use.
+* All pure-Kotlin domain code and its unit tests compiled and passed on the JVM (61 tests).
+* The whole of `app/src/main` typechecks with the Kotlin + Compose compiler against desktop
+  Compose Multiplatform (same `androidx.compose.*` API), the real `android.jar`, and small stubs
+  for the Google-Maven-only libraries (Room, WorkManager, DataStore, Firebase, Lottie,
+  biometric, activity). Annotation processing (Room/KSP) and resources are not covered by this.
 
 Before merging, run on a machine with the Android SDK:
 
