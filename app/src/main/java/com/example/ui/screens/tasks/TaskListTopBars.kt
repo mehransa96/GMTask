@@ -1,0 +1,305 @@
+package com.example.ui.screens.tasks
+
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.CloudSync
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Deselect
+import androidx.compose.material.icons.filled.DoneAll
+import androidx.compose.material.icons.filled.FilterCenterFocus
+import androidx.compose.material.icons.filled.FormatListBulleted
+import androidx.compose.material.icons.filled.RemoveDone
+import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.outlined.CenterFocusWeak
+import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.ChecklistRtl
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.ViewAgenda
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.calendar.JalaliDate
+import com.example.calendar.PersianHolidays
+import com.example.sync.SyncState
+import com.example.ui.components.GMTaskBrandHeader
+import com.example.ui.theme.LowEmerald
+
+/** Top bar shown while tasks are multi-selected. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SelectionTopBar(
+    selectedCount: Int,
+    isAllSelected: Boolean,
+    onClearSelection: () -> Unit,
+    onToggleSelectAll: () -> Unit,
+    onCompleteSelected: () -> Unit,
+    onMarkSelectedPending: () -> Unit,
+    onDeleteSelected: () -> Unit
+) {
+    TopAppBar(
+        navigationIcon = {
+            IconButton(onClick = onClearSelection, modifier = Modifier.testTag("btn_close_selection")) {
+                Icon(Icons.Default.Close, contentDescription = "لغو انتخاب")
+            }
+        },
+        title = {
+            Text(
+                text = "$selectedCount مورد انتخاب شده",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        actions = {
+            IconButton(onClick = onToggleSelectAll, modifier = Modifier.testTag("btn_select_all")) {
+                Icon(
+                    imageVector = if (isAllSelected) Icons.Default.Deselect else Icons.Default.SelectAll,
+                    contentDescription = if (isAllSelected) "لغو انتخاب همه" else "انتخاب همه"
+                )
+            }
+            IconButton(onClick = onCompleteSelected, modifier = Modifier.testTag("btn_batch_complete")) {
+                Icon(Icons.Default.DoneAll, contentDescription = "تکمیل وظایف انتخاب‌شده", tint = LowEmerald)
+            }
+            IconButton(onClick = onMarkSelectedPending, modifier = Modifier.testTag("btn_batch_pending")) {
+                Icon(Icons.Default.RemoveDone, contentDescription = "علامت‌گذاری به عنوان در انتظار")
+            }
+            IconButton(onClick = onDeleteSelected, modifier = Modifier.testTag("btn_batch_delete")) {
+                Icon(
+                    imageVector = Icons.Default.Delete,
+                    contentDescription = "حذف وظایف انتخاب‌شده",
+                    tint = MaterialTheme.colorScheme.error
+                )
+            }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+            titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            navigationIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            actionIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+        )
+    )
+}
+
+/** Regular top bar: focus toggle, date/brand header and quick actions. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun TaskListTopBar(
+    today: JalaliDate,
+    isFocusMode: Boolean,
+    isTwoColumn: Boolean,
+    isMinimalMode: Boolean,
+    syncState: SyncState,
+    onToggleFocusMode: () -> Unit,
+    onSyncNow: () -> Unit,
+    onToggleColumns: () -> Unit,
+    onToggleMinimalMode: () -> Unit,
+    onOpenTaskCrudManager: (() -> Unit)?,
+    onOpenSettings: () -> Unit
+) {
+    CenterAlignedTopAppBar(
+        navigationIcon = {
+            TopBarIconButton(
+                icon = if (isFocusMode) Icons.Default.FilterCenterFocus else Icons.Outlined.CenterFocusWeak,
+                contentDescription = if (isFocusMode) "خروج از حالت تمرکز" else "ورود به حالت تمرکز",
+                onClick = onToggleFocusMode,
+                highlighted = isFocusMode,
+                strongHighlight = true,
+                iconSize = 22,
+                modifier = Modifier.padding(start = 8.dp).testTag("btn_focus_mode_toggle")
+            )
+        },
+        title = {
+            if (isFocusMode) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "حالت تمرکز عمیق",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "فقط اولویت بالا • موعد امروز",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
+                    )
+                }
+            } else {
+                // Keyed on the date so the holiday badge also rolls over at midnight.
+                val holiday = remember(today) { PersianHolidays.getHoliday(today.year, today.month, today.day) }
+                val isFriday = remember(today) { PersianHolidays.isFriday(today.year, today.month, today.day) }
+                GMTaskBrandHeader(
+                    subtitle = today.formatDetailed(),
+                    holidayTitle = holiday?.title,
+                    isFriday = isFriday,
+                    onBrandClick = onOpenSettings
+                )
+            }
+        },
+        actions = {
+            SyncButton(syncState = syncState, onSyncNow = onSyncNow)
+            TopBarIconButton(
+                icon = if (isTwoColumn) Icons.Outlined.ViewAgenda else Icons.Outlined.GridView,
+                contentDescription = if (isTwoColumn) "نمای فهرستی" else "نمای شبکه‌ای دو ستونه",
+                onClick = onToggleColumns,
+                modifier = Modifier.testTag("btn_toggle_column_layout")
+            )
+            TopBarIconButton(
+                icon = if (isMinimalMode) Icons.Default.FormatListBulleted else Icons.Outlined.Checklist,
+                contentDescription = if (isMinimalMode) "خروج از نمای مینیمال" else "نمای مینیمال",
+                onClick = onToggleMinimalMode,
+                highlighted = isMinimalMode,
+                modifier = Modifier.testTag("btn_toggle_minimal_mode")
+            )
+            if (onOpenTaskCrudManager != null) {
+                TopBarIconButton(
+                    icon = Icons.Outlined.ChecklistRtl,
+                    contentDescription = "مدیریت پیشرفته وظایف",
+                    onClick = onOpenTaskCrudManager,
+                    modifier = Modifier.testTag("btn_open_crud_manager")
+                )
+            }
+            TopBarIconButton(
+                icon = Icons.Outlined.Settings,
+                contentDescription = "تنظیمات برنامه",
+                onClick = onOpenSettings,
+                tintNeutral = true,
+                modifier = Modifier.padding(end = 8.dp).testTag("btn_open_settings")
+            )
+        },
+        colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+            containerColor = if (isFocusMode) Color.Transparent else MaterialTheme.colorScheme.background
+        )
+    )
+}
+
+/**
+ * Rounded-square icon button used across the task top bar. [highlighted] marks an active
+ * toggle; [strongHighlight] fills it with the primary colour (used for focus mode).
+ */
+@Composable
+private fun TopBarIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    highlighted: Boolean = false,
+    strongHighlight: Boolean = false,
+    tintNeutral: Boolean = false,
+    iconSize: Int = 20
+) {
+    val colors = MaterialTheme.colorScheme
+    val container = when {
+        highlighted && strongHighlight -> colors.primary
+        highlighted -> colors.primaryContainer
+        else -> colors.surfaceVariant.copy(alpha = 0.7f)
+    }
+    val tint = when {
+        highlighted && strongHighlight -> colors.onPrimary
+        highlighted -> colors.primary
+        tintNeutral -> colors.onSurfaceVariant
+        else -> colors.primary
+    }
+    IconButton(onClick = onClick, modifier = modifier) {
+        Surface(shape = RoundedCornerShape(12.dp), color = container, modifier = Modifier.size(40.dp)) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(imageVector = icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(iconSize.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SyncButton(syncState: SyncState, onSyncNow: () -> Unit) {
+    val isSyncing = syncState == SyncState.SYNCING
+    val spin by rememberInfiniteTransition(label = "sync_spin").animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(1000, easing = LinearEasing), RepeatMode.Restart),
+        label = "sync_angle"
+    )
+    val colors = MaterialTheme.colorScheme
+    val (container, tint, icon) = when (syncState) {
+        SyncState.SYNCING -> Triple(colors.primaryContainer.copy(alpha = 0.8f), colors.primary, Icons.Default.Sync)
+        SyncState.SUCCESS -> Triple(Color(0xFFD1FAE5), Color(0xFF059669), Icons.Default.CloudDone)
+        SyncState.ERROR -> Triple(colors.errorContainer.copy(alpha = 0.8f), colors.error, Icons.Default.CloudOff)
+        SyncState.IDLE -> Triple(colors.surfaceVariant.copy(alpha = 0.7f), colors.primary, Icons.Default.CloudSync)
+    }
+    IconButton(onClick = onSyncNow, enabled = !isSyncing, modifier = Modifier.testTag("btn_quick_cloud_sync")) {
+        Surface(shape = RoundedCornerShape(12.dp), color = container, modifier = Modifier.size(40.dp)) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = "همگام‌سازی ابری",
+                    tint = tint,
+                    modifier = Modifier.size(20.dp).then(if (isSyncing) Modifier.rotate(spin) else Modifier)
+                )
+            }
+        }
+    }
+}
+
+/** Soft blurred glow + scrim behind the list while focus mode is on. */
+@Composable
+internal fun FocusModeBackdrop() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .blur(36.dp)
+            .background(
+                Brush.radialGradient(
+                    colors = listOf(
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                        MaterialTheme.colorScheme.tertiary.copy(alpha = 0.10f),
+                        Color.Transparent
+                    ),
+                    radius = 900f
+                )
+            )
+    )
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) Color.White.copy(alpha = 0.45f)
+                else Color.Black.copy(alpha = 0.40f)
+            )
+    )
+}
