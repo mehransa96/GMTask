@@ -91,7 +91,7 @@ class BiometricAuthManager(private val context: Context) {
 
             prompt.authenticate(promptInfo)
         } catch (e: Exception) {
-            onError(e.localizedMessage ?: "امکان اجرای احراز هویت وجود ندارد.")
+            onError("امکان اجرای احراز هویت وجود ندارد.")
         }
     }
 }

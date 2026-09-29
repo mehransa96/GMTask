@@ -275,26 +275,14 @@ class FirebaseAuthManager private constructor(private val context: Context) : Fi
     }
 
     /**
-     * Google Account sign-in simulation / integration
+     * Google sign-in is not implemented yet: it needs Credential Manager and the Firebase web
+     * client id. This used to mark a hard-coded "user@gmail.com" as signed in without any
+     * authentication, so the UI claimed a Google account while nothing could sync. It now fails
+     * honestly and points to email sign-in.
      */
-    suspend fun signInWithGoogleAccount(googleEmail: String, googleName: String): Result<UserProfileState> {
-        return try {
-            val state = UserProfileState(
-                isAuthenticated = true,
-                uid = "google_${googleEmail.hashCode()}",
-                email = googleEmail,
-                displayName = googleName.ifBlank { googleEmail.substringBefore("@") },
-                isAnonymous = false,
-                photoUrl = "",
-                authStatusMessage = "ورود موفق با حساب گوگل"
-            )
-            _userState.value = state
-            Result.success(state)
-        } catch (e: Exception) {
-            Log.e(TAG, "Error in Google Sign In", e)
-            Result.failure(e)
-        }
-    }
+    @Suppress("UNUSED_PARAMETER", "RedundantSuspendModifier")
+    suspend fun signInWithGoogleAccount(googleEmail: String, googleName: String): Result<UserProfileState> =
+        Result.failure(IllegalStateException("ورود با حساب گوگل هنوز فعال نشده است؛ لطفاً با ایمیل وارد شوید."))
 
     /**
      * Signs out the current user and clears session state.
@@ -373,7 +361,7 @@ class FirebaseAuthManager private constructor(private val context: Context) : Fi
                     "ERROR_INVALID_EMAIL" -> "فرمت نشانی ایمیل نادرست است."
                     "ERROR_WEAK_PASSWORD" -> "رمز عبور باید حداقل ۶ کاراکتر باشد."
                     "ERROR_OPERATION_NOT_ALLOWED" -> "سرویس ورود با ایمیل و رمز در فایربیس فعال نشده است."
-                    else -> e.localizedMessage ?: "خطایی در فرآیند احراز هویت رخ داد."
+                    else -> "خطایی در فرآیند احراز هویت رخ داد."
                 }
             }
             else -> {
@@ -383,7 +371,7 @@ class FirebaseAuthManager private constructor(private val context: Context) : Fi
                     msg.contains("password", ignoreCase = true) -> "رمز عبور نامعتبر است یا با معیارهای امنیتی سازگار نیست."
                     msg.contains("email", ignoreCase = true) -> "نشانی ایمیل نامعتبر است."
                     msg.contains("restricted", ignoreCase = true) -> "دسترسی سرویس فایربیس محدود شده است."
-                    else -> e.localizedMessage ?: "خطای ناشناخته در ورود به سیستم رخ داد."
+                    else -> "خطای ناشناخته در ورود به سیستم رخ داد."
                 }
             }
         }

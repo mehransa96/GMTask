@@ -120,7 +120,16 @@ sheet were plain `remember` state and reset on rotation.
   cut off even at the default font size. Both are now plain week rows sized by their content
   (`MonthLayout.weeks`, unit tested), and day cells grow with the font. Date-picker days now use
   Persian digits like the rest of the calendar.
-* Open: haptics consistency, empty/error state consistency.
+* ✅ **Error messages:** raw library/exception text (English, often technical) reached users in
+  the auth dialogs, account card, backup/restore, cloud backup, task manager, AI connection
+  tests, image planner and biometric prompt. `UserMessages.of(error, fallback)` now shows an
+  error's message only when it is one of the app's own Persian messages; AI failures use the
+  existing `AiErrors.userMessage`.
+* ✅ **Fake Google sign-in removed:** `signInWithGoogleAccount` marked a hard-coded
+  "user@gmail.com" as signed in without authenticating, so the UI would claim a Google account
+  while nothing synced. (Its dialog is currently unreachable.) It now fails with an honest
+  message; real Google sign-in needs Credential Manager and the Firebase web client id.
+* Open: haptics consistency, empty-state consistency.
 
 ## 3. Architecture after this change
 

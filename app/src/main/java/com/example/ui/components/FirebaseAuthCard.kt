@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.util.UserMessages
 import com.example.ui.theme.AppTheme
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
@@ -205,7 +206,7 @@ fun FirebaseAuthCard(
                                     if (res.isSuccess) {
                                         Toast.makeText(context, "لینک تغییر کلمه عبور به ${userState.email} ارسال شد", Toast.LENGTH_LONG).show()
                                     } else {
-                                        Toast.makeText(context, res.exceptionOrNull()?.localizedMessage ?: "خطا در ارسال ایمیل", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(context, UserMessages.of(res.exceptionOrNull(), "خطا در ارسال ایمیل"), Toast.LENGTH_SHORT).show()
                                     }
                                 }
                             }

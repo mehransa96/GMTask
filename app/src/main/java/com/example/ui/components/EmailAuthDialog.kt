@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.util.UserMessages
 import com.example.ui.theme.AppTheme
 import android.widget.Toast
 import androidx.compose.animation.*
@@ -443,7 +444,7 @@ fun EmailAuthDialog(
                                         onAuthSuccess()
                                         onDismiss()
                                     } else {
-                                        errorMessage = result.exceptionOrNull()?.localizedMessage ?: "ورود ناموفق بود."
+                                        errorMessage = UserMessages.of(result.exceptionOrNull(), "ورود ناموفق بود.")
                                     }
                                 }
                             }
@@ -477,7 +478,7 @@ fun EmailAuthDialog(
                                         onAuthSuccess()
                                         onDismiss()
                                     } else {
-                                        errorMessage = result.exceptionOrNull()?.localizedMessage ?: "ثبت‌نام ناموفق بود."
+                                        errorMessage = UserMessages.of(result.exceptionOrNull(), "ثبت‌نام ناموفق بود.")
                                     }
                                 }
                             }
@@ -496,7 +497,7 @@ fun EmailAuthDialog(
                                     if (result.isSuccess) {
                                         successMessage = "لینک بازیابی رمز به نشانی $trimmedEmail ارسال شد. لطفاً صندوق ورودی خود را بررسی نمایید."
                                     } else {
-                                        errorMessage = result.exceptionOrNull()?.localizedMessage ?: "ارسال لینک بازیابی ناموفق بود."
+                                        errorMessage = UserMessages.of(result.exceptionOrNull(), "ارسال لینک بازیابی ناموفق بود.")
                                     }
                                 }
                             }
