@@ -4,21 +4,42 @@ import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Build
+import android.util.Log
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /**
- * Custom Application class for GMTask.
- * Created by Mehran Sabzali - GMTask
+ * Application entry point: initialises Firebase (optional), notification channels and the
+ * background sync schedule.
  */
 class GMTaskApp : Application() {
+
+    val container: AppContainer by lazy { AppContainer.from(this) }
+
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onCreate() {
         super.onCreate()
         try {
+            // Returns null (no exception) when google-services.json is absent; the app then
+            // runs fully offline and cloud features report themselves as unavailable.
             com.google.firebase.FirebaseApp.initializeApp(this)
-        } catch (e: Throwable) {
-            android.util.Log.e("GMTaskApp", "FirebaseApp init warning", e)
+        } catch (e: Exception) {
+            Log.w(TAG, "Firebase initialisation skipped: ${e.javaClass.simpleName}")
         }
         createNotificationChannels()
+        com.example.ai.GeminiAiAssistant.defaultConfigProvider = {
+            container.aiSettingsRepository.aiConfigFlow.first()
+        }
+        container.syncManager.start()
+        container.syncScheduler.schedulePeriodicSync()
+        appScope.launch {
+            runCatching { container.aiSettingsRepository.migrateLegacyPlaintextKeys() }
+                .onFailure { Log.w(TAG, "API key migration deferred: ${it.javaClass.simpleName}") }
+        }
     }
 
     private fun createNotificationChannels() {
@@ -37,6 +58,7 @@ class GMTaskApp : Application() {
     }
 
     companion object {
+        private const val TAG = "GMTaskApp"
         const val CHANNEL_REMINDERS = "taskyar_reminders"
     }
 }

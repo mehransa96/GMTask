@@ -1,8 +1,5 @@
 package com.example.ui.components
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
@@ -26,7 +23,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.calendar.JalaliCalendar
-import com.example.sync.FirebaseSyncManager
 import com.example.sync.SyncState
 import com.example.sync.SyncStatus
 import java.util.Date
@@ -37,21 +33,10 @@ fun FirebaseCloudSyncCard(
     onSyncNow: () -> Unit,
     onBackupToCloud: () -> Unit,
     onRestoreFromCloud: () -> Unit,
-    onSetSyncCode: (String) -> Unit,
     onToggleAutoSync: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
-    var showConnectDialog by remember { mutableStateOf(false) }
     var showRestoreConfirmDialog by remember { mutableStateOf(false) }
-    var codeCopiedToast by remember { mutableStateOf(false) }
-
-    LaunchedEffect(codeCopiedToast) {
-        if (codeCopiedToast) {
-            kotlinx.coroutines.delay(2000)
-            codeCopiedToast = false
-        }
-    }
 
     val rotationTransition = rememberInfiniteTransition(label = "sync_rotation")
     val rotationAngle by rotationTransition.animateFloat(
@@ -191,7 +176,7 @@ fun FirebaseCloudSyncCard(
 
             // Explanation
             Text(
-                text = "با سیستم همگام‌سازی ابری Firestore، وظایف و یادداشت‌های شما بصورت امن در سرور پشتیبان‌گیری شده و با ورود همین کد همگام‌سازی در سایر گوشی‌ها یا تبلت‌هایتان، بصورت آنی هماهنگ می‌شوند.",
+                text = "وظایف و یادداشت‌ها در فضای اختصاصی حساب شما ذخیره می‌شوند و فقط خود شما به آن دسترسی دارید. با ورود به همین حساب در دستگاه‌های دیگر، اطلاعات به‌طور خودکار هماهنگ می‌شود. بدون اینترنت هم همه‌چیز کار می‌کند و تغییرات پس از اتصال ارسال می‌شوند.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 lineHeight = 20.sp
@@ -199,7 +184,7 @@ fun FirebaseCloudSyncCard(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Sync Code Container
+            // Account the data is synced to
             Surface(
                 shape = RoundedCornerShape(12.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
@@ -208,66 +193,33 @@ fun FirebaseCloudSyncCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
                 ) {
+                    Icon(
+                        imageVector = if (syncStatus.isSignedIn) Icons.Default.AccountCircle else Icons.Default.NoAccounts,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "شناسه همگام‌سازی شما (Sync Code):",
+                            text = "حساب همگام‌سازی",
                             fontSize = 11.5.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = syncStatus.syncCode.ifBlank { "---" },
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace,
-                            color = MaterialTheme.colorScheme.primary,
-                            letterSpacing = 1.sp
+                            text = when {
+                                !syncStatus.isCloudAvailable -> "سرویس ابری در این نسخه فعال نیست"
+                                syncStatus.isSignedIn -> syncStatus.accountLabel.ifBlank { "حساب فعال" }
+                                else -> "برای همگام‌سازی، از بخش بالا وارد حساب شوید"
+                            },
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        IconButton(
-                            onClick = {
-                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                val clip = ClipData.newPlainText("Sync Code", syncStatus.syncCode)
-                                clipboard.setPrimaryClip(clip)
-                                codeCopiedToast = true
-                            },
-                            modifier = Modifier.size(36.dp).testTag("copy_sync_code_button")
-                        ) {
-                            Icon(
-                                imageVector = if (codeCopiedToast) Icons.Default.Check else Icons.Default.ContentCopy,
-                                contentDescription = "کپی شناسه همگام‌سازی",
-                                tint = if (codeCopiedToast) Color(0xFF10B981) else MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-
-                        FilledTonalButton(
-                            onClick = { showConnectDialog = true },
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                            shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.height(36.dp).testTag("link_device_button")
-                        ) {
-                            Icon(Icons.Default.Devices, contentDescription = null, modifier = Modifier.size(15.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("اتصال به دستگاه دیگر", fontSize = 11.5.sp)
-                        }
-                    }
                 }
-            }
-
-            AnimatedVisibility(visible = codeCopiedToast) {
-                Text(
-                    text = "✓ کد همگام‌سازی در کلیپ‌بورد کپی شد",
-                    color = Color(0xFF10B981),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(top = 4.dp, start = 4.dp)
-                )
             }
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -342,7 +294,7 @@ fun FirebaseCloudSyncCard(
             ) {
                 Button(
                     onClick = onSyncNow,
-                    enabled = syncStatus.state != SyncState.SYNCING,
+                    enabled = syncStatus.isSignedIn && syncStatus.state != SyncState.SYNCING,
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier
                         .weight(1.3f)
@@ -367,7 +319,7 @@ fun FirebaseCloudSyncCard(
 
                 FilledTonalButton(
                     onClick = onBackupToCloud,
-                    enabled = syncStatus.state != SyncState.SYNCING,
+                    enabled = syncStatus.isSignedIn && syncStatus.state != SyncState.SYNCING,
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier
                         .weight(1f)
@@ -380,7 +332,7 @@ fun FirebaseCloudSyncCard(
 
                 OutlinedButton(
                     onClick = { showRestoreConfirmDialog = true },
-                    enabled = syncStatus.state != SyncState.SYNCING,
+                    enabled = syncStatus.isSignedIn && syncStatus.state != SyncState.SYNCING,
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier
                         .weight(1f)
@@ -392,71 +344,6 @@ fun FirebaseCloudSyncCard(
                 }
             }
         }
-    }
-
-    // Connect to Another Device Dialog
-    if (showConnectDialog) {
-        var inputCode by remember { mutableStateOf("") }
-        var inputError by remember { mutableStateOf(false) }
-
-        AlertDialog(
-            onDismissRequest = { showConnectDialog = false },
-            icon = { Icon(Icons.Default.Devices, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-            title = { Text("اتصال به دستگاه دیگر", fontWeight = FontWeight.Bold) },
-            text = {
-                Column {
-                    Text(
-                        text = "کد همگام‌سازی نمایش‌داده‌شده در دستگاه دیگر (گوشی، تبلت و ...) را وارد کنید تا تمامی کارهای شما یکپارچه و مشترک شوند:",
-                        style = MaterialTheme.typography.bodyMedium,
-                        lineHeight = 22.sp
-                    )
-                    Spacer(modifier = Modifier.height(14.dp))
-                    OutlinedTextField(
-                        value = inputCode,
-                        onValueChange = {
-                            inputCode = it.uppercase()
-                            inputError = false
-                        },
-                        label = { Text("کد همگام‌سازی (مانند SYNC-XXXXXX)") },
-                        singleLine = true,
-                        isError = inputError,
-                        supportingText = if (inputError) {
-                            { Text("لطفاً یک کد معتبر وارد نمایید") }
-                        } else null,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("connect_sync_code_input")
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "نکته: با اتصال به این کد، تغییرات بعدی روی هر دو دستگاه بصورت همزمان منعکس خواهد شد.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        val clean = inputCode.trim()
-                        if (clean.length >= 4) {
-                            onSetSyncCode(clean)
-                            showConnectDialog = false
-                        } else {
-                            inputError = true
-                        }
-                    },
-                    modifier = Modifier.testTag("confirm_connect_sync_button")
-                ) {
-                    Text("اتصال و همگام‌سازی")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showConnectDialog = false }) {
-                    Text("انصراف")
-                }
-            }
-        )
     }
 
     // Restore from Cloud Confirmation Dialog

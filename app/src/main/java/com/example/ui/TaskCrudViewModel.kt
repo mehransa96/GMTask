@@ -4,8 +4,9 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.calendar.JalaliCalendar
-import com.example.data.AppDatabase
-import com.example.data.TaskDao
+import com.example.AppContainer
+import com.example.calendar.JalaliDate
+import com.example.calendar.PersianText
 import com.example.data.TaskEntity
 import com.example.data.TaskPriority
 import com.example.data.TaskRecurrence
@@ -80,12 +81,7 @@ sealed interface TaskUiEvent {
  */
 class TaskCrudViewModel(
     application: Application,
-    private val repository: TaskRepository = TaskRepository(
-        application,
-        AppDatabase.getDatabase(application).taskDao(),
-        AppDatabase.getDatabase(application).noteDao()
-    ),
-    private val taskDao: TaskDao = AppDatabase.getDatabase(application).taskDao()
+    private val repository: TaskRepository = AppContainer.from(application).taskRepository
 ) : AndroidViewModel(application) {
 
     // ---------------------------------------------------------------------------------------------
@@ -176,10 +172,10 @@ class TaskCrudViewModel(
     ) { tasks, query, category, status, order ->
         val filtered = tasks.filter { task ->
             val matchesQuery = query.isBlank() ||
-                    task.title.contains(query, ignoreCase = true) ||
-                    task.description.contains(query, ignoreCase = true) ||
-                    task.dueDateJalali.contains(query) ||
-                    (task.dueTime?.contains(query) == true)
+                    PersianText.matchesSearch(task.title, query) ||
+                    PersianText.matchesSearch(task.description, query) ||
+                    PersianText.matchesSearch(task.dueDateJalali, query) ||
+                    (task.dueTime?.let { PersianText.matchesSearch(it, query) } == true)
 
             val matchesCategory = category.isNullOrBlank() || category == "همه" || task.category == category
 
@@ -262,7 +258,8 @@ class TaskCrudViewModel(
                 emitEvent(TaskUiEvent.TaskCreated(newId, preparedTask.title))
                 emitEvent(TaskUiEvent.ShowSnackbar("وظیفه «${preparedTask.title}» با موفقیت افزوده شد."))
             } catch (e: Exception) {
-                emitEvent(TaskUiEvent.Error(e.localizedMessage ?: "خطا در افزودن وظیفه"))
+                android.util.Log.w("TaskCrudViewModel", "insert failed", e)
+                emitEvent(TaskUiEvent.Error("خطا در افزودن وظیفه"))
             } finally {
                 _isOperationInProgress.value = false
             }
@@ -371,7 +368,8 @@ class TaskCrudViewModel(
                 emitEvent(TaskUiEvent.TaskUpdated(task.id, task.title))
                 emitEvent(TaskUiEvent.ShowSnackbar("وظیفه «${task.title}» با موفقیت به‌روزرسانی شد."))
             } catch (e: Exception) {
-                emitEvent(TaskUiEvent.Error(e.localizedMessage ?: "خطا در ویرایش وظیفه"))
+                android.util.Log.w("TaskCrudViewModel", "update failed", e)
+                emitEvent(TaskUiEvent.Error("خطا در ویرایش وظیفه"))
                 onResult?.invoke(false)
             } finally {
                 _isOperationInProgress.value = false
@@ -385,20 +383,12 @@ class TaskCrudViewModel(
     fun toggleTaskCompletion(task: TaskEntity) {
         viewModelScope.launch(Dispatchers.IO) {
             val nextState = !task.isCompleted
-            val updated = task.copy(
-                isCompleted = nextState,
-                completedTimestamp = if (nextState) System.currentTimeMillis() else null
-            )
-            repository.updateTask(updated)
-
-            if (nextState && task.recurrence != TaskRecurrence.NONE) {
-                val nextOccurrence = repository.handleRecurringTaskCompletion(updated)
-                if (nextOccurrence != null) {
-                    emitEvent(TaskUiEvent.ShowSnackbar("تکرار بعدی این وظیفه برای ${nextOccurrence.dueDateJalali} ثبت شد."))
-                }
+            val nextOccurrence = repository.setTaskCompleted(task, nextState)
+            if (nextOccurrence != null) {
+                val label = JalaliDate.toPersianDigits(nextOccurrence.dueDateJalali)
+                emitEvent(TaskUiEvent.ShowSnackbar("تکرار بعدی این وظیفه برای $label ثبت شد."))
             }
-
-            emitEvent(TaskUiEvent.TaskCompleted(updated, nextState))
+            emitEvent(TaskUiEvent.TaskCompleted(task.copy(isCompleted = nextState), nextState))
         }
     }
 
@@ -408,13 +398,9 @@ class TaskCrudViewModel(
     fun toggleTaskCompletionById(id: Long, isCompleted: Boolean) {
         viewModelScope.launch(Dispatchers.IO) {
             val existing = repository.getTaskById(id)
-            if (existing != null) {
-                val updated = existing.copy(
-                    isCompleted = isCompleted,
-                    completedTimestamp = if (isCompleted) System.currentTimeMillis() else null
-                )
-                repository.updateTask(updated)
-                emitEvent(TaskUiEvent.TaskCompleted(updated, isCompleted))
+            if (existing != null && existing.isCompleted != isCompleted) {
+                repository.setTaskCompleted(existing, isCompleted)
+                emitEvent(TaskUiEvent.TaskCompleted(existing.copy(isCompleted = isCompleted), isCompleted))
             }
         }
     }
@@ -453,13 +439,7 @@ class TaskCrudViewModel(
     fun batchSetCompleted(tasks: List<TaskEntity>, isCompleted: Boolean) {
         if (tasks.isEmpty()) return
         viewModelScope.launch(Dispatchers.IO) {
-            val updated = tasks.map {
-                it.copy(
-                    isCompleted = isCompleted,
-                    completedTimestamp = if (isCompleted) System.currentTimeMillis() else null
-                )
-            }
-            repository.updateTasks(updated)
+            repository.setTasksCompleted(tasks.filter { it.isCompleted != isCompleted }, isCompleted)
             emitEvent(TaskUiEvent.ShowSnackbar("${tasks.size} وظیفه تغییر وضعیت داده شد."))
         }
     }
@@ -515,10 +495,9 @@ class TaskCrudViewModel(
      */
     fun clearCompletedTasks() {
         viewModelScope.launch(Dispatchers.IO) {
-            val completed = allTasks.value.filter { it.isCompleted }
-            if (completed.isNotEmpty()) {
-                repository.deleteTasks(completed)
-                emitEvent(TaskUiEvent.ShowSnackbar("${completed.size} وظیفه انجام‌شده پاکسازی شد."))
+            val count = repository.deleteCompletedTasks()
+            if (count > 0) {
+                emitEvent(TaskUiEvent.ShowSnackbar("$count وظیفه انجام‌شده پاکسازی شد."))
             }
         }
     }
@@ -528,7 +507,7 @@ class TaskCrudViewModel(
      */
     fun deleteAllTasks() {
         viewModelScope.launch(Dispatchers.IO) {
-            taskDao.deleteAllTasks()
+            repository.deleteAllTasks()
             emitEvent(TaskUiEvent.ShowSnackbar("همه وظایف پاکسازی شدند."))
         }
     }
@@ -613,11 +592,12 @@ class TaskCrudViewModel(
     private fun calculateStatistics(tasks: List<TaskEntity>): TaskStatistics {
         if (tasks.isEmpty()) return TaskStatistics()
 
-        val todayStr = JalaliCalendar.now().formatNumeric(false)
+        val today = JalaliCalendar.now()
+        val todayStr = today.formatNumeric(false)
         val total = tasks.size
         val completed = tasks.count { it.isCompleted }
         val pending = total - completed
-        val overdue = tasks.count { !it.isCompleted && it.dueDateJalali < todayStr }
+        val overdue = tasks.count { task -> !task.isCompleted && (JalaliDate.parse(task.dueDateJalali)?.let { it < today } ?: false) }
         val todayPending = tasks.count { !it.isCompleted && it.dueDateJalali == todayStr }
         val highPriorityPending = tasks.count {
             !it.isCompleted && (it.priority == TaskPriority.HIGH || it.priority == TaskPriority.URGENT)

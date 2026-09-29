@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ai.AiRequestConfig
 import com.example.data.AiProviderType
-import com.example.ui.TaskViewModel
+import com.example.ui.AssistantViewModel
 import com.example.ui.components.CreatorTagBadge
 import com.example.ui.theme.LowEmerald
 import com.example.ui.theme.MediumAmber
@@ -43,7 +43,7 @@ import com.example.ui.theme.UrgentRed
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AiProviderSettingsScreen(
-    viewModel: TaskViewModel,
+    viewModel: AssistantViewModel,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null
 ) {

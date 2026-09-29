@@ -13,10 +13,6 @@ import android.widget.RemoteViews
 import com.example.MainActivity
 import com.example.R
 import com.example.calendar.JalaliCalendar
-import com.example.data.AppDatabase
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
 class TodayHighPriorityWidgetProvider : AppWidgetProvider() {
 
@@ -27,38 +23,7 @@ class TodayHighPriorityWidgetProvider : AppWidgetProvider() {
         super.onUpdate(context, appWidgetManager, appWidgetIds)
     }
 
-    override fun onReceive(context: Context, intent: Intent) {
-        super.onReceive(context, intent)
-
-        when (intent.action) {
-            ACTION_TOGGLE_TASK -> {
-                val taskId = intent.getLongExtra(EXTRA_TASK_ID, -1L)
-                if (taskId != -1L) {
-                    CoroutineScope(Dispatchers.IO).launch {
-                        val db = AppDatabase.getDatabase(context)
-                        val task = db.taskDao().getTaskByIdSync(taskId)
-                        if (task != null) {
-                            val updated = task.copy(
-                                isCompleted = !task.isCompleted,
-                                completedTimestamp = if (!task.isCompleted) System.currentTimeMillis() else null
-                            )
-                            db.taskDao().updateTask(updated)
-                            updateAllWidgets(context)
-                        }
-                    }
-                }
-            }
-            ACTION_REFRESH -> {
-                updateAllWidgets(context)
-            }
-        }
-    }
-
     companion object {
-        const val ACTION_TOGGLE_TASK = "com.example.widget.ACTION_TOGGLE_TASK"
-        const val ACTION_REFRESH = "com.example.widget.ACTION_REFRESH"
-        const val ACTION_OPEN_APP = "com.example.widget.ACTION_OPEN_APP"
-        const val EXTRA_TASK_ID = "extra_task_id"
         const val EXTRA_OPEN_ADD_TASK = "extra_open_add_task"
 
         fun updateAppWidget(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int) {
@@ -78,8 +43,8 @@ class TodayHighPriorityWidgetProvider : AppWidgetProvider() {
                 views.setEmptyView(R.id.widget_tasks_list, R.id.widget_empty_view)
 
                 // Refresh button
-                val refreshIntent = Intent(context, TodayHighPriorityWidgetProvider::class.java).apply {
-                    action = ACTION_REFRESH
+                val refreshIntent = Intent(context, TaskActionReceiver::class.java).apply {
+                    action = TaskActionReceiver.ACTION_REFRESH
                 }
                 val refreshPendingIntent = PendingIntent.getBroadcast(
                     context,
@@ -102,8 +67,9 @@ class TodayHighPriorityWidgetProvider : AppWidgetProvider() {
                 )
                 views.setOnClickPendingIntent(R.id.btn_widget_add_task, addTaskPendingIntent)
 
-                // Item click template for toggling/opening
-                val itemClickIntent = Intent(context, TodayHighPriorityWidgetProvider::class.java)
+                // Item click template; each row fills in the toggle action and task id.
+                // Targets the non-exported TaskActionReceiver so other apps cannot trigger it.
+                val itemClickIntent = Intent(context, TaskActionReceiver::class.java)
                 val itemClickPendingIntent = PendingIntent.getBroadcast(
                     context,
                     103,

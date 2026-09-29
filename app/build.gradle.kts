@@ -5,7 +5,12 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
-    alias(libs.plugins.google.services)
+}
+
+// Firebase is optional: without google-services.json the app builds and runs fully offline,
+// and cloud sync reports itself as unavailable instead of crashing.
+if (file("google-services.json").exists()) {
+    apply(plugin = libs.plugins.google.services.get().pluginId)
 }
 
 val envFile = rootProject.file(".env")
@@ -13,6 +18,9 @@ val envProperties = Properties()
 if (envFile.exists()) {
     envProperties.load(envFile.inputStream())
 }
+// Development convenience only: the key is compiled into DEBUG builds. Release builds never
+// embed it, because anything inside an APK can be extracted. Production users supply their own
+// key in the AI settings (stored encrypted), or requests should go through a backend proxy.
 val geminiApiKey = envProperties.getProperty("GEMINI_API_KEY")
     ?: System.getenv("GEMINI_API_KEY")
     ?: (project.findProperty("GEMINI_API_KEY") as? String)
@@ -29,8 +37,6 @@ android {
         versionCode = 1
         versionName = "1.0"
 
-        buildConfigField("String", "GEMINI_API_KEY", "\"$geminiApiKey\"")
-
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
@@ -38,8 +44,13 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField("String", "GEMINI_API_KEY", "\"$geminiApiKey\"")
+        }
         release {
-            isMinifyEnabled = false
+            buildConfigField("String", "GEMINI_API_KEY", "\"\"")
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -53,10 +64,22 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+    sourceSets {
+        // Lets MigrationTestHelper read the exported Room schemas.
+        getByName("androidTest").assets.srcDir("$projectDir/schemas")
+    }
     buildFeatures {
         compose = true
         buildConfig = true
     }
+}
+
+ksp {
+    // Exported schemas are the reference for migration tests and code review of schema changes.
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {
@@ -85,13 +108,20 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
 
     implementation(libs.google.generativeai)
-    implementation(libs.hilt.android)
-    ksp(libs.hilt.compiler)
 
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.firestore)
     implementation(libs.firebase.auth)
 
     debugImplementation(libs.androidx.ui.tooling)
-    testImplementation("junit:junit:4.13.2")
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    // Android's bundled org.json is a stub in local unit tests.
+    testImplementation(libs.org.json)
+
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.room.testing)
+    androidTestImplementation(libs.androidx.work.testing)
+    androidTestImplementation(libs.kotlinx.coroutines.test)
 }

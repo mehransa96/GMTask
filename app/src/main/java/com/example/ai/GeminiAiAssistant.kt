@@ -1,12 +1,10 @@
 package com.example.ai
 
-import com.example.BuildConfig
 import com.example.calendar.JalaliCalendar
 import com.example.calendar.JalaliDate
 import com.example.data.NoteEntity
 import com.example.data.TaskEntity
 import com.example.data.TaskPriority
-import com.google.ai.client.generativeai.GenerativeModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -88,16 +86,15 @@ data class AiTaskSuggestion(
 )
 
 object GeminiAiAssistant {
-    // Uses Google Gemini 3.5 flash model per gemini-api skill
-    private const val MODEL_NAME = "gemini-3.5-flash"
 
-    private fun getApiKey(): String {
-        return try {
-            BuildConfig.GEMINI_API_KEY
-        } catch (e: Throwable) {
-            ""
-        }
-    }
+    /**
+     * Supplies the user's current AI settings to call sites that do not pass a config
+     * explicitly (voice dialog, planner). Wired by the application container; the default
+     * (no key) keeps everything on the local parser.
+     */
+    @Volatile
+    var defaultConfigProvider: suspend () -> AiRequestConfig = { AiRequestConfig() }
+
 
     /**
      * Builds a detailed snapshot of the user's agenda, tasks, deadlines, and notes
@@ -209,11 +206,11 @@ object GeminiAiAssistant {
                 }
             }
         } else {
-            "\n🧠 --- شناخت پیش‌فرض کاربر: توسعه‌دهنده نرم‌افزار، مدیر پروژه، هدفمند و علاقه‌مند به نظم و اولویت‌بندی دقیق ---"
+            "\n🧠 --- شناخت پیش‌فرض کاربر: هدفمند و علاقه‌مند به نظم و اولویت‌بندی دقیق ---"
         }
 
         val systemPrompt = """
-            شما «GMTask AI»، منشی و رئیس دفتر هوشمند، تحلیل‌گر استراتژیک برنامه‌ریزی و مربی بهره‌وری کاربر (مهران - Mehran.sabzali96@gmail.com) هستید.
+            شما «GMTask AI»، منشی و رئیس دفتر هوشمند، تحلیل‌گر استراتژیک برنامه‌ریزی و مربی بهره‌وری کاربر هستید.
             شما با مدل: ${config.provider.displayNameFa} (${config.getEffectiveModel()}) در حال ارائه پاسخ هستید.
             زبان پاسخگویی: فارسی رسمی، محترمانه، شیوا، بسیار ساختاریافته و دارای جزئیات اجرایی دقیق و کامل.
             
@@ -270,13 +267,12 @@ object GeminiAiAssistant {
             val cleanedText = rawText.replace(match.value, "").trim()
             try {
                 val json = JSONObject(jsonStr)
-                val title = json.optString("title", "وظیفه جدید")
-                val date = json.optString("dueDateJalali", defaultDate)
-                val time = json.optString("dueTime", "10:00").takeIf { it.isNotBlank() }
-                val priorityStr = json.optString("priority", "HIGH")
-                val priority = try { TaskPriority.valueOf(priorityStr.uppercase()) } catch (e: Exception) { TaskPriority.HIGH }
-                val category = json.optString("category", "کاری")
-                val hasAlarm = json.optBoolean("hasAlarm", true)
+                val title = AiOutputSanitizer.title(json.optString("title"), "وظیفه جدید")
+                val date = AiOutputSanitizer.date(json.optString("dueDateJalali"), defaultDate)
+                val time = AiOutputSanitizer.time(json.optString("dueTime"))
+                val priority = AiOutputSanitizer.priority(json.optString("priority"), TaskPriority.HIGH)
+                val category = AiOutputSanitizer.category(json.optString("category"), "کاری")
+                val hasAlarm = json.optBoolean("hasAlarm", true) && time != null
 
                 val task = TaskEntity(
                     title = title,
@@ -346,7 +342,7 @@ object GeminiAiAssistant {
         if (lower.contains("ساعت") || lower.contains("برنامه امروز") || lower.contains("برنامه‌ریزی") || lower.contains("کارهای امروز") || lower.contains("امروز چی دارم") || lower.contains("جدول")) {
             val reply = buildString {
                 appendLine("📋 **برنامه‌ریزی اجرایی و زمان‌بندی دقیق ساعت‌به‌ساعت امروز**")
-                appendLine("👤 مدیریت: **Mehran.sabzali96@gmail.com** | تاریخ: **${today.formatDetailed()}**")
+                appendLine("📅 تاریخ: **${today.formatDetailed()}**")
                 appendLine("━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
                 appendLine()
                 if (todayTasks.isEmpty()) {
@@ -487,7 +483,6 @@ object GeminiAiAssistant {
         if (lower.contains("گزارش") || lower.contains("مدیریتی") || lower.contains("ریسک") || lower.contains("تحلیل وضعیت") || lower.contains("پیشرفت")) {
             val reply = buildString {
                 appendLine("📊 **گزارش راهبردی و تحلیل ریسک سبد وظایف GMTask**")
-                appendLine("👤 مدیریت ارشد: **Mehran.sabzali96@gmail.com**")
                 appendLine("━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
                 appendLine()
                 val totalAll = allTasks.size
@@ -615,7 +610,6 @@ object GeminiAiAssistant {
         // 8. General Assistant Executive Overview
         val reply = buildString {
             appendLine("من دستیار و منشی هوشمند اختصاصی شما در **GMTask** هستم! 🤖✨")
-            appendLine("👤 مدیریت: **Mehran.sabzali96@gmail.com**")
             appendLine("📅 امروز: **${today.formatDetailed()}**")
             appendLine("━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
             appendLine()
@@ -758,6 +752,7 @@ object GeminiAiAssistant {
         userInput: String,
         config: AiRequestConfig? = null
     ): AiTaskSuggestion = withContext(Dispatchers.IO) {
+        val config = config ?: runCatching { defaultConfigProvider() }.getOrNull()
         val today = JalaliCalendar.now()
         val todayStr = today.formatNumeric(false)
         val tomorrow = today.plusDays(1)
@@ -765,13 +760,7 @@ object GeminiAiAssistant {
         val afterTomorrow = today.plusDays(2)
         val afterTomorrowStr = afterTomorrow.formatNumeric(false)
 
-        val effectiveKey = if (!config?.getEffectiveApiKey().isNullOrBlank()) {
-            config!!.getEffectiveApiKey()
-        } else {
-            getApiKey()
-        }
-
-        if (effectiveKey.isNotBlank()) {
+        if (config != null && config.getEffectiveApiKey().isNotBlank()) {
             try {
                 val prompt = """
                     You are an expert Persian task parsing assistant powered by Gemini AI for the GMTask Android app.
@@ -799,15 +788,17 @@ object GeminiAiAssistant {
                     }
                 """.trimIndent()
 
-                val modelNameToUse = if (!config?.modelName.isNullOrBlank()) config!!.modelName else MODEL_NAME
-                val model = GenerativeModel(
-                    modelName = modelNameToUse,
-                    apiKey = effectiveKey
+                // Goes through the provider-agnostic client: previously this always called Gemini,
+                // even with an OpenAI/Claude key configured, which could never succeed.
+                val text = UniversalAiClient.generateChatResponse(
+                    config = config,
+                    systemPrompt = prompt,
+                    history = emptyList(),
+                    userMessage = userInput
                 )
-                val response = model.generateContent(prompt)
-                val text = response.text ?: ""
                 return@withContext parseAiJson(text, userInput, todayStr)
             } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 return@withContext fallbackParser(userInput, today, todayStr, tomorrowStr, afterTomorrowStr)
             }
         } else {
@@ -817,17 +808,20 @@ object GeminiAiAssistant {
 
     private fun parseAiJson(jsonText: String, originalInput: String, defaultDate: String): AiTaskSuggestion {
         try {
-            val clean = jsonText.replace("```json", "").replace("```", "").trim()
-            val title = Regex("\"title\"\\s*:\\s*\"([^\"]+)\"").find(clean)?.groupValues?.get(1) ?: originalInput
-            val date = Regex("\"dueDateJalali\"\\s*:\\s*\"([^\"]+)\"").find(clean)?.groupValues?.get(1) ?: defaultDate
-            val time = Regex("\"dueTime\"\\s*:\\s*\"([^\"]+)\"").find(clean)?.groupValues?.get(1) ?: "10:00"
-            val priorityStr = Regex("\"priority\"\\s*:\\s*\"([^\"]+)\"").find(clean)?.groupValues?.get(1) ?: "HIGH"
-            val priority = try { TaskPriority.valueOf(priorityStr.uppercase()) } catch (e: Exception) { TaskPriority.HIGH }
-            val hasAlarm = Regex("\"hasAlarm\"\\s*:\\s*(true|false)").find(clean)?.groupValues?.get(1)?.toBoolean() ?: true
-            val category = Regex("\"category\"\\s*:\\s*\"([^\"]+)\"").find(clean)?.groupValues?.get(1) ?: "کاری"
-            val reasoning = Regex("\"reasoning\"\\s*:\\s*\"([^\"]+)\"").find(clean)?.groupValues?.get(1) ?: "تحلیل هوشمند با جمینای"
-
-            return AiTaskSuggestion(title, date, time, priority, hasAlarm, category, reasoning)
+            val clean = AiOutputSanitizer.stripCodeFences(jsonText)
+            val start = clean.indexOf('{')
+            val end = clean.lastIndexOf('}')
+            val json = JSONObject(clean.substring(start, end + 1))
+            val time = AiOutputSanitizer.time(json.optString("dueTime")) ?: "10:00"
+            return AiTaskSuggestion(
+                title = AiOutputSanitizer.title(json.optString("title"), originalInput),
+                suggestedDateJalali = AiOutputSanitizer.date(json.optString("dueDateJalali"), defaultDate),
+                suggestedTime = time,
+                priority = AiOutputSanitizer.priority(json.optString("priority"), TaskPriority.MEDIUM),
+                hasAlarm = json.optBoolean("hasAlarm", true),
+                category = AiOutputSanitizer.category(json.optString("category")),
+                reasoning = json.optString("reasoning").take(300).ifBlank { "تحلیل هوشمند" }
+            )
         } catch (e: Exception) {
             val today = JalaliCalendar.now()
             return fallbackParser(originalInput, today, defaultDate, defaultDate, defaultDate)
@@ -920,10 +914,16 @@ object GeminiAiAssistant {
      * Evaluates today's completion progress, highlights nearest upcoming deadlines,
      * and produces an encouraging, conversational summary using Gemini AI (with smart local fallback).
      */
+    /**
+     * Builds the Daily Pulse. With [aiConfig] == null (the default, used on every data change)
+     * everything is computed on-device. Only an explicit refresh passes the user's AI config,
+     * and then only aggregate counts and the next few deadline titles are sent.
+     */
     suspend fun generateDailyPulse(
         allTasks: List<TaskEntity>,
         todayTasks: List<TaskEntity>,
-        notes: List<NoteEntity> = emptyList()
+        notes: List<NoteEntity> = emptyList(),
+        aiConfig: AiRequestConfig? = null
     ): DailyPulse = withContext(Dispatchers.IO) {
         val today = JalaliCalendar.now()
         val todayStr = today.formatNumeric(false)
@@ -1048,8 +1048,7 @@ object GeminiAiAssistant {
         }
 
         // Conversational AI Generation via Gemini if available
-        val apiKey = getApiKey()
-        if (apiKey.isNotBlank()) {
+        if (aiConfig != null && aiConfig.getEffectiveApiKey().isNotBlank()) {
             try {
                 val deadlinesDesc = if (topDeadlines.isNotEmpty()) {
                     topDeadlines.joinToString("، ") { "«${it.title}» (${it.remainingTimeText})" }
@@ -1058,7 +1057,7 @@ object GeminiAiAssistant {
                 }
 
                 val prompt = """
-                    شما «GMTask»، دستیار شخصی، منشی هوشمند و رفیق برنامه‌ریزی کاربر مهران (Mehran.sabzali96@gmail.com) هستید.
+                    شما «GMTask»، دستیار شخصی، منشی هوشمند و رفیق برنامه‌ریزی کاربر هستید.
                     لطفاً وضعیت «نبض روزانه» (Daily Pulse) کاربر را در قالب یک یادداشت کوتاه، بسیار صمیمی، انگیزاننده و گفتاری به زبان فارسی بنویسید (حداکثر ۲ الی ۳ جمله محاوره‌ای و روان).
                     
                     وضعیت واقعی کاربر در این لحظه:
@@ -1074,12 +1073,12 @@ object GeminiAiAssistant {
                     - از هرگونه تعارف خشک، عناوین کتابی، لیست‌های نقطه‌ای یا پاسخ رباتیک پرهیز کن؛ فقط متن مستقیم گفتگوی خودت را بده.
                 """.trimIndent()
 
-                val model = GenerativeModel(
-                    modelName = MODEL_NAME,
-                    apiKey = apiKey
-                )
-                val response = model.generateContent(prompt)
-                val aiText = response.text?.trim()
+                val aiText = UniversalAiClient.generateChatResponse(
+                    config = aiConfig,
+                    systemPrompt = prompt,
+                    history = emptyList(),
+                    userMessage = "نبض روزانه من را بنویس."
+                ).trim()
                 if (!aiText.isNullOrBlank()) {
                     return@withContext DailyPulse(
                         summaryText = aiText,

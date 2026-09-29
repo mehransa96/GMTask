@@ -1,25 +1,58 @@
 package com.example.data
 
-import android.content.Context
+import androidx.room.withTransaction
+import com.example.calendar.JalaliCalendar
+import com.example.calendar.JalaliDate
 import com.example.util.RecurringTaskHelper
-import com.example.widget.TodayHighPriorityWidgetProvider
 import kotlinx.coroutines.flow.Flow
 
+/**
+ * Side effects that must follow every local change: reminders, cloud sync and widgets.
+ * Kept behind an interface so the repository stays testable without Android services.
+ */
+interface TaskChangeEffects {
+    fun onTasksSaved(tasks: List<TaskEntity>) {}
+    fun onTasksDeleted(tasks: List<TaskEntity>) {}
+    fun onDataChanged() {}
+
+    object None : TaskChangeEffects
+}
+
+/**
+ * The single write path for tasks and notes.
+ *
+ * Every mutation:
+ *  1. stamps [TaskEntity.updatedAt] / marks the row dirty so the sync engine uploads it,
+ *  2. records a [SyncTombstone] in the same transaction when something is deleted, so the
+ *     deletion reaches other devices even if this one is offline right now,
+ *  3. notifies [TaskChangeEffects] (reminders, sync scheduling, widgets).
+ *
+ * ViewModels must not call DAOs directly for writes; doing so would silently skip sync.
+ */
 class TaskRepository(
-    private val context: Context,
-    private val taskDao: TaskDao,
-    private val noteDao: NoteDao
+    private val db: AppDatabase,
+    private val effects: TaskChangeEffects = TaskChangeEffects.None,
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val today: () -> JalaliDate = JalaliCalendar::now
 ) {
+    private val taskDao = db.taskDao()
+    private val noteDao = db.noteDao()
+    private val tombstoneDao = db.syncTombstoneDao()
+
+    // ---------------------------------------------------------------------------------------------
+    // Reads
+    // ---------------------------------------------------------------------------------------------
+
     fun getAllTasks(): Flow<List<TaskEntity>> = taskDao.getAllTasks()
 
     fun getAllTasksOrderedByDate(): Flow<List<TaskEntity>> = taskDao.getAllTasksOrderedByDate()
 
-    fun getAllTasksSortedByDate(): Flow<List<TaskEntity>> = taskDao.getAllTasksSortedByDate()
+    fun getAllTasksSortedByDate(): Flow<List<TaskEntity>> = taskDao.getAllTasksOrderedByDate()
 
     fun getTasksPaged(limit: Int, offset: Int): Flow<List<TaskEntity>> = taskDao.getTasksPaged(limit, offset)
 
     fun getTasksByDate(date: String): Flow<List<TaskEntity>> = taskDao.getTasksByDate(date)
- 
+
     fun getTasksByCategory(category: String): Flow<List<TaskEntity>> = taskDao.getTasksByCategory(category)
 
     fun getTasksByDateAndCategory(date: String, category: String): Flow<List<TaskEntity>> =
@@ -30,105 +63,228 @@ class TaskRepository(
     fun getHighPriorityTasksForDate(date: String): Flow<List<TaskEntity>> =
         taskDao.getHighPriorityTasksForDate(date)
 
-    suspend fun getTaskById(id: Long): TaskEntity? = taskDao.getTaskById(id)
-
-    // =============================================================================================
-    // RECURRING TASKS
-    // =============================================================================================
-
     fun getAllRecurringTasks(): Flow<List<TaskEntity>> = taskDao.getAllRecurringTasks()
-
-    suspend fun getAllRecurringTasksSync(): List<TaskEntity> = taskDao.getAllRecurringTasksSync()
 
     fun getRecurringSeries(parentTaskId: Long): Flow<List<TaskEntity>> = taskDao.getRecurringSeries(parentTaskId)
 
-    suspend fun getRecurringSeriesSync(parentTaskId: Long): List<TaskEntity> = taskDao.getRecurringSeriesSync(parentTaskId)
+    suspend fun getTaskById(id: Long): TaskEntity? = taskDao.getTaskById(id)
 
-    private fun safeUpdateWidgets() {
-        try {
-            TodayHighPriorityWidgetProvider.updateAllWidgets(context)
-        } catch (_: Throwable) {
-            // Widget update failures should never crash data operations
-        }
-    }
+    suspend fun getAllTasksSync(): List<TaskEntity> = taskDao.getAllTasksSync()
 
-    suspend fun deleteRecurringSeries(parentTaskId: Long) {
-        taskDao.deleteRecurringSeries(parentTaskId)
-        safeUpdateWidgets()
-    }
+    suspend fun getAllRecurringTasksSync(): List<TaskEntity> = taskDao.getAllRecurringTasksSync()
 
-    /**
-     * Checks if a recurring task should spawn its next occurrence when marked completed,
-     * creates it if so, and inserts into database.
-     */
-    suspend fun handleRecurringTaskCompletion(task: TaskEntity): TaskEntity? {
-        if (task.recurrence == TaskRecurrence.NONE) return null
+    suspend fun getRecurringSeriesSync(parentTaskId: Long): List<TaskEntity> =
+        taskDao.getRecurringSeriesSync(parentTaskId)
 
-        val nextTask = RecurringTaskHelper.createNextOccurrence(task) ?: return null
-        val rootParentId = task.parentRecurringTaskId ?: task.id
+    // ---------------------------------------------------------------------------------------------
+    // Task writes
+    // ---------------------------------------------------------------------------------------------
 
-        val existing = taskDao.findOccurrenceByDate(rootParentId, nextTask.dueDateJalali)
-        if (existing == null) {
-            val insertedId = taskDao.insertTask(nextTask)
-            safeUpdateWidgets()
-            return nextTask.copy(id = insertedId)
-        }
-        return null
-    }
+    private fun stamp(task: TaskEntity): TaskEntity = task.copy(
+        syncId = task.syncId.ifBlank { TaskEntity.newSyncId() },
+        updatedAt = maxOf(clock(), task.updatedAt + 1),
+        isDirty = true
+    )
 
     suspend fun insertTask(task: TaskEntity): Long {
-        val id = taskDao.insertTask(task)
-        safeUpdateWidgets()
+        val stamped = stamp(task.copy(id = 0L))
+        val id = db.withTransaction {
+            // Re-inserting a deleted item (e.g. "undo") must cancel its pending deletion.
+            tombstoneDao.delete(stamped.syncId)
+            taskDao.insertTask(stamped)
+        }
+        afterSave(listOf(stamped.copy(id = id)))
         return id
     }
 
     suspend fun updateTask(task: TaskEntity) {
-        taskDao.updateTask(task)
-        safeUpdateWidgets()
+        val stamped = stamp(task)
+        taskDao.updateTask(stamped)
+        afterSave(listOf(stamped))
     }
 
     suspend fun updateTasks(tasks: List<TaskEntity>) {
-        taskDao.updateTasks(tasks)
-        safeUpdateWidgets()
+        if (tasks.isEmpty()) return
+        val stamped = tasks.map { stamp(it) }
+        taskDao.updateTasks(stamped)
+        afterSave(stamped)
     }
 
-    suspend fun deleteTask(task: TaskEntity) {
-        taskDao.deleteTask(task)
-        safeUpdateWidgets()
+    /** Inserts new tasks (id == 0) and updates existing ones. Returns the row id. */
+    suspend fun saveTask(task: TaskEntity): Long =
+        if (task.id == 0L) insertTask(task) else task.id.also { updateTask(task) }
+
+    /**
+     * Marks [task] complete/incomplete. Completing an occurrence of a recurring series creates
+     * the next occurrence atomically (at most once per date). Returns the new occurrence, if any.
+     */
+    suspend fun setTaskCompleted(task: TaskEntity, completed: Boolean): TaskEntity? {
+        val updated = stamp(
+            task.copy(
+                isCompleted = completed,
+                completedTimestamp = if (completed) clock() else null
+            )
+        )
+        val next = db.withTransaction {
+            taskDao.updateTask(updated)
+            if (completed) createNextOccurrenceIfNeeded(updated) else null
+        }
+        afterSave(listOfNotNull(updated, next))
+        return next
     }
+
+    suspend fun setTasksCompleted(tasks: List<TaskEntity>, completed: Boolean): List<TaskEntity> {
+        if (tasks.isEmpty()) return emptyList()
+        val now = clock()
+        val updated = tasks.map {
+            stamp(it.copy(isCompleted = completed, completedTimestamp = if (completed) now else null))
+        }
+        val created = db.withTransaction {
+            taskDao.updateTasks(updated)
+            if (completed) updated.mapNotNull { createNextOccurrenceIfNeeded(it) } else emptyList()
+        }
+        afterSave(updated + created)
+        return created
+    }
+
+    private suspend fun createNextOccurrenceIfNeeded(completed: TaskEntity): TaskEntity? {
+        if (completed.recurrence == TaskRecurrence.NONE) return null
+        val rootId = completed.parentRecurringTaskId ?: completed.id
+        val root = if (rootId == completed.id) completed else taskDao.getTaskById(rootId)
+        val anchorDay = JalaliDate.parse(root?.dueDateJalali)?.day
+        val next = RecurringTaskHelper.createNextOccurrence(
+            task = completed,
+            today = today(),
+            anchorDayOfMonth = anchorDay,
+            nowMillis = clock()
+        ) ?: return null
+        if (taskDao.findOccurrenceByDate(rootId, next.dueDateJalali) != null) return null
+        val id = taskDao.insertTask(next)
+        return next.copy(id = id)
+    }
+
+    suspend fun deleteTask(task: TaskEntity) = deleteTasks(listOf(task))
 
     suspend fun deleteTasks(tasks: List<TaskEntity>) {
-        taskDao.deleteTasks(tasks)
-        safeUpdateWidgets()
+        if (tasks.isEmpty()) return
+        db.withTransaction {
+            taskDao.deleteTasks(tasks)
+            tombstoneDao.insertAll(tasks.map { SyncTombstone(it.syncId, SyncTombstone.TYPE_TASK, clock()) })
+        }
+        afterDelete(tasks)
     }
 
     suspend fun deleteTaskById(id: Long) {
-        taskDao.deleteTaskById(id)
-        safeUpdateWidgets()
+        taskDao.getTaskById(id)?.let { deleteTask(it) }
     }
 
-    suspend fun getAllTasksSync(): List<TaskEntity> = taskDao.getAllTasksSync()
-
-    suspend fun importTasks(tasks: List<TaskEntity>) {
-        taskDao.insertTasks(tasks)
-        safeUpdateWidgets()
+    suspend fun deleteRecurringSeries(parentTaskId: Long) {
+        deleteTasks(taskDao.getRecurringSeriesSync(parentTaskId))
     }
 
-    suspend fun replaceAllTasks(tasks: List<TaskEntity>) {
-        taskDao.deleteAllTasks()
-        taskDao.insertTasks(tasks)
-        safeUpdateWidgets()
+    suspend fun deleteCompletedTasks(): Int {
+        val completed = taskDao.getCompletedTasks()
+        deleteTasks(completed)
+        return completed.size
     }
+
+    suspend fun deleteAllTasks() {
+        deleteTasks(taskDao.getAllTasksSync())
+    }
+
+    /**
+     * Imports tasks from a backup. Items whose [TaskEntity.syncId] already exists are updated
+     * instead of duplicated, local ids are re-assigned, and recurring-series parent links are
+     * remapped to the new ids. Returns the number of imported tasks.
+     */
+    suspend fun importTasks(tasks: List<TaskEntity>, replaceExisting: Boolean): Int {
+        if (tasks.isEmpty()) return 0
+        val deleted = if (replaceExisting) taskDao.getAllTasksSync() else emptyList()
+        val saved = mutableListOf<TaskEntity>()
+        db.withTransaction {
+            if (replaceExisting) {
+                taskDao.deleteAllTasks()
+                tombstoneDao.insertAll(deleted.map { SyncTombstone(it.syncId, SyncTombstone.TYPE_TASK, clock()) })
+            }
+            val idMap = HashMap<Long, Long>()
+            // Roots first so children can be linked to their parent's new id.
+            for (task in tasks.sortedBy { it.parentRecurringTaskId != null }) {
+                val existing = task.syncId.takeIf { it.isNotBlank() }?.let { taskDao.getTaskBySyncId(it) }
+                val parent = task.parentRecurringTaskId?.let { idMap[it] }
+                val row = stamp(task.copy(id = existing?.id ?: 0L, parentRecurringTaskId = parent))
+                val newId = if (existing != null) {
+                    taskDao.updateTask(row); existing.id
+                } else {
+                    taskDao.insertTask(row)
+                }
+                tombstoneDao.delete(row.syncId)
+                if (task.id != 0L) idMap[task.id] = newId
+                saved += row.copy(id = newId)
+            }
+        }
+        if (deleted.isNotEmpty()) afterDelete(deleted.filter { d -> saved.none { it.syncId == d.syncId } })
+        afterSave(saved)
+        return saved.size
+    }
+
+    private fun afterSave(tasks: List<TaskEntity>) {
+        effects.onTasksSaved(tasks)
+        effects.onDataChanged()
+    }
+
+    private fun afterDelete(tasks: List<TaskEntity>) {
+        effects.onTasksDeleted(tasks)
+        effects.onDataChanged()
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Notes
+    // ---------------------------------------------------------------------------------------------
 
     fun getAllNotes(): Flow<List<NoteEntity>> = noteDao.getAllNotes()
 
     fun getNoteByDate(date: String): Flow<NoteEntity?> = noteDao.getNoteByDate(date)
 
-    suspend fun saveNote(note: NoteEntity) = noteDao.insertOrUpdateNote(note)
+    suspend fun getAllNotesSync(): List<NoteEntity> = noteDao.getAllNotesSync()
 
-    suspend fun deleteNote(note: NoteEntity) = noteDao.deleteNote(note)
+    suspend fun saveNote(note: NoteEntity): Long {
+        val stamped = note.copy(
+            syncId = note.syncId.ifBlank { java.util.UUID.randomUUID().toString() },
+            updatedAt = maxOf(clock(), note.updatedAt + 1),
+            isDirty = true
+        )
+        val id = noteDao.insertOrUpdateNote(stamped)
+        effects.onDataChanged()
+        return id
+    }
 
-    suspend fun deleteNoteById(id: Long) = noteDao.deleteNoteById(id)
+    /**
+     * Creates or updates the single "daily note" for [date]. A blank [content] deletes it.
+     * Previously every save inserted a new row, silently accumulating duplicates.
+     */
+    suspend fun saveDailyNote(date: String, content: String) {
+        val existing = noteDao.getNoteByDateSync(date)
+        when {
+            content.isBlank() && existing != null -> deleteNote(existing)
+            content.isBlank() -> Unit
+            existing != null -> saveNote(existing.copy(content = content))
+            else -> saveNote(NoteEntity(dateJalali = date, content = content))
+        }
+    }
 
-    suspend fun deleteNoteByDate(date: String) = noteDao.deleteNoteByDate(date)
+    suspend fun deleteNote(note: NoteEntity) {
+        db.withTransaction {
+            noteDao.deleteNote(note)
+            tombstoneDao.insert(SyncTombstone(note.syncId, SyncTombstone.TYPE_NOTE, clock()))
+        }
+        effects.onDataChanged()
+    }
+
+    suspend fun deleteNoteById(id: Long) {
+        noteDao.getNoteById(id)?.let { deleteNote(it) }
+    }
+
+    suspend fun deleteNoteByDate(date: String) {
+        noteDao.getNotesByDateSync(date).forEach { deleteNote(it) }
+    }
 }

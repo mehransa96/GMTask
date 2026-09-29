@@ -1,2 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<full-backup-content />
+<!-- Android 11 and lower (android:fullBackupContent).
+     Tasks, notes and preferences are backed up so users do not lose data when changing phones.
+     Excluded:
+       - secure_ai_prefs: API keys encrypted with a hardware-bound Keystore key; the key does not
+         move to a new device, so the ciphertext would be useless there, and secrets should not
+         leave the device anyway.
+       - firebase_sync_prefs: per-device sync cursors; restoring them on another device would make
+         it skip downloads. -->
+<full-backup-content>
+    <exclude domain="file" path="datastore/secure_ai_prefs.preferences_pb" />
+    <exclude domain="file" path="datastore/firebase_sync_prefs.preferences_pb" />
+</full-backup-content>

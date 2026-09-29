@@ -1,0 +1,128 @@
+package com.example.ui.screens.calendar
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Celebration
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.calendar.JalaliCalendar
+import com.example.calendar.MonthHolidayItem
+import com.example.calendar.PersianText
+import com.example.ui.util.pressScaleEffect
+
+/** Official holidays of the visible month as tappable chips. */
+@Composable
+internal fun MonthHolidaysCard(
+    month: Int,
+    holidays: List<MonthHolidayItem>,
+    selectedDay: Int?,
+    onSelectDay: (Int) -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Icon(Icons.Default.Celebration, contentDescription = null, tint = HolidayColor, modifier = Modifier.size(16.dp))
+                    Text(
+                        text = "تعطیلات رسمی ${JalaliCalendar.monthName(month)}",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Text(
+                    text = if (holidays.isNotEmpty()) "${PersianText.toPersianDigits(holidays.size.toString())} مناسبت" else "بدون تعطیلی",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (holidays.isNotEmpty()) HolidayColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            if (holidays.isEmpty()) {
+                Text(
+                    text = "در این ماه به جز جمعه‌ها تعطیل رسمی دیگری ثبت نشده است.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    items(holidays, key = { it.day }) { holiday ->
+                        HolidayChip(holiday, isSelected = holiday.day == selectedDay, onClick = { onSelectDay(holiday.day) })
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HolidayChip(holiday: MonthHolidayItem, isSelected: Boolean, onClick: () -> Unit) {
+    val background by animateColorAsState(
+        targetValue = if (isSelected) HolidayColor else HolidayColor.copy(alpha = 0.08f),
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium),
+        label = "holidayChipBackground"
+    )
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = background,
+        border = BorderStroke(1.dp, if (isSelected) HolidayColor else HolidayColor.copy(alpha = 0.35f)),
+        modifier = Modifier.pressScaleEffect(pressedScale = 0.94f).clickable(onClick = onClick).testTag("holiday_chip_${holiday.day}")
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+        ) {
+            Text(
+                text = PersianText.toPersianDigits(holiday.day.toString()),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = if (isSelected) Color.White else HolidayColor
+            )
+            Text(text = "•", fontSize = 11.sp, color = if (isSelected) Color.White.copy(alpha = 0.7f) else HolidayColor.copy(alpha = 0.5f))
+            Text(
+                text = holiday.title,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
