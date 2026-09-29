@@ -35,11 +35,26 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 1
-        versionName = "1.0"
+        versionName = "0.0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
+        }
+    }
+
+    // Release signing comes from the environment (CI secrets), never from the repository.
+    // Without it, release builds fall back to the debug key so the APK is still installable;
+    // such builds cannot later be updated in place by a build signed with the real key.
+    val releaseKeystore = System.getenv("GMTASK_KEYSTORE_PATH")?.let { file(it) }?.takeIf { it.exists() }
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = releaseKeystore
+                storePassword = System.getenv("GMTASK_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("GMTASK_KEY_ALIAS")
+                keyPassword = System.getenv("GMTASK_KEY_PASSWORD")
+            }
         }
     }
 
@@ -51,6 +66,11 @@ android {
             buildConfigField("String", "GEMINI_API_KEY", "\"\"")
             isMinifyEnabled = true
             isShrinkResources = true
+            signingConfig = if (releaseKeystore != null) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
