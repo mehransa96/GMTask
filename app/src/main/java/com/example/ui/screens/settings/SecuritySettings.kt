@@ -1,0 +1,136 @@
+package com.example.ui.screens.settings
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Fingerprint
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.security.BiometricCapability
+import com.example.ui.util.pressScaleEffect
+
+private val AutoLockOptions = listOf(0 to "فوراً", 1 to "۱ دقیقه", 5 to "۵ دقیقه", 15 to "۱۵ دقیقه")
+
+/**
+ * App lock, auto-lock timeout, screenshot protection. The lock can only be switched on when
+ * the device can actually authenticate (biometric or screen lock); otherwise it would be a
+ * setting that silently does nothing.
+ */
+@Composable
+internal fun SecuritySettingsSection(
+    capability: BiometricCapability,
+    isLockEnabled: Boolean,
+    autoLockTimeoutMinutes: Int,
+    isSecureScreenEnabled: Boolean,
+    onLockEnabledChange: (Boolean) -> Unit,
+    onAutoLockTimeoutChange: (Int) -> Unit,
+    onSecureScreenChange: (Boolean) -> Unit,
+    onLockNow: () -> Unit,
+    onTestAuthentication: () -> Unit
+) {
+    SettingsSection(title = "امنیت و حریم خصوصی") {
+        SettingsSwitchRow(
+            title = "قفل برنامه با اثر انگشت یا رمز دستگاه",
+            description = when (capability) {
+                BiometricCapability.AVAILABLE -> "احراز هویت هنگام باز کردن برنامه"
+                BiometricCapability.NONE_ENROLLED -> "برای استفاده، ابتدا قفل صفحه یا اثر انگشت را در تنظیمات گوشی تعریف کنید"
+                BiometricCapability.NOT_SUPPORTED -> "این دستگاه از احراز هویت پشتیبانی نمی‌کند"
+            },
+            checked = isLockEnabled && capability == BiometricCapability.AVAILABLE,
+            enabled = capability == BiometricCapability.AVAILABLE,
+            onCheckedChange = onLockEnabledChange,
+            leading = {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+                    modifier = Modifier.size(42.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.Fingerprint,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
+            }
+        )
+
+        HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+
+        // Screenshot protection is independent of the lock, so it is always available.
+        SettingsSwitchRow(
+            title = "حفظ حریم خصوصی صفحه",
+            description = "جلوگیری از اسکرین‌شات و پنهان کردن محتوا در فهرست برنامه‌های اخیر",
+            checked = isSecureScreenEnabled,
+            onCheckedChange = onSecureScreenChange
+        )
+
+        if (isLockEnabled && capability == BiometricCapability.AVAILABLE) {
+            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+            Text(
+                text = "زمان قفل خودکار پس از خروج از برنامه:",
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                AutoLockOptions.forEach { (minutes, label) ->
+                    val isSelected = autoLockTimeoutMinutes == minutes
+                    FilterChip(
+                        selected = isSelected,
+                        onClick = { onAutoLockTimeoutChange(minutes) },
+                        label = { Text(label, fontSize = 11.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal) },
+                        modifier = Modifier.weight(1f).pressScaleEffect(0.95f)
+                    )
+                }
+            }
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilledTonalButton(
+                    onClick = onLockNow,
+                    modifier = Modifier.weight(1f).pressScaleEffect(0.95f),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+                ) {
+                    Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("قفل فوری برنامه", fontSize = 12.sp)
+                }
+                OutlinedButton(
+                    onClick = onTestAuthentication,
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+                ) {
+                    Icon(Icons.Default.Security, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("تست احراز هویت", fontSize = 12.sp)
+                }
+            }
+        }
+    }
+}

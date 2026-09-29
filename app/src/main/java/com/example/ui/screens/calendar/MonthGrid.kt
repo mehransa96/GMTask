@@ -1,0 +1,219 @@
+package com.example.ui.screens.calendar
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.calendar.JalaliCalendar
+import com.example.calendar.JalaliDate
+import com.example.calendar.PersianHolidays
+import com.example.calendar.PersianText
+import com.example.ui.util.pressScaleEffect
+
+/** Official red for holidays and Fridays, shared by every calendar element. */
+internal val HolidayColor = Color(0xFFE53935)
+
+private val WeekdayInitials = listOf("ش", "ی", "د", "س", "چ", "پ", "ج")
+private const val FRIDAY_INDEX = 6
+
+/** Saturday-first weekday header; Friday (the Iranian weekend) in holiday colour. */
+@Composable
+internal fun WeekdayHeader() {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceAround) {
+            WeekdayInitials.forEachIndexed { index, label ->
+                Text(
+                    text = label,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (index == FRIDAY_INDEX) HolidayColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.width(36.dp),
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+}
+
+/** Month grid that slides left/right when the visible month changes. */
+@Composable
+internal fun MonthGrid(
+    year: Int,
+    month: Int,
+    selectedDate: JalaliDate,
+    today: JalaliDate,
+    taskDates: Set<String>,
+    onSelectDate: (JalaliDate) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    AnimatedContent(
+        targetState = year to month,
+        transitionSpec = {
+            val forward = targetState.first * 12 + targetState.second >= initialState.first * 12 + initialState.second
+            (slideInHorizontally(
+                initialOffsetX = { width -> if (forward) width / 2 else -width / 2 },
+                animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow)
+            ) + fadeIn(tween(220))).togetherWith(
+                slideOutHorizontally(targetOffsetX = { width -> if (forward) -width / 2 else width / 2 }, animationSpec = tween(180)) +
+                    fadeOut(tween(180))
+            )
+        },
+        label = "calendarMonthGrid",
+        modifier = modifier.fillMaxWidth().height(240.dp)
+    ) { (gridYear, gridMonth) ->
+        val daysInMonth = JalaliCalendar.getDaysInMonth(gridYear, gridMonth)
+        val leadingBlanks = JalaliCalendar.getDayOfWeek(gridYear, gridMonth, 1)
+        LazyVerticalGrid(columns = GridCells.Fixed(7), modifier = Modifier.fillMaxSize()) {
+            items(leadingBlanks + daysInMonth) { index ->
+                if (index < leadingBlanks) {
+                    Spacer(modifier = Modifier.size(38.dp))
+                } else {
+                    val date = JalaliDate(gridYear, gridMonth, index - leadingBlanks + 1)
+                    DayCell(
+                        date = date,
+                        isSelected = date == selectedDate,
+                        isToday = date == today,
+                        hasTasks = date.formatNumeric(false) in taskDates,
+                        onClick = { onSelectDate(date) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayCell(date: JalaliDate, isSelected: Boolean, isToday: Boolean, hasTasks: Boolean, onClick: () -> Unit) {
+    val holiday = remember(date) { PersianHolidays.getHoliday(date.year, date.month, date.day) }
+    val isFriday = remember(date) { date.dayOfWeek() == FRIDAY_INDEX }
+    val colors = MaterialTheme.colorScheme
+
+    val scale by animateFloatAsState(
+        targetValue = if (isSelected) 1.08f else 1.0f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "calendarDayScale"
+    )
+    val background by animateColorAsState(
+        targetValue = when {
+            isSelected -> colors.primary
+            isToday -> colors.primaryContainer.copy(alpha = 0.5f)
+            holiday != null -> HolidayColor.copy(alpha = 0.12f)
+            isFriday -> HolidayColor.copy(alpha = 0.06f)
+            else -> Color.Transparent
+        },
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium),
+        label = "calendarDayBackground"
+    )
+    val shape = RoundedCornerShape(10.dp)
+    val border = when {
+        isToday && !isSelected -> Modifier.border(1.dp, colors.primary.copy(alpha = 0.6f), shape)
+        holiday != null && !isSelected -> Modifier.border(1.dp, HolidayColor.copy(alpha = 0.35f), shape)
+        else -> Modifier
+    }
+
+    // Colour and dots are not enough for TalkBack users, so the cell describes itself in words.
+    val description = buildString {
+        append(date.getDayOfWeekName()).append("، ")
+        append(PersianText.toPersianDigits(date.day.toString())).append(' ').append(date.getMonthName())
+        if (isToday) append("، امروز")
+        if (holiday != null) append("، تعطیل: ").append(holiday.title)
+        if (hasTasks) append("، دارای وظیفه")
+    }
+
+    Box(
+        modifier = Modifier
+            .padding(2.dp)
+            .height(38.dp)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(shape)
+            .background(background)
+            .then(border)
+            .pressScaleEffect(pressedScale = 0.92f)
+            .clickable(onClick = onClick)
+            .clearAndSetSemantics {
+                contentDescription = description
+                role = Role.Button
+                selected = isSelected
+            }
+            .testTag("calendar_day_${date.day}"),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Text(
+                text = PersianText.toPersianDigits(date.day.toString()),
+                fontSize = 13.sp,
+                fontWeight = if (isSelected || isToday || holiday != null || isFriday) FontWeight.Bold else FontWeight.SemiBold,
+                color = when {
+                    isSelected -> colors.onPrimary
+                    holiday != null || isFriday -> HolidayColor
+                    isToday -> colors.primary
+                    else -> colors.onSurface
+                }
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.height(5.dp)
+            ) {
+                if (holiday != null) Dot(if (isSelected) colors.onPrimary else HolidayColor)
+                if (hasTasks) Dot(if (isSelected) colors.onPrimary else colors.primary)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Dot(color: Color) {
+    Box(modifier = Modifier.size(4.dp).clip(CircleShape).background(color))
+}

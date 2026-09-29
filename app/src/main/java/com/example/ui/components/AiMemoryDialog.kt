@@ -25,14 +25,14 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.data.AiUserMemoryEntity
-import com.example.ui.TaskViewModel
+import com.example.ui.AssistantViewModel
 import com.example.ui.theme.LowEmerald
 import com.example.ui.theme.UrgentRed
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AiMemoryDialog(
-    viewModel: TaskViewModel,
+    viewModel: AssistantViewModel,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current

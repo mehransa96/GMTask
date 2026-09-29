@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -33,7 +34,12 @@ import com.example.calendar.JalaliCalendar
 import com.example.calendar.JalaliDate
 import com.example.data.TaskEntity
 import com.example.security.BiometricAuthManager
+import com.example.ui.AppViewModel
+import com.example.ui.AssistantViewModel
+import com.example.ui.CalendarViewModel
 import com.example.ui.MainTab
+import com.example.ui.NotesViewModel
+import com.example.ui.SettingsViewModel
 import com.example.ui.TaskCrudViewModel
 import com.example.ui.TaskViewModel
 import com.example.ui.components.AddTaskBottomSheet
@@ -48,28 +54,32 @@ import com.example.widget.TodayHighPriorityWidgetProvider
 
 class MainActivity : FragmentActivity() {
 
+    private val appViewModel: AppViewModel by viewModels()
     private val viewModel: TaskViewModel by viewModels()
+    private val settingsViewModel: SettingsViewModel by viewModels()
+    private val notesViewModel: NotesViewModel by viewModels()
+    private val calendarViewModel: CalendarViewModel by viewModels()
+    private val assistantViewModel: AssistantViewModel by viewModels()
     private val taskCrudViewModel: TaskCrudViewModel by viewModels()
-    private var lastBackgroundTimestamp: Long = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         enableEdgeToEdge()
 
         val shouldOpenAddTask = intent.getBooleanExtra(TodayHighPriorityWidgetProvider.EXTRA_OPEN_ADD_TASK, false)
+        val openTaskId = intent.getLongExtra(com.example.worker.NotificationWorker.EXTRA_OPEN_TASK_ID, 0L)
 
         setContent {
-            val isDarkTheme by viewModel.isDarkTheme.collectAsStateWithLifecycle()
-            val currentTab by viewModel.currentTab.collectAsStateWithLifecycle()
-            val isBiometricLockEnabled by viewModel.isBiometricLockEnabled.collectAsStateWithLifecycle()
-            val autoLockTimeoutMinutes by viewModel.autoLockTimeoutMinutes.collectAsStateWithLifecycle()
-            val isSecureScreenEnabled by viewModel.isSecureScreenEnabled.collectAsStateWithLifecycle()
-            val isAppUnlocked by viewModel.isAppUnlocked.collectAsStateWithLifecycle()
+            val isDarkTheme by appViewModel.isDarkTheme.collectAsStateWithLifecycle()
+            val currentTab by appViewModel.currentTab.collectAsStateWithLifecycle()
+            val isSecureScreenEnabled by appViewModel.isSecureScreenEnabled.collectAsStateWithLifecycle()
+            val isAppUnlocked by appViewModel.isAppUnlocked.collectAsStateWithLifecycle()
             val showConfettiBurst by viewModel.showConfettiBurst.collectAsStateWithLifecycle()
             val showAllDoneCelebration by viewModel.showAllDoneCelebration.collectAsStateWithLifecycle()
             val todayPendingCount by viewModel.todayPendingCount.collectAsStateWithLifecycle()
-            val isFirstLaunchAuthDone by viewModel.isFirstLaunchAuthDone.collectAsStateWithLifecycle()
+            val isFirstLaunchAuthDone by appViewModel.isFirstLaunchAuthDone.collectAsStateWithLifecycle()
+            val isLockStateResolved by appViewModel.isLockStateResolved.collectAsStateWithLifecycle()
+            val hasPendingReminders by appViewModel.hasPendingReminders.collectAsStateWithLifecycle()
 
             var editingTask by remember { mutableStateOf<TaskEntity?>(null) }
             var isAddBottomSheetOpen by remember { mutableStateOf(shouldOpenAddTask) }
@@ -84,12 +94,44 @@ class MainActivity : FragmentActivity() {
                 runCatching { biometricManager.checkCapability() }
                     .getOrDefault(com.example.security.BiometricCapability.NOT_SUPPORTED)
             }
-            // Ensure app is always unlocked and ready in emulator preview
-            val isLocked = false
+            // The lock only applies when the device can actually authenticate; otherwise the
+            // user would be locked out of their own data with no way back in.
+            val canAuthenticate = biometricCap == com.example.security.BiometricCapability.AVAILABLE
+            // isAppUnlocked already reflects the preference: AppLockController unlocks
+            // immediately when the lock is disabled, and starts locked otherwise, so protected
+            // content never flashes on cold start.
+            val isLocked = !isAppUnlocked && canAuthenticate
 
-            // Always clear FLAG_SECURE so that the streaming emulator preview panel loads cleanly
-            LaunchedEffect(Unit) {
-                window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            // FLAG_SECURE blocks screenshots, screen recording and the Recents thumbnail.
+            // Enabled by the "secure screen" setting and always while the lock screen is showing.
+            LaunchedEffect(isSecureScreenEnabled, isLocked) {
+                if (isSecureScreenEnabled || isLocked) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
+            }
+
+            // Android 13+: reminders need the runtime notification permission.
+            val notificationPermissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+            ) { /* The reminder worker re-checks the permission at fire time. */ }
+            var askedNotificationPermission by rememberSaveable { mutableStateOf(false) }
+            LaunchedEffect(hasPendingReminders) {
+                if (hasPendingReminders && !askedNotificationPermission &&
+                    android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+                    androidx.core.content.ContextCompat.checkSelfPermission(
+                        this@MainActivity, android.Manifest.permission.POST_NOTIFICATIONS
+                    ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                ) {
+                    askedNotificationPermission = true
+                    notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                }
+            }
+
+            // Opened from a reminder notification: show that task.
+            LaunchedEffect(openTaskId) {
+                if (openTaskId > 0L) appViewModel.loadTask(openTaskId) { editingTask = it }
             }
 
             val triggerAuthentication = remember(biometricManager) {
@@ -99,7 +141,7 @@ class MainActivity : FragmentActivity() {
                         title = "ورود امن به GMTask",
                         subtitle = "برای دسترسی به وظایف، تقویم و یادداشت‌ها هویت خود را تایید کنید",
                         onSuccess = {
-                            viewModel.setAppUnlocked(true)
+                            appViewModel.onAuthenticated()
                             authErrorMessage = null
                         },
                         onError = { error ->
@@ -109,22 +151,13 @@ class MainActivity : FragmentActivity() {
                 }
             }
 
-            // Lifecycle Observer for Background Auto-Locking
+            // Auto-lock and "today" refresh follow the app's foreground/background transitions.
             val lifecycleOwner = LocalLifecycleOwner.current
-            DisposableEffect(lifecycleOwner, isBiometricLockEnabled, autoLockTimeoutMinutes) {
+            DisposableEffect(lifecycleOwner) {
                 val observer = LifecycleEventObserver { _, event ->
                     when (event) {
-                        Lifecycle.Event.ON_STOP -> {
-                            lastBackgroundTimestamp = System.currentTimeMillis()
-                        }
-                        Lifecycle.Event.ON_START -> {
-                            if (isBiometricLockEnabled) {
-                                val timeoutMillis = autoLockTimeoutMinutes * 60 * 1000L
-                                if (lastBackgroundTimestamp > 0L && (System.currentTimeMillis() - lastBackgroundTimestamp >= timeoutMillis)) {
-                                    viewModel.lockAppNow()
-                                }
-                            }
-                        }
+                        Lifecycle.Event.ON_STOP -> appViewModel.onAppBackgrounded()
+                        Lifecycle.Event.ON_START -> appViewModel.onAppForegrounded()
                         else -> Unit
                     }
                 }
@@ -134,9 +167,8 @@ class MainActivity : FragmentActivity() {
                 }
             }
 
-            LaunchedEffect(Unit) {
-                // Ensure state is unlocked so preview panel is fully accessible
-                viewModel.setAppUnlocked(true)
+            LaunchedEffect(isLocked) {
+                if (isLocked) triggerAuthentication()
             }
 
             TaskyarTheme(darkTheme = isDarkTheme) {
@@ -144,7 +176,9 @@ class MainActivity : FragmentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    if (isLocked) {
+                    if (!isLockStateResolved) {
+                        // Until the lock preference is read, show nothing rather than flash content.
+                    } else if (isLocked) {
                         BiometricScreenLock(
                             onUnlockClick = { triggerAuthentication() },
                             errorMessage = authErrorMessage,
@@ -176,7 +210,7 @@ class MainActivity : FragmentActivity() {
                                                     haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                                                 }
                                                 isSettingsOpen = false
-                                                viewModel.setTab(tab)
+                                                appViewModel.setTab(tab)
                                             },
                                             icon = {
                                                 BadgedBox(
@@ -301,7 +335,7 @@ class MainActivity : FragmentActivity() {
                                             isSettingsOpen = false
                                         }
                                         SettingsView(
-                                            viewModel = viewModel,
+                                            viewModel = settingsViewModel,
                                             onBack = { isSettingsOpen = false }
                                         )
                                     } else if (crudOpen) {
@@ -315,7 +349,7 @@ class MainActivity : FragmentActivity() {
                                     } else {
                                         if (tab != MainTab.TASKS) {
                                              BackHandler {
-                                                 viewModel.setTab(MainTab.TASKS)
+                                                 appViewModel.setTab(MainTab.TASKS)
                                              }
                                         }
                                         when (tab) {
@@ -327,18 +361,23 @@ class MainActivity : FragmentActivity() {
                                                      isAddBottomSheetOpen = true
                                                  },
                                                  onOpenSettings = { isSettingsOpen = true },
-                                                 onOpenTaskCrudManager = { isTaskCrudOpen = true }
+                                                 onOpenTaskCrudManager = { isTaskCrudOpen = true },
+                                                 onOpenAiAssistant = { appViewModel.setTab(MainTab.AI_PLANNER) }
                                              )
                                             MainTab.CALENDAR -> CalendarView(
                                                 viewModel = viewModel,
+                                                calendarViewModel = calendarViewModel,
                                                 onEditTask = { task -> editingTask = task },
                                                 onAddNewTaskWithDate = { date ->
                                                     addTaskInitialDate = date
                                                     isAddBottomSheetOpen = true
                                                 }
                                             )
-                                            MainTab.NOTES -> NotesView(viewModel = viewModel)
-                                            MainTab.AI_PLANNER -> AiPlannerView(viewModel = viewModel)
+                                            MainTab.NOTES -> NotesView(viewModel = notesViewModel)
+                                            MainTab.AI_PLANNER -> AiPlannerView(
+                                                viewModel = viewModel,
+                                                assistantViewModel = assistantViewModel
+                                            )
                                             MainTab.WEEKLY_REPORT -> WeeklyReportView(viewModel = viewModel)
                                         }
                                     }
@@ -383,11 +422,11 @@ class MainActivity : FragmentActivity() {
                                     AuthWelcomeDialog(
                                         isOpen = true,
                                         onDismiss = {
-                                            viewModel.setFirstLaunchAuthDone(true)
+                                            appViewModel.setFirstLaunchAuthDone(true)
                                             showAuthWelcomeDialog = false
                                         },
                                         onAuthSuccess = {
-                                            viewModel.setFirstLaunchAuthDone(true)
+                                            appViewModel.setFirstLaunchAuthDone(true)
                                             showAuthWelcomeDialog = false
                                         }
                                     )

@@ -6,142 +6,131 @@ import com.example.data.TaskEntity
 import com.example.data.TaskRecurrence
 
 /**
- * Utility class handling calculation of next recurrence dates and generation of repeated tasks.
- * Fully supports Persian Jalali calendar (days, leap years, month length variations).
- *
- * Created by Mehran Sabzali - GMTask
+ * Calculates recurrence dates and builds the next occurrence of a recurring task.
+ * All date math is done in the Jalali calendar through [JalaliDate], never on strings.
  */
 object RecurringTaskHelper {
 
+    /** Hard stop for catch-up loops so corrupt data can never spin forever. */
+    private const val MAX_CATCH_UP_STEPS = 5_000
+
     /**
-     * Calculates the next due date for a recurring task in Jalali calendar.
+     * Parses the comma separated day-of-week list (Saturday = 0 … Friday = 6).
+     * Invalid entries are ignored; the result is sorted and de-duplicated.
+     */
+    fun parseDaysOfWeek(daysOfWeekStr: String?): List<Int> =
+        daysOfWeekStr.orEmpty()
+            .split(",")
+            .mapNotNull { it.trim().toIntOrNull() }
+            .filter { it in 0..6 }
+            .distinct()
+            .sorted()
+
+    /**
+     * Next due date strictly after [current].
+     *
+     * @param anchorDayOfMonth for monthly recurrence, the day the series was originally created
+     * on. Without it a task on the 31st would drift to the 30th forever after passing through
+     * Mehr; with it, it returns to the 31st in Farvardin–Shahrivar.
+     */
+    fun nextDate(
+        current: JalaliDate,
+        recurrence: TaskRecurrence,
+        interval: Int = 1,
+        daysOfWeek: List<Int> = emptyList(),
+        anchorDayOfMonth: Int? = null
+    ): JalaliDate {
+        val safeInterval = maxOf(1, interval)
+        return when (recurrence) {
+            TaskRecurrence.NONE -> current
+            TaskRecurrence.DAILY -> current.plusDays(safeInterval)
+            TaskRecurrence.WEEKLY -> nextWeeklyDate(current, safeInterval, daysOfWeek)
+            TaskRecurrence.MONTHLY -> {
+                val moved = current.plusMonths(safeInterval)
+                val anchor = anchorDayOfMonth ?: current.day
+                val day = minOf(anchor, JalaliCalendar.getDaysInMonth(moved.year, moved.month))
+                JalaliDate(moved.year, moved.month, day)
+            }
+        }
+    }
+
+    private fun nextWeeklyDate(current: JalaliDate, interval: Int, targetDays: List<Int>): JalaliDate {
+        if (targetDays.isEmpty()) return current.plusDays(interval * 7)
+        val currentDow = current.dayOfWeek()
+        val laterThisWeek = targetDays.firstOrNull { it > currentDow }
+        if (laterThisWeek != null) return current.plusDays(laterThisWeek - currentDow)
+        // Jump to the start (Saturday) of the next active week, then to its first selected day.
+        val daysToNextSaturday = 7 - currentDow
+        val skippedWeeks = (interval - 1) * 7
+        return current.plusDays(daysToNextSaturday + skippedWeeks + targetDays.first())
+    }
+
+    /**
+     * String-based wrapper kept for existing callers. Unparseable input falls back to today,
+     * matching the previous behaviour.
      */
     fun calculateNextDueDate(
         currentDateStr: String,
         recurrence: TaskRecurrence,
         interval: Int = 1,
-        daysOfWeekStr: String? = null
+        daysOfWeekStr: String? = null,
+        anchorDayOfMonth: Int? = null
     ): String {
-        val currentDate = JalaliDate.parse(currentDateStr) ?: JalaliCalendar.now()
-        val safeInterval = maxOf(1, interval)
-
-        val nextDate: JalaliDate = when (recurrence) {
-            TaskRecurrence.NONE -> currentDate
-
-            TaskRecurrence.DAILY -> {
-                currentDate.plusDays(safeInterval)
-            }
-
-            TaskRecurrence.WEEKLY -> {
-                if (!daysOfWeekStr.isNullOrBlank()) {
-                    val targetDays = daysOfWeekStr.split(",")
-                        .mapNotNull { it.trim().toIntOrNull() }
-                        .filter { it in 0..6 }
-                        .sorted()
-
-                    if (targetDays.isNotEmpty()) {
-                        val currentDayOfWeek = JalaliCalendar.getDayOfWeek(currentDate.year, currentDate.month, currentDate.day)
-                        // Find the next active day in the current week
-                        val nextDayInSameWeek = targetDays.firstOrNull { it > currentDayOfWeek }
-
-                        if (nextDayInSameWeek != null) {
-                            val daysToAdd = nextDayInSameWeek - currentDayOfWeek
-                            currentDate.plusDays(daysToAdd)
-                        } else {
-                            // Move to the first selected day of the next repetition week cycle
-                            val firstDayOfTarget = targetDays.first()
-                            val daysToEndOfWeek = (6 - currentDayOfWeek) + 1 // Jump to Saturday (0)
-                            val weeksJump = (safeInterval - 1) * 7
-                            val totalDays = daysToEndOfWeek + weeksJump + firstDayOfTarget
-                            currentDate.plusDays(totalDays)
-                        }
-                    } else {
-                        currentDate.plusDays(safeInterval * 7)
-                    }
-                } else {
-                    currentDate.plusDays(safeInterval * 7)
-                }
-            }
-
-            TaskRecurrence.MONTHLY -> {
-                var newMonth = currentDate.month + safeInterval
-                var newYear = currentDate.year
-                while (newMonth > 12) {
-                    newMonth -= 12
-                    newYear += 1
-                }
-                val daysInNewMonth = JalaliCalendar.getDaysInMonth(newYear, newMonth)
-                val newDay = minOf(currentDate.day, daysInNewMonth)
-                JalaliDate(newYear, newMonth, newDay)
-            }
-        }
-
-        return nextDate.formatNumeric(persianDigits = false)
+        val current = JalaliDate.parse(currentDateStr) ?: JalaliCalendar.now()
+        return nextDate(current, recurrence, interval, parseDaysOfWeek(daysOfWeekStr), anchorDayOfMonth)
+            .formatNumeric(persianDigits = false)
     }
 
-    /**
-     * Checks whether the task is eligible to produce another occurrence.
-     */
+    /** True if [task] may produce an occurrence on [nextDueDateStr] (end date / count limits). */
     fun shouldCreateNextOccurrence(task: TaskEntity, nextDueDateStr: String): Boolean {
         if (task.recurrence == TaskRecurrence.NONE) return false
-
-        // Check if next date exceeds recurrenceEndDate
-        if (!task.recurrenceEndDateJalali.isNullOrBlank()) {
-            if (nextDueDateStr > task.recurrenceEndDateJalali) {
-                return false
-            }
-        }
-
-        // Check if max repeat count limit has been reached
-        if (task.recurrenceCount != null && task.recurrenceCount > 0) {
-            if (task.recurrenceCurrentIndex >= task.recurrenceCount) {
-                return false
-            }
-        }
-
+        val endDate = JalaliDate.parse(task.recurrenceEndDateJalali)
+        val next = JalaliDate.parse(nextDueDateStr) ?: return false
+        if (endDate != null && next > endDate) return false
+        val count = task.recurrenceCount
+        if (count != null && count > 0 && task.recurrenceCurrentIndex >= count) return false
         return true
     }
 
     /**
-     * Generates a new TaskEntity instance for the next repetition cycle.
-     * Returns null if recurrence conditions are no longer met.
+     * Builds the next occurrence of [task], or null when the series has ended.
+     *
+     * If the completed occurrence was overdue, the series catches up to the first date on or
+     * after [today] instead of creating an occurrence that is already overdue. Skipped dates do
+     * not consume the repeat count, since they never became tasks.
      */
-    fun createNextOccurrence(task: TaskEntity): TaskEntity? {
+    fun createNextOccurrence(
+        task: TaskEntity,
+        today: JalaliDate? = null,
+        anchorDayOfMonth: Int? = null,
+        nowMillis: Long = System.currentTimeMillis()
+    ): TaskEntity? {
         if (task.recurrence == TaskRecurrence.NONE) return null
+        val current = JalaliDate.parse(task.dueDateJalali) ?: today ?: JalaliCalendar.now()
+        val days = parseDaysOfWeek(task.recurrenceDaysOfWeek)
 
-        val nextDueDate = calculateNextDueDate(
-            currentDateStr = task.dueDateJalali,
-            recurrence = task.recurrence,
-            interval = task.recurrenceInterval,
-            daysOfWeekStr = task.recurrenceDaysOfWeek
-        )
-
-        if (!shouldCreateNextOccurrence(task, nextDueDate)) {
-            return null
+        var next = nextDate(current, task.recurrence, task.recurrenceInterval, days, anchorDayOfMonth)
+        if (today != null) {
+            var steps = 0
+            while (next < today && steps < MAX_CATCH_UP_STEPS) {
+                next = nextDate(next, task.recurrence, task.recurrenceInterval, days, anchorDayOfMonth)
+                steps++
+            }
         }
+        val nextStr = next.formatNumeric(persianDigits = false)
+        if (!shouldCreateNextOccurrence(task, nextStr)) return null
 
-        val rootParentId = task.parentRecurringTaskId ?: task.id
-
-        return TaskEntity(
-            id = 0L, // New Room record
-            title = task.title,
-            description = task.description,
-            category = task.category,
-            categoryColor = task.categoryColor,
-            priority = task.priority,
-            dueDateJalali = nextDueDate,
-            dueTime = task.dueTime,
+        return task.copy(
+            id = 0L,
+            syncId = TaskEntity.newSyncId(),
+            dueDateJalali = nextStr,
             isCompleted = false,
             completedTimestamp = null,
-            hasAlarm = task.hasAlarm,
-            recurrence = task.recurrence,
-            recurrenceInterval = task.recurrenceInterval,
-            recurrenceDaysOfWeek = task.recurrenceDaysOfWeek,
-            recurrenceEndDateJalali = task.recurrenceEndDateJalali,
-            recurrenceCount = task.recurrenceCount,
             recurrenceCurrentIndex = task.recurrenceCurrentIndex + 1,
-            parentRecurringTaskId = rootParentId,
-            createdAt = System.currentTimeMillis()
+            parentRecurringTaskId = task.parentRecurringTaskId ?: task.id,
+            createdAt = nowMillis,
+            updatedAt = nowMillis,
+            isDirty = true
         )
     }
 }

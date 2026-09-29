@@ -1,14 +1,49 @@
 rules_version = '2';
+
+// GMTask security rules.
+//
+// Every user's data lives under /users/{uid}/... and is readable and writable only by that
+// signed-in user. Everything else is denied, including the legacy /sync_spaces and /devices
+// collections that were previously world readable/writable (any client could read or wipe any
+// user's tasks by guessing a 6 character code).
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /users/{userId}/{document=**} {
-      allow read, write: if true;
+
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
     }
-    match /devices/{deviceId}/{document=**} {
-      allow read, write: if true;
+
+    // Shape checks keep a buggy or malicious client from storing oversized or malformed docs.
+    function validSyncDoc(docId) {
+      let d = request.resource.data;
+      return d.syncId == docId
+        && d.updatedAt is int
+        && d.deleted is bool
+        && d.serverUpdatedAt == request.time
+        && request.resource.size() < 64 * 1024;
     }
+
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+
+      match /tasks/{syncId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId) && validSyncDoc(syncId)
+          && (request.resource.data.deleted == true || request.resource.data.title is string);
+        // Deletions are propagated as tombstones (deleted == true), never as hard deletes.
+        allow delete: if false;
+      }
+
+      match /notes/{syncId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId) && validSyncDoc(syncId)
+          && (request.resource.data.deleted == true || request.resource.data.content is string);
+        allow delete: if false;
+      }
+    }
+
     match /{document=**} {
-      allow read, write: if true;
+      allow read, write: if false;
     }
   }
 }
