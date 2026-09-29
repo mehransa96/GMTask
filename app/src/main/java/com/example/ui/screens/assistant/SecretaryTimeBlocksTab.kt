@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ai.AiTaskSuggestion
 import com.example.ai.AssistantChatMessage
+import com.example.ai.DayPlanner
 import com.example.ai.ChatRole
 import com.example.ai.GeminiAiAssistant
 import com.example.calendar.JalaliCalendar
@@ -69,7 +70,7 @@ internal fun SecretaryTimeBlocksTab(
     modifier: Modifier = Modifier
 ) {
     val blocks = remember(todayTasks) {
-        GeminiAiAssistant.smartScheduleDay(todayTasks)
+        DayPlanner.scheduleDay(todayTasks)
     }
 
     LazyColumn(

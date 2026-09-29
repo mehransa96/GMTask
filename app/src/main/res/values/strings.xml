@@ -5,4 +5,16 @@
     <string name="widget_no_tasks">هیچ وظیفه با اولویت بالایی برای امروز باقی نمانده است 🎉</string>
     <string name="widget_add_task">افزودن وظیفه</string>
     <string name="widget_refresh">بروزرسانی</string>
+    <string name="widget_time_all_day">امروز</string>
+    <string name="widget_priority_urgent">فوری</string>
+    <string name="widget_priority_high">بالا</string>
+
+    <!-- Reminder notifications -->
+    <string name="notification_channel_reminders">یادآورهای وظایف GMTask</string>
+    <string name="notification_channel_reminders_description">اعلان‌های مربوط به زمان سررسید و یادآور وظایف</string>
+    <string name="notification_reminder_at_time">ساعت %1$s</string>
+    <string name="notification_reminder_due_now">زمان انجام این کار فرا رسیده است</string>
+    <string name="notification_public_title">یادآور GMTask</string>
+    <string name="notification_public_text">یک کار برنامه‌ریزی‌شده دارید</string>
+    <string name="notification_action_done">انجام شد</string>
 </resources>
