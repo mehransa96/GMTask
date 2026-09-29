@@ -128,7 +128,7 @@ fun GeminiImagePlannerTab(
                 },
                 shape = RoundedCornerShape(10.dp),
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                modifier = Modifier.height(34.dp).testTag("select_base_image_button")
+                modifier = Modifier.heightIn(min = 34.dp).testTag("select_base_image_button")
             ) {
                 Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
@@ -222,7 +222,7 @@ fun GeminiImagePlannerTab(
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp)
+                .heightIn(min = 48.dp)
                 .testTag("generate_image_button")
         ) {
             if (isGenerating) {

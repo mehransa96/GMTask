@@ -195,7 +195,7 @@ fun AuthWelcomeDialog(
                                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(52.dp)
+                                        .heightIn(min = 52.dp)
                                         .bouncyClickable { }
                                         .testTag("btn_google_signin")
                                 ) {
@@ -234,7 +234,7 @@ fun AuthWelcomeDialog(
                                     shape = RoundedCornerShape(14.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(50.dp)
+                                        .heightIn(min = 50.dp)
                                         .bouncyClickable { }
                                         .testTag("btn_email_signin_toggle")
                                 ) {
@@ -277,7 +277,7 @@ fun AuthWelcomeDialog(
                                     shape = RoundedCornerShape(14.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .bouncyClickable { }
                                         .testTag("btn_guest_mode")
                                 ) {
@@ -409,7 +409,7 @@ fun AuthWelcomeDialog(
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("btn_submit_email_auth")
                                 ) {
                                     if (isLoading) {

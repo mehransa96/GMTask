@@ -177,7 +177,7 @@ fun GeminiLiveVoiceTab(
             },
             enabled = !isThinking && userPromptText.isNotBlank(),
             shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.fillMaxWidth().height(46.dp).testTag("send_live_voice_prompt_button")
+            modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp).testTag("send_live_voice_prompt_button")
         ) {
             if (isThinking) {
                 CircularProgressIndicator(modifier = Modifier.size(18.dp), color = MaterialTheme.colorScheme.onPrimary)
