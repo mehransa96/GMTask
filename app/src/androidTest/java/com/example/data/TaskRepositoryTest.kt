@@ -43,11 +43,17 @@ class TaskRepositoryTest {
 
     @Test
     fun writesAreStampedDirtyAndSurfaceSideEffects() = runBlocking {
-        val id = repo.insertTask(TaskEntity(title = "a", dueDateJalali = "1403/07/01", isDirty = false))
+        // updatedAt = max(clock, previous + 1). The entity's own default is the real wall clock,
+        // so the fake clock only shows when the incoming value is older (as for rows from disk).
+        val id = repo.insertTask(TaskEntity(title = "a", dueDateJalali = "1403/07/01", isDirty = false, updatedAt = 0L))
         val row = db.taskDao().getTaskById(id)!!
         assertTrue(row.isDirty)
         assertEquals(1_000L, row.updatedAt)
         assertEquals(id, saved.single().id)
+
+        // A value ahead of the clock still moves forward, never backwards (LWW needs monotonic stamps).
+        repo.updateTask(row.copy(updatedAt = 5_000L))
+        assertEquals(5_001L, db.taskDao().getTaskById(id)!!.updatedAt)
     }
 
     @Test
