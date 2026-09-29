@@ -31,7 +31,7 @@ class TodayHighPriorityWidgetProvider : AppWidgetProvider() {
                 val views = RemoteViews(context.packageName, R.layout.widget_today_tasks)
 
                 val today = JalaliCalendar.now()
-                val todayStrFa = "${today.day} ${today.getMonthName()} ${today.year}"
+                val todayStrFa = com.example.calendar.PersianText.toPersianDigits("${today.day} ${today.getMonthName()} ${today.year}")
                 views.setTextViewText(R.id.widget_subtitle, todayStrFa)
 
                 // Setup ListView Service intent

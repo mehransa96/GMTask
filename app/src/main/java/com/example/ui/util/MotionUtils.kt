@@ -336,7 +336,7 @@ fun AnimatedNumberCounter(
     )
 
     Text(
-        text = "$prefix$animatedCount$suffix",
+        text = "$prefix${com.example.calendar.PersianText.toPersianDigits(animatedCount.toString())}$suffix",
         style = textStyle,
         color = textColor,
         modifier = modifier

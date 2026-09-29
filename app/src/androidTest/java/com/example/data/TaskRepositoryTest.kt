@@ -113,4 +113,26 @@ class TaskRepositoryTest {
         assertTrue(db.noteDao().getAllNotesSync().isEmpty())
         assertFalse(db.syncTombstoneDao().getAll().isEmpty())
     }
+
+    @Test
+    fun updateNeverReplacesTheSyncIdentity() = runBlocking {
+        val id = repo.insertTask(TaskEntity(title = "a", dueDateJalali = "1403/07/01", createdAt = 5L))
+        val stored = db.taskDao().getTaskById(id)!!
+        // A caller that rebuilt the entity from scratch: same row id, fresh sync id and createdAt.
+        repo.updateTask(TaskEntity(id = id, title = "b", dueDateJalali = "1403/07/02"))
+        val updated = db.taskDao().getTaskById(id)!!
+        assertEquals("b", updated.title)
+        assertEquals(stored.syncId, updated.syncId)
+        assertEquals(5L, updated.createdAt)
+        assertEquals(stored.syncId, saved.last().syncId)
+    }
+
+    @Test
+    fun listsOrderPriorityByImportance() = runBlocking {
+        listOf(TaskPriority.LOW, TaskPriority.HIGH, TaskPriority.MEDIUM, TaskPriority.URGENT).forEach {
+            repo.insertTask(TaskEntity(title = it.name, dueDateJalali = "1403/07/01", priority = it))
+        }
+        val ordered = db.taskDao().getAllTasksSync().map { it.priority }
+        assertEquals(listOf(TaskPriority.URGENT, TaskPriority.HIGH, TaskPriority.MEDIUM, TaskPriority.LOW), ordered)
+    }
 }

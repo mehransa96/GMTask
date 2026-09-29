@@ -21,6 +21,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -34,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.calendar.JalaliCalendar
 import com.example.calendar.JalaliDate
+import com.example.util.TaskTimeInput
 import com.example.data.TaskCategories
 import com.example.data.TaskEntity
 import com.example.data.TaskPriority
@@ -73,6 +77,27 @@ fun TaskEditDialog(
     var hasEndDate by remember { mutableStateOf(!task?.recurrenceEndDateJalali.isNullOrBlank()) }
     var recurrenceEndDateJalali by remember {
         mutableStateOf(task?.recurrenceEndDateJalali ?: initialDate.plusDays(30).formatNumeric(false))
+    }
+
+    var formError by remember { mutableStateOf<TaskFormError?>(null) }
+    fun formFields() = TaskFormFields(
+        title = title,
+        description = description,
+        category = category,
+        categoryColor = TaskCategories.getColorHex(category),
+        priority = priority,
+        dueDateJalali = dueDateJalali,
+        dueTimeInput = dueTime,
+        hasAlarm = hasAlarm,
+        recurrence = recurrence,
+        recurrenceInterval = recurrenceInterval,
+        daysOfWeek = selectedDaysOfWeek,
+        hasEndDate = hasEndDate,
+        recurrenceEndDateJalali = recurrenceEndDateJalali
+    )
+    // A form-level error goes away as soon as the user changes what caused it.
+    LaunchedEffect(title, dueDateJalali, recurrence, hasEndDate, recurrenceEndDateJalali) {
+        if (formError != TaskFormError.INVALID_TIME) formError = null
     }
 
     var showVoiceDialog by remember { mutableStateOf(false) }
@@ -228,8 +253,15 @@ fun TaskEditDialog(
                 // Time Row with interactive TimePicker dialog
                 OutlinedTextField(
                     value = dueTime,
-                    onValueChange = { dueTime = it },
+                    onValueChange = {
+                        dueTime = it
+                        if (formError == TaskFormError.INVALID_TIME) formError = null
+                    },
                     label = { Text("ساعت انجام وظیفه (اختیاری)") },
+                    isError = formError == TaskFormError.INVALID_TIME,
+                    supportingText = if (formError == TaskFormError.INVALID_TIME) {
+                        { Text(TaskFormError.INVALID_TIME.messageFa) }
+                    } else null,
                     placeholder = { Text("بدون ساعت (انجام در طول روز)") },
                     singleLine = true,
                     leadingIcon = {
@@ -253,7 +285,7 @@ fun TaskEditDialog(
                             }
                             IconButton(
                                 onClick = {
-                                    val parts = dueTime.split(":")
+                                    val parts = ((TaskTimeInput.parse(dueTime) as? TaskTimeInput.Result.Valid)?.hhmm ?: "").split(":")
                                     val initialHour = parts.getOrNull(0)?.toIntOrNull() ?: 10
                                     val initialMinute = parts.getOrNull(1)?.toIntOrNull() ?: 0
                                     TimePickerDialog(
@@ -617,6 +649,19 @@ fun TaskEditDialog(
 
                 Spacer(modifier = Modifier.height(20.dp))
 
+                // The time error is shown on its field; other validation errors appear here.
+                formError?.takeIf { it != TaskFormError.INVALID_TIME }?.let { error ->
+                    Text(
+                        text = error.messageFa,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 8.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite }
+                    )
+                }
+
                 // Actions
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -654,34 +699,13 @@ fun TaskEditDialog(
                         Spacer(modifier = Modifier.width(8.dp))
                         Button(
                             onClick = {
-                                if (title.isNotBlank()) {
+                                val fields = formFields()
+                                val error = TaskForm.validate(fields)
+                                if (error != null) {
+                                    formError = error
+                                } else {
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    val daysOfWeekString = if (recurrence == TaskRecurrence.WEEKLY && selectedDaysOfWeek.isNotEmpty()) {
-                                        selectedDaysOfWeek.sorted().joinToString(",")
-                                    } else null
-
-                                    onSave(
-                                        TaskEntity(
-                                            id = task?.id ?: 0,
-                                            title = title.trim(),
-                                            description = description.trim(),
-                                            category = category,
-                                            categoryColor = TaskCategories.getColorHex(category),
-                                            priority = priority,
-                                            dueDateJalali = dueDateJalali,
-                                            dueTime = dueTime.ifBlank { null },
-                                            isCompleted = task?.isCompleted ?: false,
-                                            completedTimestamp = task?.completedTimestamp,
-                                            hasAlarm = hasAlarm,
-                                            recurrence = recurrence,
-                                            recurrenceInterval = if (recurrence != TaskRecurrence.NONE) recurrenceInterval else 1,
-                                            recurrenceDaysOfWeek = daysOfWeekString,
-                                            recurrenceEndDateJalali = if (recurrence != TaskRecurrence.NONE && hasEndDate) recurrenceEndDateJalali else null,
-                                            recurrenceCount = task?.recurrenceCount,
-                                            recurrenceCurrentIndex = task?.recurrenceCurrentIndex ?: 1,
-                                            parentRecurringTaskId = task?.parentRecurringTaskId
-                                        )
-                                    )
+                                    onSave(TaskForm.build(task, fields))
                                 }
                             },
                             enabled = title.isNotBlank(),
