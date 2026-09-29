@@ -58,7 +58,7 @@ Legend: ✅ fixed in this change · 🟡 partially addressed · ⏳ open
 | # | Item | Notes |
 |---|---|---|
 | P2-1 | `TaskViewModel` (~1.2k lines) mixed settings, lock, tasks, notes, calendar, AI chat, sync | ✅ Split into `AppViewModel`, `TaskViewModel`, `SettingsViewModel`, `NotesViewModel`, `CalendarViewModel`, `AssistantViewModel`; shared `UserPreferencesRepository`, `TodayClock`, `AppLockController`. |
-| P2-2 | Oversized composables | ✅ `TaskListView` 1.4k→330 (list logic moved to tested `TaskListStateBuilder`), `AiPlannerView` 1.9k→600, `SettingsView` 900→290, `CalendarView` 890→230, `NotesView` 1k→550; sections live in `screens/{tasks,assistant,settings,calendar,notes}/`. Remaining: `ProductivityHeatmap` (1k), `VoiceToTaskDialog` (1.1k). |
+| P2-2 | Oversized composables | ✅ `TaskListView` 1.4k→330 (list logic moved to tested `TaskListStateBuilder`), `AiPlannerView` 1.9k→600, `SettingsView` 900→290, `CalendarView` 890→230, `NotesView` 1k→550, `ProductivityHeatmap` 1k→180 (+ tested `HeatmapCalculator` in `components/heatmap/`), `VoiceToTaskDialog` 1.1k→250 (+ `VoiceSession`, tested `VoiceTaskDraft` in `components/voice/`); sections live in `screens/{tasks,assistant,settings,calendar,notes}/`. |
 | P2-3 | Navigation via booleans in `MainActivity` | Move to Navigation-Compose routes with `rememberSaveable` state. |
 | P2-4 | Design system | Centralize spacing/shape/elevation tokens; replace hard-coded `sp`/`Color(0xFF…)` in screens. |
 | P2-5 | Dates stored as `YYYY/MM/DD` strings | Works (zero-padded ASCII, now validated at every entry point); a future schema could store epoch days. |
@@ -72,6 +72,26 @@ lock could be enabled on devices without any screen lock (silently doing nothing
 protection was only reachable with the lock on; backup files were read/written on the main
 thread; the calendar's "today", visible month and note draft did not survive midnight, rotation
 or a sync update respectively.
+
+Found and fixed while splitting the heatmap and voice dialog:
+
+* **Heatmap:** with fewer than 8 tasks it mixed an invented "baseline" pattern into the counts;
+  a task without a time was counted in all seven slots of its day; the productivity score was
+  clamped to 40–98% (82% with no data) and the peak day defaulted to Monday. It now shows only
+  real, placed tasks, reports how many tasks have no time, and shows an empty state instead of
+  numbers when there is no data.
+* **Voice dialog:** stopping the recording analysed the partial text and the late final result
+  analysed it again, so two requests raced; launching the system recognizer crashed on devices
+  without one (`ActivityNotFoundException`); the calendar's selected day was ignored for
+  sentences without a date; "quick save" always created a HIGH-priority task with a 10:00
+  reminder.
+* **Local parser** (`LocalTaskParser`, used when no AI key is set and by the voice quick save):
+  Persian digits and number words were not recognised ("ساعت ۴", "ساعت چهار" — Java's `\d` is
+  ASCII-only), any number was taken as an hour ("خرید ۲ کیلو نان" → 02:00), keywords matched
+  inside other words ("شب" in "شبکه"), and "پس فردا" left "پس" in the title. Tasks without a
+  spoken time no longer get an invented 10:00 alarm.
+* Times were formatted with the device locale, producing Persian digits in the stored `dueTime`
+  on Persian-locale phones; they are now formatted with `Locale.ROOT`.
 
 ### P3 — Polish (open)
 
@@ -115,7 +135,8 @@ read anymore; every device keeps its full local copy and uploads it on first sig
   30-year round trip), Persian text normalization, recurrence (month/year/Nowruz boundaries, weekly
   day sets, anchor day, count and end limits, catch-up), sync mapping + conflict resolution,
   legacy sync ids, backup parsing (v2/v3, malformed input), reminder times (Tehran zone), AI output
-  sanitization and error mapping.
+  sanitization and error mapping, the local Persian task parser, heatmap aggregation and the
+  voice task draft rules.
 * **Instrumented tests** (`app/src/androidTest`): v5 → v6 migration against the real v5 schema with
   Room schema validation; repository behaviour (dirty stamping, tombstones + undo, recurring
   completion idempotency, compare-and-set clean, import remapping, daily note).
@@ -126,11 +147,15 @@ read anymore; every device keeps its full local copy and uploads it on first sig
 The environment used for this change could not reach Google's Maven repository, so AGP,
 AndroidX and Firebase could not be resolved and **no Android build could be run**. Validation was:
 
-* All pure-Kotlin domain code and its unit tests compiled and passed on the JVM (61 tests).
+* All pure-Kotlin domain code and its unit tests compiled and passed on the JVM (89 tests).
 * The whole of `app/src/main` typechecks with the Kotlin + Compose compiler against desktop
   Compose Multiplatform (same `androidx.compose.*` API), the real `android.jar`, and small stubs
   for the Google-Maven-only libraries (Room, WorkManager, DataStore, Firebase, Lottie,
   biometric, activity). Annotation processing (Room/KSP) and resources are not covered by this.
+* The **Release APK** workflow (`.github/workflows/release.yml`) runs `testDebugUnitTest` and
+  `assembleRelease` with the real Android toolchain on GitHub's runners. Its first run caught a
+  DataStore `Preferences.Pair` destructuring error and unused library layouts that broke
+  release resource linking; both are fixed.
 
 Before merging, run on a machine with the Android SDK:
 

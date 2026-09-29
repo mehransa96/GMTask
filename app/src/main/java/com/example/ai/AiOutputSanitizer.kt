@@ -19,7 +19,7 @@ object AiOutputSanitizer {
 
     /** Returns `HH:mm` or null. */
     fun time(raw: String?): String? = ReminderTime.parseTime(raw)?.let {
-        "%02d:%02d".format(it.hour, it.minute)
+        String.format(java.util.Locale.ROOT, "%02d:%02d", it.hour, it.minute)
     }
 
     fun priority(raw: String?, fallback: TaskPriority = TaskPriority.MEDIUM): TaskPriority =
