@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.ui.util.rememberReducedMotion
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -35,8 +36,12 @@ fun GeminiLiveVoiceTab(
     var conversationLog by remember { mutableStateOf(listOf<Pair<String, String>>()) }
     var isThinking by remember { mutableStateOf(false) }
 
+    // Decorative motion stops when the system has animations turned off.
+
+    val reducedMotion = rememberReducedMotion()
+
     val infiniteTransition = rememberInfiniteTransition(label = "pulse")
-    val pulseScale by infiniteTransition.animateFloat(
+    val pulseScaleAnimated by infiniteTransition.animateFloat(
         initialValue = 1f,
         targetValue = 1.25f,
         animationSpec = infiniteRepeatable(
@@ -45,6 +50,7 @@ fun GeminiLiveVoiceTab(
         ),
         label = "pulseScale"
     )
+    val pulseScale = if (reducedMotion) 1f else pulseScaleAnimated
 
     Column(
         modifier = modifier
