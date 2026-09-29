@@ -28,6 +28,9 @@ jobs:
         run: ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest
       - name: Debug build
         run: ./gradlew --no-daemon --stacktrace :app:assembleDebug
+      # Instrumented tests need a device; compiling them at least keeps them from rotting.
+      - name: Compile instrumented tests
+        run: ./gradlew --no-daemon --stacktrace :app:compileDebugAndroidTestKotlin
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4

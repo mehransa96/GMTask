@@ -39,6 +39,13 @@ interface NoteDao {
     @Query("UPDATE daily_notes SET isDirty = 1")
     suspend fun markAllDirty()
 
+    @Query("SELECT COUNT(*) FROM daily_notes WHERE isDirty = 1")
+    suspend fun countDirty(): Int
+
+    /** Local wipe only (sign-out); does not create tombstones, so the cloud copy is untouched. */
+    @Query("DELETE FROM daily_notes")
+    suspend fun deleteAllNotes()
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertOrUpdateNote(note: NoteEntity): Long
 

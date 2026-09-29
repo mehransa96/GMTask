@@ -3,6 +3,7 @@ package com.example
 import android.content.Context
 import com.example.data.AiSettingsRepository
 import com.example.data.AppDatabase
+import com.example.data.LocalAccountDataCleaner
 import com.example.data.TaskChangeEffects
 import com.example.data.TaskEntity
 import com.example.data.TaskRepository
@@ -64,6 +65,14 @@ class AppContainer private constructor(context: Context) {
                 refreshWidgets()
             }
         }
+    )
+
+    val localDataCleaner = LocalAccountDataCleaner(
+        db = database,
+        preferences = preferences,
+        sync = syncManager,
+        cancelReminders = reminderScheduler::cancelAll,
+        onDataCleared = ::refreshWidgets
     )
 
     private fun refreshWidgets() {
