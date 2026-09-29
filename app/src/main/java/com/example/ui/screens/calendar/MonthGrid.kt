@@ -1,5 +1,7 @@
 package com.example.ui.screens.calendar
 
+import androidx.compose.foundation.layout.heightIn
+import com.example.calendar.MonthLayout
 import androidx.compose.runtime.ReadOnlyComposable
 import com.example.ui.theme.AppTheme
 import androidx.compose.animation.AnimatedContent
@@ -27,8 +29,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -113,23 +113,29 @@ internal fun MonthGrid(
             )
         },
         label = "calendarMonthGrid",
-        modifier = modifier.fillMaxWidth().height(240.dp)
+        // Sized by its rows: the old fixed 240dp scrolling grid cut off the sixth week of
+        // months that span six weeks, and clipped day numbers at large font sizes.
+        modifier = modifier.fillMaxWidth()
     ) { (gridYear, gridMonth) ->
-        val daysInMonth = JalaliCalendar.getDaysInMonth(gridYear, gridMonth)
-        val leadingBlanks = JalaliCalendar.getDayOfWeek(gridYear, gridMonth, 1)
-        LazyVerticalGrid(columns = GridCells.Fixed(7), modifier = Modifier.fillMaxSize()) {
-            items(leadingBlanks + daysInMonth) { index ->
-                if (index < leadingBlanks) {
-                    Spacer(modifier = Modifier.size(38.dp))
-                } else {
-                    val date = JalaliDate(gridYear, gridMonth, index - leadingBlanks + 1)
-                    DayCell(
-                        date = date,
-                        isSelected = date == selectedDate,
-                        isToday = date == today,
-                        hasTasks = date.formatNumeric(false) in taskDates,
-                        onClick = { onSelectDate(date) }
-                    )
+        Column(modifier = Modifier.fillMaxWidth()) {
+            MonthLayout.weeks(gridYear, gridMonth).forEach { week ->
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    week.forEach { day ->
+                        Box(modifier = Modifier.weight(1f)) {
+                            if (day == null) {
+                                Spacer(modifier = Modifier.height(DAY_CELL_MIN_HEIGHT))
+                            } else {
+                                val date = JalaliDate(gridYear, gridMonth, day)
+                                DayCell(
+                                    date = date,
+                                    isSelected = date == selectedDate,
+                                    isToday = date == today,
+                                    hasTasks = date.formatNumeric(false) in taskDates,
+                                    onClick = { onSelectDate(date) }
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -176,8 +182,9 @@ private fun DayCell(date: JalaliDate, isSelected: Boolean, isToday: Boolean, has
 
     Box(
         modifier = Modifier
+            .fillMaxWidth()
             .padding(2.dp)
-            .height(38.dp)
+            .heightIn(min = DAY_CELL_MIN_HEIGHT - 4.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(shape)
             .background(background)
@@ -220,3 +227,5 @@ private fun DayCell(date: JalaliDate, isSelected: Boolean, isToday: Boolean, has
 private fun Dot(color: Color) {
     Box(modifier = Modifier.size(4.dp).clip(CircleShape).background(color))
 }
+
+private val DAY_CELL_MIN_HEIGHT = 42.dp
