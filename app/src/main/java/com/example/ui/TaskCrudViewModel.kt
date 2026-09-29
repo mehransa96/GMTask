@@ -80,7 +80,10 @@ sealed interface TaskUiEvent {
  *
  * Created by Mehran Sabzali - GMTask
  */
-class TaskCrudViewModel(
+// @JvmOverloads generates the (Application) constructor that the default ViewModel factory looks
+// up by reflection. Without it the app crashed on launch ("Cannot create an instance of class
+// TaskCrudViewModel"); only a device run can reveal this, see AppSmokeTest / ViewModelFactoryTest.
+class TaskCrudViewModel @JvmOverloads constructor(
     application: Application,
     private val repository: TaskRepository = AppContainer.from(application).taskRepository
 ) : AndroidViewModel(application) {
