@@ -137,7 +137,10 @@ fun TaskyarTheme(
         }
     }
 
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+    CompositionLocalProvider(
+        LocalLayoutDirection provides LayoutDirection.Rtl,
+        LocalStatusColors provides if (darkTheme) DarkStatusColors else LightStatusColors
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = Typography,

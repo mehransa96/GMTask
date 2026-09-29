@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
@@ -32,43 +33,36 @@ import java.util.Calendar
 enum class AdviceCategory(
     val titleFa: String,
     val primaryColor: Color,
-    val containerColor: Color,
     val icon: ImageVector
 ) {
     PEAK_FOCUS(
         "تمرکز عمیق (Deep Work)",
         PrimaryBlue,
-        Color(0xFFEFF6FF),
         Icons.Default.Bolt
     ),
     EAT_THE_FROG(
         "قورباغه را قورت بده",
         UrgentRed,
-        Color(0xFFFEF2F2),
         Icons.Default.Psychology
     ),
     QUICK_MOMENTUM(
         "شتاب سریع (قانون ۲ دقیقه)",
         LowEmerald,
-        Color(0xFFECFDF5),
         Icons.Default.Speed
     ),
     RECOVERY_BALANCE(
         "ریکاوری و تعادل ذهنی",
         AccentPurple,
-        Color(0xFFF5F3FF),
         Icons.Default.Spa
     ),
     RISK_MITIGATION(
         "مدیریت ریسک و وظایف معوقه",
         HighOrange,
-        Color(0xFFFFF7ED),
         Icons.Default.WarningAmber
     ),
     MASTERY_CELEBRATION(
         "تثبیت موفقیت روزانه",
         MediumAmber,
-        Color(0xFFFFFBEB),
         Icons.Default.EmojiEvents
     )
 }
@@ -267,7 +261,9 @@ fun ContextAwareAdviceSection(
     Card(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = currentAdvice.category.containerColor.copy(alpha = 0.85f)
+            // Tinted from the accent over the theme surface; the old fixed pastels left the
+            // onSurface text nearly white-on-white in dark mode.
+            containerColor = currentAdvice.category.primaryColor.copy(alpha = 0.10f).compositeOver(MaterialTheme.colorScheme.surface)
         ),
         border = BorderStroke(1.dp, currentAdvice.category.primaryColor.copy(alpha = 0.35f)),
         modifier = modifier.fillMaxWidth()

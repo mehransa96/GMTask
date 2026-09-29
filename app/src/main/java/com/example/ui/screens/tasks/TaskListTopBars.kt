@@ -1,5 +1,6 @@
 package com.example.ui.screens.tasks
 
+import com.example.ui.theme.AppTheme
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -258,7 +259,7 @@ private fun SyncButton(syncState: SyncState, onSyncNow: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val (container, tint, icon) = when (syncState) {
         SyncState.SYNCING -> Triple(colors.primaryContainer.copy(alpha = 0.8f), colors.primary, Icons.Default.Sync)
-        SyncState.SUCCESS -> Triple(Color(0xFFD1FAE5), Color(0xFF059669), Icons.Default.CloudDone)
+        SyncState.SUCCESS -> Triple(AppTheme.status.successContainer, AppTheme.status.success, Icons.Default.CloudDone)
         SyncState.ERROR -> Triple(colors.errorContainer.copy(alpha = 0.8f), colors.error, Icons.Default.CloudOff)
         SyncState.IDLE -> Triple(colors.surfaceVariant.copy(alpha = 0.7f), colors.primary, Icons.Default.CloudSync)
     }

@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.ui.theme.AppTheme
 import android.widget.Toast
 import androidx.compose.animation.*
 import androidx.compose.foundation.BorderStroke
@@ -232,7 +233,7 @@ fun EmailAuthDialog(
                 AnimatedVisibility(visible = successMessage != null) {
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = Color(0xFFD1FAE5),
+                        color = AppTheme.status.successContainer,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(bottom = 12.dp)
@@ -244,14 +245,14 @@ fun EmailAuthDialog(
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,
                                 contentDescription = null,
-                                tint = Color(0xFF059669),
+                                tint = AppTheme.status.success,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = successMessage ?: "",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFF065F46),
+                                color = AppTheme.status.onSuccessContainer,
                                 fontSize = 12.sp
                             )
                         }

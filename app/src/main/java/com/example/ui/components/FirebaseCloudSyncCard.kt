@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.ui.theme.AppTheme
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
@@ -77,7 +78,7 @@ fun FirebaseCloudSyncCard(
             1.dp,
             when (syncStatus.state) {
                 SyncState.SYNCING -> MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-                SyncState.SUCCESS -> Color(0xFF10B981).copy(alpha = 0.4f)
+                SyncState.SUCCESS -> AppTheme.status.success.copy(alpha = 0.4f)
                 SyncState.ERROR -> MaterialTheme.colorScheme.error.copy(alpha = 0.4f)
                 SyncState.IDLE -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
             }
@@ -113,7 +114,7 @@ fun FirebaseCloudSyncCard(
                             contentDescription = null,
                             tint = when (syncStatus.state) {
                                 SyncState.SYNCING -> MaterialTheme.colorScheme.primary
-                                SyncState.SUCCESS -> Color(0xFF10B981)
+                                SyncState.SUCCESS -> AppTheme.status.success
                                 SyncState.ERROR -> MaterialTheme.colorScheme.error
                                 SyncState.IDLE -> MaterialTheme.colorScheme.primary
                             },
@@ -147,7 +148,7 @@ fun FirebaseCloudSyncCard(
                     shape = RoundedCornerShape(8.dp),
                     color = when (syncStatus.state) {
                         SyncState.SYNCING -> MaterialTheme.colorScheme.primaryContainer
-                        SyncState.SUCCESS -> Color(0xFFD1FAE5)
+                        SyncState.SUCCESS -> AppTheme.status.successContainer
                         SyncState.ERROR -> MaterialTheme.colorScheme.errorContainer
                         SyncState.IDLE -> MaterialTheme.colorScheme.surfaceVariant
                     }
@@ -163,7 +164,7 @@ fun FirebaseCloudSyncCard(
                         fontWeight = FontWeight.SemiBold,
                         color = when (syncStatus.state) {
                             SyncState.SYNCING -> MaterialTheme.colorScheme.onPrimaryContainer
-                            SyncState.SUCCESS -> Color(0xFF065F46)
+                            SyncState.SUCCESS -> AppTheme.status.onSuccessContainer
                             SyncState.ERROR -> MaterialTheme.colorScheme.onErrorContainer
                             SyncState.IDLE -> MaterialTheme.colorScheme.onSurfaceVariant
                         },
@@ -278,7 +279,7 @@ fun FirebaseCloudSyncCard(
                     fontSize = 11.5.sp,
                     color = when (syncStatus.state) {
                         SyncState.ERROR -> MaterialTheme.colorScheme.error
-                        SyncState.SUCCESS -> Color(0xFF059669)
+                        SyncState.SUCCESS -> AppTheme.status.success
                         else -> MaterialTheme.colorScheme.primary
                     },
                     fontWeight = FontWeight.Medium
