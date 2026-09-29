@@ -116,10 +116,10 @@ fun NotesView(
     val filteredNotes = remember(allNotes, noteSearchQuery, noteSelectedTag) {
         allNotes.filter { note ->
             val matchesSearch = if (noteSearchQuery.isBlank()) true else {
-                note.title.contains(noteSearchQuery, ignoreCase = true) ||
-                        note.content.contains(noteSearchQuery, ignoreCase = true) ||
-                        note.dateJalali.contains(noteSearchQuery) ||
-                        note.tags.contains(noteSearchQuery, ignoreCase = true)
+                com.example.calendar.PersianText.matchesSearch(note.title, noteSearchQuery) ||
+                        com.example.calendar.PersianText.matchesSearch(note.content, noteSearchQuery) ||
+                        com.example.calendar.PersianText.matchesSearch(note.dateJalali, noteSearchQuery) ||
+                        com.example.calendar.PersianText.matchesSearch(note.tags, noteSearchQuery)
             }
             val matchesTag = if (noteSelectedTag.isNullOrBlank()) true else {
                 note.tags.split(",").map { it.trim() }.contains(noteSelectedTag)

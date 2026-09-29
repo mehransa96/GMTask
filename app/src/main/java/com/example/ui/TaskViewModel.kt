@@ -18,6 +18,9 @@ import com.example.sync.FirebaseSyncManager
 import com.example.sync.SyncState
 import com.example.sync.SyncStatus
 import com.example.ui.components.DayProgressData
+import com.example.AppContainer
+import com.example.util.TaskBackupManager
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import org.json.JSONObject
@@ -30,6 +33,7 @@ enum class TaskStatusFilter(val titleFa: String) {
 
 val Context.dataStore by preferencesDataStore(name = "settings_pref")
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class, kotlinx.coroutines.FlowPreview::class)
 class TaskViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository: TaskRepository
@@ -109,11 +113,29 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), RecentVoiceCommand.getDefaultInitialCommands())
 
-    private val _isAppUnlocked = MutableStateFlow(true)
+    /**
+     * Starts locked; [isLockStateResolved] flips once the biometric preference has been read and
+     * the app is unlocked immediately if the lock is disabled. Earlier versions started unlocked
+     * and hard-coded the lock off, so enabling "biometric lock" had no effect at all.
+     */
+    private val _isAppUnlocked = MutableStateFlow(false)
     val isAppUnlocked: StateFlow<Boolean> = _isAppUnlocked.asStateFlow()
+
+    private val _isLockStateResolved = MutableStateFlow(false)
+    val isLockStateResolved: StateFlow<Boolean> = _isLockStateResolved.asStateFlow()
 
     private val _currentTab = MutableStateFlow(MainTab.TASKS)
     val currentTab: StateFlow<MainTab> = _currentTab.asStateFlow()
+
+    /** "Today", re-evaluated when the app resumes and at midnight, so lists never go stale. */
+    private val _today = MutableStateFlow(JalaliCalendar.now())
+    val today: StateFlow<JalaliDate> = _today.asStateFlow()
+
+    /** Call on resume; cheap when the date has not changed. */
+    fun refreshToday() {
+        val now = JalaliCalendar.now()
+        if (now != _today.value) _today.value = now
+    }
 
     private val _selectedDate = MutableStateFlow(JalaliCalendar.now())
     val selectedDate: StateFlow<JalaliDate> = _selectedDate.asStateFlow()
@@ -211,13 +233,13 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
     val isDailyPulseLoading: StateFlow<Boolean> = _isDailyPulseLoading.asStateFlow()
 
     init {
-        val db = AppDatabase.getDatabase(context)
-        repository = TaskRepository(context, db.taskDao(), db.noteDao())
-        syncManager = FirebaseSyncManager.getInstance(context, db.taskDao(), db.noteDao())
+        val container = AppContainer.from(context)
+        repository = container.taskRepository
+        syncManager = container.syncManager
         syncStatus = syncManager.syncStatus
-        aiChatDao = db.aiChatDao()
-        aiMemoryDao = db.aiMemoryDao()
-        aiSettingsRepository = AiSettingsRepository(context)
+        aiChatDao = container.database.aiChatDao()
+        aiMemoryDao = container.database.aiMemoryDao()
+        aiSettingsRepository = container.aiSettingsRepository
 
         aiConfig = aiSettingsRepository.aiConfigFlow
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AiRequestConfig())
@@ -243,8 +265,7 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         allNotes = repository.getAllNotes()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-        val todayStr = JalaliCalendar.now().formatNumeric(false)
-        todayTasks = repository.getTasksByDate(todayStr)
+        todayTasks = _today.flatMapLatest { repository.getTasksByDate(it.formatNumeric(false)) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
         todayPendingCount = todayTasks.map { tasks -> tasks.count { !it.isCompleted } }
@@ -253,7 +274,7 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         totalPendingCount = allTasks.map { tasks -> tasks.count { !it.isCompleted } }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
-        todayNote = repository.getNoteByDate(todayStr)
+        todayNote = _today.flatMapLatest { repository.getNoteByDate(it.formatNumeric(false)) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
         selectedDateTasks = _selectedDate.flatMapLatest { date ->
@@ -264,39 +285,37 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
             repository.getNoteByDate(date.formatNumeric(false))
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
-        // Automatically observe task changes and compute/update the Daily Pulse
+        // Recompute the Daily Pulse locally whenever tasks change. This never calls a remote AI
+        // model: previously every checkbox tap sent the user's task titles to Gemini.
         viewModelScope.launch {
             allTasks.combine(todayTasks) { all, today -> Pair(all, today) }
+                .debounce(300)
                 .collectLatest { (all, today) ->
-                    calculateDailyPulse(all, today, allNotes.value)
+                    calculateDailyPulse(all, today, allNotes.value, useAi = false)
                 }
+        }
+
+        // Roll "today" over at midnight while the app stays open.
+        viewModelScope.launch {
+            while (true) {
+                val now = java.time.LocalDateTime.now()
+                val nextMidnight = now.toLocalDate().plusDays(1).atStartOfDay()
+                delay(java.time.Duration.between(now, nextMidnight).toMillis() + 1_000)
+                refreshToday()
+            }
+        }
+
+        viewModelScope.launch {
+            val lockEnabled = context.dataStore.data.first()[KEY_BIOMETRIC_LOCK] ?: false
+            if (!lockEnabled) _isAppUnlocked.value = true
+            _isLockStateResolved.value = true
         }
 
         // Initialize default AI knowledge base & greeting in Room if first launch
         viewModelScope.launch {
             val existingMemories = aiMemoryDao.getAllMemoriesSync()
             if (existingMemories.isEmpty()) {
-                val defaultMemories = listOf(
-                    AiUserMemoryEntity(
-                        memoryKey = "PROFILE",
-                        titleFa = "هویت و ایمیل کاربر",
-                        content = "نام: مهران | ایمیل: Mehran.sabzali96@gmail.com | نقش: مدیر ارشد پروژه و توسعه‌دهنده نرم‌افزار",
-                        category = "هویت"
-                    ),
-                    AiUserMemoryEntity(
-                        memoryKey = "WORK_STYLE",
-                        titleFa = "سبک کاری و ترجیحات زمانی",
-                        content = "علاقه‌مند به تکنیک پومودورو، دسته‌بندی با ماتریس آیزنهاور، اولویت‌بندی کارهای بحرانی در ساعات اوج صبح و حفظ تمرکز عمیق",
-                        category = "سبک کار"
-                    ),
-                    AiUserMemoryEntity(
-                        memoryKey = "COMMUNICATION",
-                        titleFa = "سبک پاسخگویی منشی هوشمند",
-                        content = "پاسخ‌ها به زبان فارسی ساختاریافته، رسمی و مؤدبانه، همراه با تیترهای مشخص، بولت‌پوینت‌های دقیق و استخراج خودکار تسک‌ها برای تقویم",
-                        category = "شخصی‌سازی"
-                    )
-                )
-                defaultMemories.forEach { aiMemoryDao.insertOrUpdateMemory(it) }
+                defaultAiMemories().forEach { aiMemoryDao.insertOrUpdateMemory(it) }
             }
 
             val existingMessages = aiChatDao.getAllMessagesSync()
@@ -306,26 +325,39 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Explicit user refresh: may use the configured AI provider for a conversational summary. */
     fun refreshDailyPulse() {
         viewModelScope.launch {
-            calculateDailyPulse(allTasks.value, todayTasks.value, allNotes.value)
+            calculateDailyPulse(allTasks.value, todayTasks.value, allNotes.value, useAi = true)
         }
     }
 
     private suspend fun calculateDailyPulse(
         all: List<TaskEntity>,
         today: List<TaskEntity>,
-        notes: List<NoteEntity>
+        notes: List<NoteEntity>,
+        useAi: Boolean
     ) {
         _isDailyPulseLoading.value = true
         try {
-            val pulse = GeminiAiAssistant.generateDailyPulse(all, today, notes)
+            val pulse = GeminiAiAssistant.generateDailyPulse(all, today, notes, if (useAi) aiConfig.value else null)
             _dailyPulse.value = pulse
         } catch (e: Exception) {
-            // Silently retain last known pulse or fallback
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            // Keep the last known pulse; the local summary never fails in practice.
         } finally {
             _isDailyPulseLoading.value = false
         }
+    }
+
+    val hasPendingReminders: StateFlow<Boolean> by lazy {
+        allTasks.map { tasks -> tasks.any { it.hasAlarm && !it.isCompleted } }
+            .distinctUntilChanged()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+    }
+
+    fun loadTask(id: Long, onResult: (TaskEntity) -> Unit) {
+        viewModelScope.launch { repository.getTaskById(id)?.let(onResult) }
     }
 
     fun setStatusFilter(filter: TaskStatusFilter) {
@@ -419,7 +451,6 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
                 )
                 val newId = repository.insertTask(newTask)
                 val savedTask = newTask.copy(id = newId)
-                syncManager.pushTaskToCloud(savedTask)
 
                 _lastAiCreatedTask.value = savedTask
                 val timeLabel = savedTask.dueTime?.let { "ساعت $it" } ?: ""
@@ -438,10 +469,9 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
                 )
                 val id = repository.insertTask(fallbackTask)
                 val saved = fallbackTask.copy(id = id)
-                syncManager.pushTaskToCloud(saved)
                 _lastAiCreatedTask.value = saved
                 _aiCreationFeedback.value = "تسک «${saved.title}» ایجاد شد."
-                onError?.invoke(e.localizedMessage ?: "خطا در تحلیل هوش مصنوعی")
+                onError?.invoke(com.example.ai.AiErrors.userMessage(e))
             } finally {
                 _isAiTaskCreating.value = false
             }
@@ -521,12 +551,7 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
 
     fun toggleTaskCompletion(task: TaskEntity, isCompleted: Boolean) {
         viewModelScope.launch {
-            val updated = task.copy(
-                isCompleted = isCompleted,
-                completedTimestamp = if (isCompleted) System.currentTimeMillis() else null
-            )
-            repository.updateTask(updated)
-            syncManager.pushTaskToCloud(updated)
+            val nextTask = repository.setTaskCompleted(task, isCompleted)
 
             if (isCompleted) {
                 // Play subtle sound feedback if enabled
@@ -537,17 +562,13 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
                 // Trigger quick confetti burst
                 _showConfettiBurst.value = true
 
-                // Check and trigger recurrence logic: spawn next occurrence in Room
-                if (task.recurrence != TaskRecurrence.NONE) {
-                    val nextTask = repository.handleRecurringTaskCompletion(updated)
-                    if (nextTask != null) {
-                        syncManager.pushTaskToCloud(nextTask)
-                        _recurringNotification.value = "تکرار بعدی این وظیفه برای تاریخ ${nextTask.dueDateJalali} ثبت شد 🔁"
-                    }
+                if (nextTask != null) {
+                    val nextLabel = JalaliDate.toPersianDigits(nextTask.dueDateJalali)
+                    _recurringNotification.value = "تکرار بعدی این وظیفه برای تاریخ $nextLabel ثبت شد 🔁"
                 }
 
                 // Check if all today's tasks are done
-                val todayStr = JalaliCalendar.now().formatNumeric(false)
+                val todayStr = _today.value.formatNumeric(false)
                 if (task.dueDateJalali == todayStr) {
                     val currentToday = todayTasks.value
                     val willBePending = currentToday.count { it.id != task.id && !it.isCompleted }
@@ -563,9 +584,7 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             if (deleteEntireSeries && task.recurrence != TaskRecurrence.NONE) {
                 val rootParentId = task.parentRecurringTaskId ?: task.id
-                val series = repository.getRecurringSeriesSync(rootParentId)
                 repository.deleteRecurringSeries(rootParentId)
-                series.forEach { syncManager.deleteTaskFromCloud(it.id) }
             } else {
                 deleteTask(task)
             }
@@ -576,8 +595,6 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             try {
                 val id = repository.insertTask(task)
-                val insertedTask = task.copy(id = id)
-                syncManager.pushTaskToCloud(insertedTask)
                 onResult?.invoke(id)
             } catch (e: Exception) {
                 android.util.Log.e("TaskViewModel", "Failed to insert task", e)
@@ -589,7 +606,6 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             try {
                 repository.updateTask(task)
-                syncManager.pushTaskToCloud(task)
             } catch (e: Exception) {
                 android.util.Log.e("TaskViewModel", "Failed to update task", e)
             }
@@ -599,13 +615,7 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
     fun saveTask(task: TaskEntity) {
         viewModelScope.launch {
             try {
-                if (task.id == 0L) {
-                    val id = repository.insertTask(task)
-                    syncManager.pushTaskToCloud(task.copy(id = id))
-                } else {
-                    repository.updateTask(task)
-                    syncManager.pushTaskToCloud(task)
-                }
+                repository.saveTask(task)
             } catch (e: Exception) {
                 android.util.Log.e("TaskViewModel", "Failed to save task", e)
             }
@@ -616,7 +626,6 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             try {
                 repository.deleteTask(task)
-                syncManager.deleteTaskFromCloud(task.id)
             } catch (e: Exception) {
                 android.util.Log.e("TaskViewModel", "Failed to delete task", e)
             }
@@ -627,7 +636,6 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             try {
                 repository.deleteTaskById(id)
-                syncManager.deleteTaskFromCloud(id)
             } catch (e: Exception) {
                 android.util.Log.e("TaskViewModel", "Failed to delete task by id", e)
             }
@@ -637,7 +645,6 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
     fun batchDeleteTasks(tasks: List<TaskEntity>) {
         viewModelScope.launch {
             repository.deleteTasks(tasks)
-            tasks.forEach { syncManager.deleteTaskFromCloud(it.id) }
         }
     }
 
@@ -673,27 +680,13 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun setSyncCode(newCode: String) {
-        viewModelScope.launch {
-            syncManager.setSyncCode(newCode)
-        }
-    }
-
     fun setAutoSyncEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            syncManager.setAutoSyncEnabled(enabled)
-        }
+        syncManager.setAutoSyncEnabled(enabled)
     }
 
     fun batchSetCompleted(tasks: List<TaskEntity>, isCompleted: Boolean) {
         viewModelScope.launch {
-            val updated = tasks.map {
-                it.copy(
-                    isCompleted = isCompleted,
-                    completedTimestamp = if (isCompleted) System.currentTimeMillis() else null
-                )
-            }
-            repository.updateTasks(updated)
+            repository.setTasksCompleted(tasks, isCompleted)
 
             if (isCompleted) {
                 if (isSoundEffectEnabled.value) {
@@ -715,20 +708,16 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
     fun saveNote(note: NoteEntity) {
         viewModelScope.launch {
             if (note.content.isBlank() && note.title.isBlank()) {
-                repository.deleteNote(note)
+                if (note.id != 0L) repository.deleteNote(note)
             } else {
-                repository.saveNote(note.copy(updatedAt = System.currentTimeMillis()))
+                repository.saveNote(note)
             }
         }
     }
 
     fun saveDailyNote(date: String, content: String) {
         viewModelScope.launch {
-            if (content.isBlank()) {
-                repository.deleteNoteByDate(date)
-            } else {
-                repository.saveNote(NoteEntity(dateJalali = date, content = content, updatedAt = System.currentTimeMillis()))
-            }
+            repository.saveDailyNote(date, content)
         }
     }
 
@@ -771,21 +760,16 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
 
     suspend fun exportTasksToJson(): String {
         val tasks = repository.getAllTasksSync()
-        return com.example.util.TaskBackupManager.exportTasksToJson(tasks)
+        return TaskBackupManager.exportTasksToJson(tasks)
     }
 
     suspend fun importTasksFromJson(jsonString: String, replaceExisting: Boolean): Result<Int> {
         return try {
-            val parsedTasks = com.example.util.TaskBackupManager.parseTasksFromJson(jsonString, resetIdsForImport = !replaceExisting)
+            val parsedTasks = TaskBackupManager.parseTasksFromJson(jsonString)
             if (parsedTasks.isEmpty()) {
                 Result.failure(Exception("هیچ وظیفه‌ای در فایل برای وارد کردن یافت نشد."))
             } else {
-                if (replaceExisting) {
-                    repository.replaceAllTasks(parsedTasks)
-                } else {
-                    repository.importTasks(parsedTasks)
-                }
-                Result.success(parsedTasks.size)
+                Result.success(repository.importTasks(parsedTasks, replaceExisting))
             }
         } catch (e: Exception) {
             Result.failure(e)
@@ -836,12 +820,11 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
                 val tasks = todayTasks.value
                 val pending = tasks.count { !it.isCompleted }
                 val completed = tasks.count { it.isCompleted }
-                val overdue = allTasks.value.count { it.dueDateJalali < today.formatNumeric(false) && !it.isCompleted }
+                val overdue = allTasks.value.count { !it.isCompleted && (JalaliDate.parse(it.dueDateJalali)?.let { d -> d < today } ?: false) }
 
                 val greetingText = buildString {
                     appendLine("سلام و درود! من دستیار و منشی هوشمند اختصاصی شما در **GMTask** هستم. 🤖✨")
-                    appendLine("👤 مدیریت اجرایی: **Mehran.sabzali96@gmail.com**")
-                    appendLine("📅 امروز: **${today.formatDetailed()}**")
+                        appendLine("📅 امروز: **${today.formatDetailed()}**")
                     appendLine()
                     if (tasks.isEmpty()) {
                         appendLine("📌 در حال حاضر برای امروز برنامه فعالی ثبت نشده است. مایلید جلسات، قرارهای کاری یا وظایف جدید را با هم زمان‌بندی کنیم؟")
@@ -996,7 +979,8 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val all = allTasks.value
                 val today = todayTasks.value
-                val overdue = all.filter { !it.isCompleted && it.dueDateJalali < JalaliCalendar.now().formatNumeric(false) }
+                val todayDate = _today.value
+                val overdue = all.filter { !it.isCompleted && (JalaliDate.parse(it.dueDateJalali)?.let { d -> d < todayDate } ?: false) }
 
                 val prompt = buildString {
                     appendLine("به عنوان مشاور ارشد بهره‌وری و مربی فردی خلاق:")
@@ -1093,6 +1077,31 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * Neutral starter knowledge for the assistant. It must not contain personal data: earlier
+     * versions shipped the developer's name and e-mail as every user's "profile".
+     */
+    private fun defaultAiMemories(): List<AiUserMemoryEntity> = listOf(
+        AiUserMemoryEntity(
+            memoryKey = "PROFILE",
+            titleFa = "درباره من",
+            content = "اطلاعاتی که دوست دارید دستیار درباره شما بداند (مثلاً نقش، حوزه کاری و اهداف) را اینجا بنویسید.",
+            category = "هویت"
+        ),
+        AiUserMemoryEntity(
+            memoryKey = "WORK_STYLE",
+            titleFa = "سبک کاری و ترجیحات زمانی",
+            content = "اولویت‌بندی کارهای مهم در ساعات پرانرژی روز و حفظ تمرکز عمیق",
+            category = "سبک کار"
+        ),
+        AiUserMemoryEntity(
+            memoryKey = "COMMUNICATION",
+            titleFa = "سبک پاسخگویی دستیار",
+            content = "پاسخ‌ها به زبان فارسی، ساختاریافته و مؤدبانه، همراه با تیترهای مشخص و پیشنهاد کارهای قابل ثبت در تقویم",
+            category = "شخصی‌سازی"
+        )
+    )
+
     // --- AI User Memory / Knowledge Base Management Methods ---
     fun addOrUpdateMemory(memory: AiUserMemoryEntity) {
         viewModelScope.launch {
@@ -1109,27 +1118,7 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
     fun resetMemoriesToDefault() {
         viewModelScope.launch {
             aiMemoryDao.clearAllMemories()
-            val defaultMemories = listOf(
-                AiUserMemoryEntity(
-                    memoryKey = "PROFILE",
-                    titleFa = "هویت و ایمیل کاربر",
-                    content = "نام: مهران | ایمیل: Mehran.sabzali96@gmail.com | نقش: مدیر ارشد پروژه و توسعه‌دهنده نرم‌افزار",
-                    category = "هویت"
-                ),
-                AiUserMemoryEntity(
-                    memoryKey = "WORK_STYLE",
-                    titleFa = "سبک کاری و ترجیحات زمانی",
-                    content = "علاقه‌مند به تکنیک پومودورو، دسته‌بندی با ماتریس آیزنهاور، اولویت‌بندی کارهای بحرانی در ساعات اوج صبح و حفظ تمرکز عمیق",
-                    category = "سبک کار"
-                ),
-                AiUserMemoryEntity(
-                    memoryKey = "COMMUNICATION",
-                    titleFa = "سبک پاسخگویی منشی هوشمند",
-                    content = "پاسخ‌ها به زبان فارسی ساختاریافته، رسمی و مؤدبانه، همراه با تیترهای مشخص، بولت‌پوینت‌های دقیق و استخراج خودکار تسک‌ها برای تقویم",
-                    category = "شخصی‌سازی"
-                )
-            )
-            defaultMemories.forEach { aiMemoryDao.insertOrUpdateMemory(it) }
+            defaultAiMemories().forEach { aiMemoryDao.insertOrUpdateMemory(it) }
         }
     }
 

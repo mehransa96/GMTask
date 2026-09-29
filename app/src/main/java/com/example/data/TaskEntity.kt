@@ -1,9 +1,19 @@
 package com.example.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
+import java.util.UUID
 
-@Entity(tableName = "tasks")
+@Entity(
+    tableName = "tasks",
+    indices = [
+        Index(value = ["syncId"], unique = true),
+        Index(value = ["dueDateJalali"]),
+        Index(value = ["parentRecurringTaskId"])
+    ]
+)
 data class TaskEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
@@ -24,5 +34,18 @@ data class TaskEntity(
     val recurrenceCount: Int? = null, // Optional total repeats limit
     val recurrenceCurrentIndex: Int = 1, // Current occurrence index
     val parentRecurringTaskId: Long? = null,
-    val createdAt: Long = System.currentTimeMillis()
-)
+    val createdAt: Long = System.currentTimeMillis(),
+    /** Globally unique, device independent identity used for cloud sync and backups. */
+    @ColumnInfo(defaultValue = "")
+    val syncId: String = newSyncId(),
+    /** Last local modification time (epoch millis); drives last-write-wins conflict resolution. */
+    @ColumnInfo(defaultValue = "0")
+    val updatedAt: Long = System.currentTimeMillis(),
+    /** True while the row has local changes that have not been uploaded yet. */
+    @ColumnInfo(defaultValue = "1")
+    val isDirty: Boolean = true
+) {
+    companion object {
+        fun newSyncId(): String = UUID.randomUUID().toString()
+    }
+}

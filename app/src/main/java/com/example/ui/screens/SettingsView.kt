@@ -290,10 +290,6 @@ fun SettingsView(
                         coroutineScope.launch { snackbarHostState.showSnackbar(msg) }
                     }
                 },
-                onSetSyncCode = { code ->
-                    viewModel.setSyncCode(code)
-                    coroutineScope.launch { snackbarHostState.showSnackbar("اتصال به کد همگام‌سازی انجام شد") }
-                },
                 onToggleAutoSync = { enabled -> viewModel.setAutoSyncEnabled(enabled) }
             )
 

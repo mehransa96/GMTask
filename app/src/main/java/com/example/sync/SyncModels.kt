@@ -1,0 +1,160 @@
+package com.example.sync
+
+import com.example.data.NoteEntity
+import com.example.data.TaskEntity
+import com.example.data.TaskPriority
+import com.example.data.TaskRecurrence
+
+/**
+ * Wire format of a synced task/note document, independent of Firestore types so it can be
+ * unit tested. Firestore stores whole numbers as Long; everything is read defensively because
+ * documents may have been written by older app versions.
+ */
+object SyncMapper {
+    const val SCHEMA_VERSION = 1L
+
+    const val FIELD_UPDATED_AT = "updatedAt"
+    const val FIELD_SERVER_UPDATED_AT = "serverUpdatedAt"
+    const val FIELD_DELETED = "deleted"
+    const val FIELD_SYNC_ID = "syncId"
+
+    fun taskToRemote(task: TaskEntity, parentSyncId: String?): Map<String, Any?> = mapOf(
+        FIELD_SYNC_ID to task.syncId,
+        "schemaVersion" to SCHEMA_VERSION,
+        "title" to task.title,
+        "description" to task.description,
+        "category" to task.category,
+        "categoryColor" to task.categoryColor,
+        "priority" to task.priority.name,
+        "dueDateJalali" to task.dueDateJalali,
+        "dueTime" to task.dueTime,
+        "isCompleted" to task.isCompleted,
+        "completedTimestamp" to task.completedTimestamp,
+        "hasAlarm" to task.hasAlarm,
+        "recurrence" to task.recurrence.name,
+        "recurrenceInterval" to task.recurrenceInterval.toLong(),
+        "recurrenceDaysOfWeek" to task.recurrenceDaysOfWeek,
+        "recurrenceEndDateJalali" to task.recurrenceEndDateJalali,
+        "recurrenceCount" to task.recurrenceCount?.toLong(),
+        "recurrenceCurrentIndex" to task.recurrenceCurrentIndex.toLong(),
+        "parentSyncId" to parentSyncId,
+        "createdAt" to task.createdAt,
+        FIELD_UPDATED_AT to task.updatedAt,
+        FIELD_DELETED to false
+    )
+
+    fun noteToRemote(note: NoteEntity): Map<String, Any?> = mapOf(
+        FIELD_SYNC_ID to note.syncId,
+        "schemaVersion" to SCHEMA_VERSION,
+        "title" to note.title,
+        "dateJalali" to note.dateJalali,
+        "content" to note.content,
+        "tags" to note.tags,
+        "tagColorHex" to note.tagColorHex,
+        FIELD_UPDATED_AT to note.updatedAt,
+        FIELD_DELETED to false
+    )
+
+    fun tombstoneToRemote(syncId: String, deletedAt: Long): Map<String, Any?> = mapOf(
+        FIELD_SYNC_ID to syncId,
+        "schemaVersion" to SCHEMA_VERSION,
+        FIELD_UPDATED_AT to deletedAt,
+        FIELD_DELETED to true
+    )
+
+    /** A remote document reduced to what the merge needs. */
+    data class RemoteHeader(val syncId: String, val updatedAt: Long, val deleted: Boolean)
+
+    fun header(docId: String, data: Map<String, Any?>): RemoteHeader = RemoteHeader(
+        syncId = (data[FIELD_SYNC_ID] as? String)?.takeIf { it.isNotBlank() } ?: docId,
+        updatedAt = data.long(FIELD_UPDATED_AT) ?: 0L,
+        deleted = data[FIELD_DELETED] as? Boolean ?: false
+    )
+
+    /**
+     * Builds a local entity from a remote document. [localId] preserves the existing primary key,
+     * [parentLocalId] is the already-resolved local id of the series root. Returns null if the
+     * document lacks mandatory fields.
+     */
+    fun remoteToTask(docId: String, data: Map<String, Any?>, localId: Long, parentLocalId: Long?): TaskEntity? {
+        val h = header(docId, data)
+        val title = data["title"] as? String ?: return null
+        val due = data["dueDateJalali"] as? String ?: return null
+        return TaskEntity(
+            id = localId,
+            title = title,
+            description = data["description"] as? String ?: "",
+            category = data["category"] as? String ?: "عمومی",
+            categoryColor = data["categoryColor"] as? String,
+            priority = enumOr(data["priority"], TaskPriority.MEDIUM),
+            dueDateJalali = due,
+            dueTime = data["dueTime"] as? String,
+            isCompleted = data["isCompleted"] as? Boolean ?: false,
+            completedTimestamp = data.long("completedTimestamp"),
+            hasAlarm = data["hasAlarm"] as? Boolean ?: false,
+            recurrence = enumOr(data["recurrence"], TaskRecurrence.NONE),
+            recurrenceInterval = (data.long("recurrenceInterval") ?: 1L).toInt().coerceAtLeast(1),
+            recurrenceDaysOfWeek = data["recurrenceDaysOfWeek"] as? String,
+            recurrenceEndDateJalali = data["recurrenceEndDateJalali"] as? String,
+            recurrenceCount = data.long("recurrenceCount")?.toInt(),
+            recurrenceCurrentIndex = (data.long("recurrenceCurrentIndex") ?: 1L).toInt(),
+            parentRecurringTaskId = parentLocalId,
+            createdAt = data.long("createdAt") ?: h.updatedAt,
+            syncId = h.syncId,
+            updatedAt = h.updatedAt,
+            isDirty = false
+        )
+    }
+
+    fun remoteToNote(docId: String, data: Map<String, Any?>, localId: Long): NoteEntity? {
+        val h = header(docId, data)
+        val date = data["dateJalali"] as? String ?: return null
+        return NoteEntity(
+            id = localId,
+            title = data["title"] as? String ?: "",
+            dateJalali = date,
+            content = data["content"] as? String ?: "",
+            tags = data["tags"] as? String ?: "",
+            tagColorHex = data["tagColorHex"] as? String ?: "#3B82F6",
+            updatedAt = h.updatedAt,
+            syncId = h.syncId,
+            isDirty = false
+        )
+    }
+
+    private fun Map<String, Any?>.long(key: String): Long? = (this[key] as? Number)?.toLong()
+
+    private inline fun <reified E : Enum<E>> enumOr(value: Any?, default: E): E =
+        (value as? String)?.let { name -> enumValues<E>().firstOrNull { it.name == name } } ?: default
+}
+
+/** What to do with one incoming remote document. */
+enum class MergeDecision { APPLY_REMOTE, DELETE_LOCAL, KEEP_LOCAL, IGNORE }
+
+/**
+ * Last-write-wins on the client-side [TaskEntity.updatedAt] timestamp, with tombstones.
+ *
+ * Ties keep the local copy (it is either identical, i.e. our own echo, or equally recent).
+ * A local edit made after a remote deletion wins and resurrects the item; a remote deletion
+ * newer than the local edit removes it. LWW depends on device clocks being roughly right; this
+ * is an accepted trade-off for a single-user, multi-device app.
+ */
+object SyncConflictResolver {
+    fun decide(
+        localUpdatedAt: Long?,
+        localTombstoneDeletedAt: Long?,
+        remote: SyncMapper.RemoteHeader
+    ): MergeDecision {
+        if (localUpdatedAt == null) {
+            if (remote.deleted) return MergeDecision.IGNORE
+            if (localTombstoneDeletedAt != null && localTombstoneDeletedAt >= remote.updatedAt) {
+                return MergeDecision.IGNORE
+            }
+            return MergeDecision.APPLY_REMOTE
+        }
+        if (remote.deleted) {
+            return if (remote.updatedAt >= localUpdatedAt) MergeDecision.DELETE_LOCAL else MergeDecision.KEEP_LOCAL
+        }
+        return if (remote.updatedAt > localUpdatedAt) MergeDecision.APPLY_REMOTE else MergeDecision.KEEP_LOCAL
+    }
+}

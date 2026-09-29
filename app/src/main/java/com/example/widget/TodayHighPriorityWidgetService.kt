@@ -33,7 +33,7 @@ class TodayHighPriorityRemoteViewsFactory(private val context: Context) : Remote
     private fun fetchData() {
         val todayStr = JalaliCalendar.now().formatNumeric(persianDigits = false)
         val db = AppDatabase.getDatabase(context)
-        taskList = db.taskDao().getHighPriorityTasksForDateSync(todayStr)
+        taskList = db.taskDao().getHighPriorityTasksForDateBlocking(todayStr)
     }
 
     override fun onDestroy() {
@@ -65,8 +65,8 @@ class TodayHighPriorityRemoteViewsFactory(private val context: Context) : Remote
 
         // Setup fillInIntent for quick toggle
         val fillInIntent = Intent().apply {
-            action = TodayHighPriorityWidgetProvider.ACTION_TOGGLE_TASK
-            putExtra(TodayHighPriorityWidgetProvider.EXTRA_TASK_ID, task.id)
+            action = TaskActionReceiver.ACTION_TOGGLE
+            putExtra(TaskActionReceiver.EXTRA_TASK_ID, task.id)
         }
         views.setOnClickFillInIntent(R.id.btn_widget_toggle_task, fillInIntent)
         views.setOnClickFillInIntent(R.id.widget_item_container, fillInIntent)

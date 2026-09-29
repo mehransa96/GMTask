@@ -87,12 +87,14 @@ object UniversalAiClient {
 
             val base64Audio = Base64.encodeToString(audioBytes, Base64.NO_WRAP)
             val model = "gemini-3.5-transcribe"
-            val endpointUrl = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$key"
+            val endpointUrl = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent"
 
             val url = URL(endpointUrl)
             val conn = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                // Key goes in a header, not the URL: URLs end up in proxy and server logs.
+                setRequestProperty("x-goog-api-key", key)
                 doOutput = true
                 connectTimeout = 30000
                 readTimeout = 45000
@@ -178,12 +180,14 @@ object UniversalAiClient {
             }
 
             val modelName = "gemini-3.1-flash-image-preview"
-            val endpointUrl = "https://generativelanguage.googleapis.com/v1beta/models/$modelName:generateContent?key=$key"
+            val endpointUrl = "https://generativelanguage.googleapis.com/v1beta/models/$modelName:generateContent"
 
             val url = URL(endpointUrl)
             val conn = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                // Key goes in a header, not the URL: URLs end up in proxy and server logs.
+                setRequestProperty("x-goog-api-key", key)
                 doOutput = true
                 connectTimeout = 40000
                 readTimeout = 60000
