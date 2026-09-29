@@ -1,0 +1,49 @@
+# Changelog
+
+## 1.0.0 — 2026-09-29
+
+First stable release. Everything below is verified by automated tests (JVM, Firestore emulator
+and, since this release, an Android emulator in CI); details in `docs/`.
+
+### Critical fix
+- **The app no longer crashes on launch.** The task-manager ViewModel could not be created by
+  Android's default factory (a Kotlin default constructor parameter hid the `(Application)`
+  constructor). In 0.0.1 this crashed the app when the task-manager screen was opened; since the
+  0.0.2 navigation rework created it at start-up, 0.0.2 crashed on every launch. Found by the new
+  emulator test run; guarded by `ViewModelFactoryTest` and `AppSmokeTest`.
+
+### Data safety
+- Editing a task no longer replaces its sync identity (edits used to reappear as duplicates after
+  cloud sync and leave the old reminder behind).
+- Task lists order priorities by importance (HIGH used to sort below LOW).
+- Backups include notes (format v4; older backups still import and never wipe local notes).
+- Every database migration (v3 → v6) is tested on real SQLite and against Room's own schema.
+- Deterministic cloud-sync convergence when two devices save at the same instant.
+
+### Security & privacy
+- Firestore rules restrict every document to the fields and types the app writes; no writes to
+  the account root; rules tested in the Firestore emulator on every change.
+- AI endpoints must use HTTPS; API keys stay encrypted on the device and out of backups.
+- No task titles, notes, e-mails, uids or keys in logs.
+
+### Honest features
+- Removed the Google sign-in button that could never work (needs server configuration).
+- The "Live" voice tab became a real voice chat: speech recognition → your AI provider → spoken
+  reply when a Persian voice is installed.
+- AI model ids verified against the providers' current documentation; retired ids saved by
+  older versions are upgraded automatically.
+
+### Everyday use
+- Deadline chips ("25 minutes left", "overdue") update live.
+- Swipe-to-delete can be cancelled safely; TalkBack users get complete/delete actions.
+- Time input accepts Persian digits and rejects invalid times; recurrence end dates are checked.
+- "Auto-schedule today" no longer double-books times.
+- Persian digits across counters, reports, widget, notifications and chips.
+- Picked photos are downsampled; oversized backup files are refused instead of crashing the app.
+
+### Known limitations
+- Google sign-in is not available yet (needs the Firebase web client id).
+- Most in-app text still lives in code rather than `strings.xml`; an English translation is not
+  offered yet.
+- Release APKs are signed with the debug key until the signing secrets are added to the
+  repository; installing over a differently signed version requires uninstalling it first.
