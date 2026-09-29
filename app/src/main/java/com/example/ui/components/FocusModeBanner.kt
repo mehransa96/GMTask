@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.ui.util.rememberReducedMotion
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
@@ -33,8 +34,10 @@ fun FocusModeBanner(
     onExitFocusMode: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Decorative motion stops when the system has animations turned off.
+    val reducedMotion = rememberReducedMotion()
     val infiniteTransition = rememberInfiniteTransition(label = "focus_pulse")
-    val pulseScale by infiniteTransition.animateFloat(
+    val pulseScaleAnimated by infiniteTransition.animateFloat(
         initialValue = 0.95f,
         targetValue = 1.08f,
         animationSpec = infiniteRepeatable(
@@ -43,6 +46,7 @@ fun FocusModeBanner(
         ),
         label = "pulse_scale"
     )
+    val pulseScale = if (reducedMotion) 1f else pulseScaleAnimated
 
     val gradient = Brush.linearGradient(
         colors = listOf(
