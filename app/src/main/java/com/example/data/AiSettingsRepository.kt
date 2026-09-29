@@ -69,7 +69,7 @@ class AiSettingsRepository(private val context: Context) {
      */
     suspend fun migrateLegacyPlaintextKeys() {
         val legacy = context.settingsDataStore.data.first()
-        val toMigrate = apiKeyPrefKeys.mapNotNull { key -> legacy[key]?.let { key to it } }
+        val toMigrate = apiKeyPrefKeys.mapNotNull { key -> legacy[key]?.let { Pair(key, it) } }
         if (toMigrate.isEmpty()) return
         context.secureAiStore.edit { secure ->
             toMigrate.forEach { (key, value) -> if (secure[key] == null) secure.putSecret(key, value) }
