@@ -87,8 +87,10 @@ fun TaskListView(
     val visibleTaskLimit by viewModel.visibleTaskLimit.collectAsState()
     val syncStatus by viewModel.syncStatus.collectAsState()
 
-    val today = remember { JalaliCalendar.now() }
-    val todayDateStr = remember { today.formatNumeric(false) }
+    // Driven by the ViewModel so the screen rolls over at midnight instead of freezing on the
+    // date the composable was first shown.
+    val today by viewModel.today.collectAsState()
+    val todayDateStr = remember(today) { today.formatNumeric(false) }
 
     // Today specific stats
     val rawTodayTasks = remember(allTasks, todayDateStr) {
@@ -144,8 +146,9 @@ fun TaskListView(
         } else {
             allTasks.filter { task ->
                 val matchesQuery = searchQuery.isBlank() ||
-                        task.title.contains(searchQuery, ignoreCase = true) ||
-                        task.description.contains(searchQuery, ignoreCase = true)
+                        com.example.calendar.PersianText.matchesSearch(task.title, searchQuery) ||
+                        com.example.calendar.PersianText.matchesSearch(task.description, searchQuery) ||
+                        com.example.calendar.PersianText.matchesSearch(task.category, searchQuery)
                 val matchesCat = selectedCategory == "همه" || selectedCategory == null || task.category == selectedCategory
                 val matchesStatus = when (selectedStatus) {
                     TaskStatusFilter.ALL -> true
@@ -455,7 +458,7 @@ fun TaskListView(
                         },
                         title = {
                             val todayHoliday = remember { PersianHolidays.getTodayHoliday() }
-                            val isTodayFriday = remember { PersianHolidays.isFriday(today.year, today.month, today.day) }
+                            val isTodayFriday = remember(today) { PersianHolidays.isFriday(today.year, today.month, today.day) }
 
                             if (isFocusMode) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {

@@ -1,0 +1,131 @@
+# GMTask — Engineering Audit & Modernization Roadmap
+
+This document records the repository audit, the prioritized roadmap derived from it, what has
+been implemented, and what remains. It is meant to be kept up to date as items are completed.
+
+## 1. Snapshot of the codebase (before this work)
+
+| Area | Finding |
+|---|---|
+| Build | AGP 8.8.2, Kotlin 2.0.21, compile/target SDK 35, min SDK 26, Compose BOM 2025.02, Room 2.6.1 (KSP). Release build not minified. `google-services` plugin applied unconditionally (build fails without `google-services.json`). |
+| DI | Hilt modules existed but Hilt was never wired (no plugin, no `@HiltAndroidApp`); every ViewModel/worker/receiver built its own DAO + repository. |
+| Database | v5, `exportSchema = false`, **`fallbackToDestructiveMigration()`** (any missing migration silently wiped all tasks/notes) and **`allowMainThreadQueries()`**. |
+| Sync | Firestore `sync_spaces/{6-char code}`; **rules `allow read, write: if true` on every path**. Documents keyed by local auto-increment id. |
+| Security | Biometric lock **hard-coded off** (`isLocked = false`, `FLAG_SECURE` force-cleared). API keys in plaintext DataStore, included in cloud backup. Gemini key compiled into every APK via `BuildConfig`. Widget toggle action on an **exported** receiver. Unused `CryptoManager` with a constant GCM IV. |
+| Privacy | Developer's name + e-mail shipped as every user's AI "profile" and inside prompts. Every task toggle sent task titles to Gemini (Daily Pulse). |
+| Reminders | `hasAlarm` was stored but **no reminder was ever scheduled**; `NotificationWorker` was never enqueued; POST_NOTIFICATIONS never requested. |
+| Calendar | 33-year arithmetic approximation, `java.util.Calendar` day math, no date validation, Persian digits not parsed. |
+| Tests | One JVM test class; no DB, migration, sync or instrumented tests. |
+
+## 2. Findings by severity and status
+
+Legend: ✅ fixed in this change · 🟡 partially addressed · ⏳ open
+
+### P0 — Critical
+
+| # | Problem | Root cause | Resolution | Status |
+|---|---|---|---|---|
+| P0-1 | Anyone could read/modify/wipe any user's cloud data | Firestore rules `if true`; 6-char codes (~10⁹) are guessable | Owner-only rules on `users/{uid}/…`, schema checks, hard deletes forbidden, everything else denied (`firestore.rules`) | ✅ |
+| P0-2 | Cross-device data loss / overwrite | Cloud docs keyed by local auto-increment ids; two devices both create id 5 → overwrite | Device-independent `syncId` (UUID) on tasks & notes (schema v6) | ✅ |
+| P0-3 | Sync pull clobbered local edits; deletions resurrected | Full upload with `updatedAt = now` + blind `REPLACE` on pull; deletions only sent opportunistically | Outbox (dirty flag with compare-and-set clear), transactional tombstones, last-write-wins merge (`SyncConflictResolver`), incremental server-time cursor, WorkManager retries | ✅ |
+| P0-4 | Note title / color erased by every sync | Sync mapping omitted `title`, `tagColorHex` | Complete, tested wire mapping (`SyncMapper`) | ✅ |
+| P0-5 | Schema change could wipe user data | `fallbackToDestructiveMigration()` | Explicit migrations 3→4→5→6; destructive only from never-exported v1/v2 | ✅ |
+| P0-6 | Biometric lock / secure screen did nothing | Hard-coded for an emulator preview | Lock enforced at cold start and after the auto-lock timeout, auto-prompts, no content flash; `FLAG_SECURE` honours the setting and is always on while locked | ✅ |
+| P0-7 | Any app could toggle tasks | Custom actions handled by the exported widget provider | Actions moved to a non-exported `TaskActionReceiver` | ✅ |
+| P0-8 | Developer PII shipped to all users and sent to AI providers | Hard-coded strings | Neutral defaults, removed from prompts and greetings | ✅ |
+
+### P1 — High
+
+| # | Problem | Resolution | Status |
+|---|---|---|---|
+| P1-1 | Reminders never fired | `ReminderScheduler` (unique WorkManager job per task), fire-time re-check, "done" action, lock-screen-private notification, time-zone/clock change rescheduling, POST_NOTIFICATIONS request | ✅ |
+| P1-2 | API keys in plaintext + in backups | Keystore AES-GCM (`SecretCipher`), separate DataStore, excluded from backup/device transfer, migration of old plaintext keys | ✅ |
+| P1-3 | Gemini key extractable from release APK | Key compiled into debug builds only | ✅ (production AI should go through a backend proxy — see P2-6) |
+| P1-4 | Task titles sent to Gemini on every change | Daily Pulse computed on-device; AI only on explicit refresh, with the user's provider | ✅ |
+| P1-5 | AI task parsing always called Gemini even with OpenAI/Claude configured | Routed through `UniversalAiClient`; model output validated (`AiOutputSanitizer`); localized errors (`AiErrors`) | ✅ |
+| P1-6 | Several write paths (two ViewModels, widget, worker) — some skipped sync/recurrence | `TaskRepository` is the single write path, shared via `AppContainer` | ✅ |
+| P1-7 | Jalali math approximate, unvalidated | Borkowski/jalaali algorithm, epoch-day arithmetic, validation, Persian/Arabic digit parsing; 30-year day-by-day round-trip test | ✅ |
+| P1-8 | Recurrence: string date compares, monthly day drift, overdue series spawning overdue tasks | Date-typed comparisons, anchor day, catch-up to today, series dedupe per date in a transaction | ✅ |
+| P1-9 | "Today" frozen at app start | `today` flow refreshed on resume and at midnight | ✅ |
+| P1-10 | Persian search missed ي/ك, digits, نیم‌فاصله | `PersianText.matchesSearch` used by task, CRUD and notes search | ✅ |
+| P1-11 | Daily note saved as a new row each time | Update-in-place | ✅ |
+| P1-12 | Backup import duplicated tasks and broke recurring links | v3 format with `syncId`; import de-duplicates and remaps parent ids; malformed entries skipped | ✅ |
+| P1-13 | Build fails without `google-services.json`; app crashes paths assume Firebase | Plugin applied conditionally; sync reports "not configured" | ✅ |
+| P1-14 | Release not shrunk/obfuscated | R8 + resource shrinking with keep rules | 🟡 needs a release smoke test on device |
+
+### P2 — Medium (open unless noted)
+
+| # | Item | Notes |
+|---|---|---|
+| P2-1 | `TaskViewModel` (~1.2k lines) mixes settings, tasks, notes, AI chat, sync | Split into `SettingsViewModel`, `NotesViewModel`, `AssistantViewModel`; now straightforward because all data access goes through `AppContainer`. |
+| P2-2 | Oversized composables (`AiPlannerView` 1.9k, `TaskListView` 1.4k, `ProductivityHeatmap` 1k lines) | Extract stateless sections; move filtering/sorting out of composition into the ViewModel. |
+| P2-3 | Navigation via booleans in `MainActivity` | Move to Navigation-Compose routes with `rememberSaveable` state. |
+| P2-4 | Design system | Centralize spacing/shape/elevation tokens; replace hard-coded `sp`/`Color(0xFF…)` in screens. |
+| P2-5 | Dates stored as `YYYY/MM/DD` strings | Works (zero-padded ASCII, now validated at every entry point); a future schema could store epoch days. |
+| P2-6 | Client-held AI keys | For a shipped product, route AI calls through a backend (e.g. Cloud Functions / Firebase AI Logic with App Check). |
+| P2-7 | Account switch | Local data is not bulk-uploaded to a *different* account; offer an explicit "clear local data on sign-out" option. |
+| P2-8 | `firestore_database_id` resource is unused | The app uses the `(default)` Firestore database; confirm which database the rules are deployed to. |
+
+### P3 — Polish (open)
+
+Reduced-motion support for celebrations, content descriptions audit, touch-target audit at large
+font scales, haptics consistency, empty/error state consistency.
+
+## 3. Architecture after this change
+
+```
+UI (Compose) ──events──▶ ViewModels ──▶ TaskRepository ──▶ Room (source of truth)
+                                          │  (stamps updatedAt/isDirty, tombstones in txn)
+                                          ├─▶ ReminderScheduler ─▶ WorkManager ─▶ NotificationWorker
+                                          └─▶ FirebaseSyncManager.requestSync ─▶ SyncScheduler ─▶ SyncWorker
+Widget / notification actions ─▶ TaskActionReceiver (not exported) ─▶ TaskRepository
+Firestore users/{uid}/{tasks,notes}/{syncId} ◀─▶ FirebaseSyncManager (push dirty + tombstones, pull by cursor, LWW merge)
+```
+
+`AppContainer` builds this graph once per process; every entry point (activity, workers,
+receivers, widget) uses the same instances.
+
+### Sync protocol
+
+* Push: tombstones → dirty tasks → dirty notes, in batches ≤ 400; dirty flag cleared only if
+  `updatedAt` is unchanged (edits made during upload are not lost).
+* Pull: documents with `serverUpdatedAt > cursor − 60 s`, paged; merged per document with
+  last-write-wins on client `updatedAt`; local tombstones block resurrection by older remote data.
+* Every step is idempotent, so interrupted rounds are completed by the next one. WorkManager
+  provides network constraints, exponential backoff, de-duplication and survival across restarts.
+* Known limitation: LWW relies on roughly correct device clocks.
+
+### Migration from the old sync
+
+Existing rows receive deterministic ids (`LegacySyncIds`) derived from local id + content, so
+copies that were previously synced through a code converge, while unrelated rows that share an id
+stay separate (a duplicate is preferred over a silent overwrite). Old `sync_spaces` data is not
+read anymore; every device keeps its full local copy and uploads it on first sign-in.
+
+## 4. Testing
+
+* **JVM unit tests** (`app/src/test`): Jalali conversion (reference Nowruz dates, leap years,
+  30-year round trip), Persian text normalization, recurrence (month/year/Nowruz boundaries, weekly
+  day sets, anchor day, count and end limits, catch-up), sync mapping + conflict resolution,
+  legacy sync ids, backup parsing (v2/v3, malformed input), reminder times (Tehran zone), AI output
+  sanitization and error mapping.
+* **Instrumented tests** (`app/src/androidTest`): v5 → v6 migration against the real v5 schema with
+  Room schema validation; repository behaviour (dirty stamping, tombstones + undo, recurring
+  completion idempotency, compare-and-set clean, import remapping, daily note).
+* Room schemas are now exported to `app/schemas/` on build — commit them with every schema change.
+
+## 5. Validation status of this change
+
+The environment used for this change could not reach Google's Maven repository, so AGP,
+AndroidX and Firebase could not be resolved and **no Android build could be run**. Validation was:
+
+* All pure-Kotlin domain code and its unit tests compiled and passed on the JVM (43 tests).
+* Android-layer changes were reviewed by hand against the APIs they use.
+
+Before merging, run on a machine with the Android SDK:
+
+```bash
+./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
+./gradlew :app:connectedDebugAndroidTest   # emulator/device
+firebase deploy --only firestore:rules      # after reviewing firestore.rules
+```

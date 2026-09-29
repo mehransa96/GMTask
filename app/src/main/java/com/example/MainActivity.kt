@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -54,10 +55,10 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         enableEdgeToEdge()
 
         val shouldOpenAddTask = intent.getBooleanExtra(TodayHighPriorityWidgetProvider.EXTRA_OPEN_ADD_TASK, false)
+        val openTaskId = intent.getLongExtra(com.example.worker.NotificationWorker.EXTRA_OPEN_TASK_ID, 0L)
 
         setContent {
             val isDarkTheme by viewModel.isDarkTheme.collectAsStateWithLifecycle()
@@ -70,6 +71,8 @@ class MainActivity : FragmentActivity() {
             val showAllDoneCelebration by viewModel.showAllDoneCelebration.collectAsStateWithLifecycle()
             val todayPendingCount by viewModel.todayPendingCount.collectAsStateWithLifecycle()
             val isFirstLaunchAuthDone by viewModel.isFirstLaunchAuthDone.collectAsStateWithLifecycle()
+            val isLockStateResolved by viewModel.isLockStateResolved.collectAsStateWithLifecycle()
+            val hasPendingReminders by viewModel.hasPendingReminders.collectAsStateWithLifecycle()
 
             var editingTask by remember { mutableStateOf<TaskEntity?>(null) }
             var isAddBottomSheetOpen by remember { mutableStateOf(shouldOpenAddTask) }
@@ -84,12 +87,44 @@ class MainActivity : FragmentActivity() {
                 runCatching { biometricManager.checkCapability() }
                     .getOrDefault(com.example.security.BiometricCapability.NOT_SUPPORTED)
             }
-            // Ensure app is always unlocked and ready in emulator preview
-            val isLocked = false
+            // The lock only applies when the device can actually authenticate; otherwise the
+            // user would be locked out of their own data with no way back in.
+            val canAuthenticate = biometricCap == com.example.security.BiometricCapability.AVAILABLE
+            // isAppUnlocked already reflects the preference (the ViewModel unlocks immediately
+            // when the lock is disabled), and unlike isBiometricLockEnabled it has no transient
+            // "false" initial value that could flash protected content on cold start.
+            val isLocked = !isAppUnlocked && canAuthenticate
 
-            // Always clear FLAG_SECURE so that the streaming emulator preview panel loads cleanly
-            LaunchedEffect(Unit) {
-                window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            // FLAG_SECURE blocks screenshots, screen recording and the Recents thumbnail.
+            // Enabled by the "secure screen" setting and always while the lock screen is showing.
+            LaunchedEffect(isSecureScreenEnabled, isLocked) {
+                if (isSecureScreenEnabled || isLocked) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
+            }
+
+            // Android 13+: reminders need the runtime notification permission.
+            val notificationPermissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+            ) { /* The reminder worker re-checks the permission at fire time. */ }
+            var askedNotificationPermission by rememberSaveable { mutableStateOf(false) }
+            LaunchedEffect(hasPendingReminders) {
+                if (hasPendingReminders && !askedNotificationPermission &&
+                    android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+                    androidx.core.content.ContextCompat.checkSelfPermission(
+                        this@MainActivity, android.Manifest.permission.POST_NOTIFICATIONS
+                    ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                ) {
+                    askedNotificationPermission = true
+                    notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                }
+            }
+
+            // Opened from a reminder notification: show that task.
+            LaunchedEffect(openTaskId) {
+                if (openTaskId > 0L) viewModel.loadTask(openTaskId) { editingTask = it }
             }
 
             val triggerAuthentication = remember(biometricManager) {
@@ -118,6 +153,7 @@ class MainActivity : FragmentActivity() {
                             lastBackgroundTimestamp = System.currentTimeMillis()
                         }
                         Lifecycle.Event.ON_START -> {
+                            viewModel.refreshToday()
                             if (isBiometricLockEnabled) {
                                 val timeoutMillis = autoLockTimeoutMinutes * 60 * 1000L
                                 if (lastBackgroundTimestamp > 0L && (System.currentTimeMillis() - lastBackgroundTimestamp >= timeoutMillis)) {
@@ -134,9 +170,8 @@ class MainActivity : FragmentActivity() {
                 }
             }
 
-            LaunchedEffect(Unit) {
-                // Ensure state is unlocked so preview panel is fully accessible
-                viewModel.setAppUnlocked(true)
+            LaunchedEffect(isLocked) {
+                if (isLocked) triggerAuthentication()
             }
 
             TaskyarTheme(darkTheme = isDarkTheme) {
@@ -144,7 +179,9 @@ class MainActivity : FragmentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    if (isLocked) {
+                    if (!isLockStateResolved) {
+                        // Until the lock preference is read, show nothing rather than flash content.
+                    } else if (isLocked) {
                         BiometricScreenLock(
                             onUnlockClick = { triggerAuthentication() },
                             errorMessage = authErrorMessage,
