@@ -18,4 +18,10 @@ interface SyncTombstoneDao {
 
     @Query("DELETE FROM sync_tombstones WHERE syncId = :syncId")
     suspend fun delete(syncId: String)
+
+    @Query("SELECT COUNT(*) FROM sync_tombstones")
+    suspend fun count(): Int
+
+    @Query("DELETE FROM sync_tombstones")
+    suspend fun deleteAll()
 }

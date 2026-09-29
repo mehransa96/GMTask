@@ -18,8 +18,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.AppContainer
 import com.example.auth.FirebaseAuthManager
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun FirebaseAuthCard(
@@ -33,6 +36,35 @@ fun FirebaseAuthCard(
     var showAuthDialog by remember { mutableStateOf(false) }
     var initialTab by remember { mutableStateOf(EmailAuthTab.LOGIN) }
     var isSendingReset by remember { mutableStateOf(false) }
+    var showSignOutDialog by remember { mutableStateOf(false) }
+    var unsyncedChanges by remember { mutableStateOf<Int?>(null) }
+    val dataCleaner = remember { AppContainer.from(context).localDataCleaner }
+
+    LaunchedEffect(showSignOutDialog) {
+        if (showSignOutDialog) unsyncedChanges = dataCleaner.unsyncedChangeCount()
+    }
+
+    if (showSignOutDialog) {
+        SignOutDialog(
+            unsyncedChanges = unsyncedChanges,
+            onDismiss = { showSignOutDialog = false },
+            onConfirm = { clearLocalData ->
+                showSignOutDialog = false
+                authManager.signOut()
+                coroutineScope.launch {
+                    if (clearLocalData) {
+                        // Finish the wipe even if the user leaves the settings screen meanwhile.
+                        withContext(NonCancellable) { dataCleaner.clear() }
+                    }
+                    Toast.makeText(
+                        context,
+                        if (clearLocalData) "از حساب خارج شدید و داده‌های این دستگاه پاک شد" else "از حساب کاربری خارج شدید",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        )
+    }
 
     Surface(
         shape = RoundedCornerShape(18.dp),
@@ -123,10 +155,7 @@ fun FirebaseAuthCard(
                 // Top right button
                 if (userState.isAuthenticated && !userState.isAnonymous) {
                     OutlinedButton(
-                        onClick = {
-                            authManager.signOut()
-                            Toast.makeText(context, "از حساب کاربری خارج شدید", Toast.LENGTH_SHORT).show()
-                        },
+                        onClick = { showSignOutDialog = true },
                         shape = RoundedCornerShape(10.dp),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                         modifier = Modifier

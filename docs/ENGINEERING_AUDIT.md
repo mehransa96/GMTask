@@ -63,7 +63,7 @@ Legend: ✅ fixed in this change · 🟡 partially addressed · ⏳ open
 | P2-4 | Design system | Centralize spacing/shape/elevation tokens; replace hard-coded `sp`/`Color(0xFF…)` in screens. |
 | P2-5 | Dates stored as `YYYY/MM/DD` strings | Works (zero-padded ASCII, now validated at every entry point); a future schema could store epoch days. |
 | P2-6 | Client-held AI keys | For a shipped product, route AI calls through a backend (e.g. Cloud Functions / Firebase AI Logic with App Check). |
-| P2-7 | Account switch | Local data is not bulk-uploaded to a *different* account; offer an explicit "clear local data on sign-out" option. |
+| P2-7 | Account switch | ✅ Local data is not bulk-uploaded to a *different* account, and sign-out now confirms and offers to clear this account's tasks, notes, AI chat/memories and recent voice commands from the device (`LocalAccountDataCleaner`). The wipe bypasses the repository so no tombstones are queued (the cloud copy is untouched), runs under the sync lock, cancels reminders, resets the sync cursors, and warns when unsynced changes would be lost. Device settings and AI keys are kept. |
 | P2-8 | `firestore_database_id` resource is unused | The app uses the `(default)` Firestore database; confirm which database the rules are deployed to. |
 
 Bugs found and fixed during the P2 refactor: undo-after-delete never restored the task; "clear

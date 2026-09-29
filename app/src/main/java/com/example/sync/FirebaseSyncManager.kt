@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.withTransaction
+import com.example.data.AccountSyncControl
 import com.example.data.AppDatabase
 import com.example.data.NoteEntity
 import com.example.data.SyncTombstone
@@ -84,7 +85,7 @@ class FirebaseSyncManager private constructor(
     private val db: AppDatabase,
     private val scheduler: SyncScheduler,
     private val listener: SyncLocalChangeListener
-) {
+) : AccountSyncControl {
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val mutex = Mutex()
     private var realtimeListeners: List<ListenerRegistration> = emptyList()
@@ -182,6 +183,23 @@ class FirebaseSyncManager private constructor(
     }
 
     /** Local data changed; upload soon (debounced, survives process death). */
+    override suspend fun <T> withSyncLock(block: suspend () -> T): T = mutex.withLock { block() }
+
+    /**
+     * Forgets which account this device was syncing with. Call inside [withSyncLock] after the
+     * local rows are wiped: the next sign-in, to any account, then starts with a full pull
+     * instead of an incremental one from a stale cursor.
+     */
+    override suspend fun forgetAccount() {
+        stopRealtimeListeners()
+        context.syncDataStore.edit {
+            it.remove(KEY_LAST_UID)
+            it.remove(KEY_LAST_SYNC_TIME)
+            it.remove(cursorKey(COLLECTION_TASKS))
+            it.remove(cursorKey(COLLECTION_NOTES))
+        }
+    }
+
     fun requestSync() {
         if (_syncStatus.value.isAutoSyncActive) scheduler.requestSync()
     }
