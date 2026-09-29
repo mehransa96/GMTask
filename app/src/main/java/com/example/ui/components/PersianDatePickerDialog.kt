@@ -1,11 +1,11 @@
 package com.example.ui.components
 
+import com.example.calendar.PersianText
+import com.example.calendar.MonthLayout
 import com.example.ui.theme.AppTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -135,57 +135,56 @@ fun PersianDatePickerDialog(
 
                 Spacer(modifier = Modifier.height(6.dp))
 
-                // Days Grid
-                val totalSlots = startDayOfWeek + daysInMonth
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(7),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(220.dp)
-                ) {
-                    items(totalSlots) { index ->
-                        if (index < startDayOfWeek) {
-                            Spacer(modifier = Modifier.size(36.dp))
-                        } else {
-                            val dayNum = index - startDayOfWeek + 1
-                            val isSelected = (dayNum == selectedDay)
-                            val isToday = (selectedYear == JalaliCalendar.now().year &&
-                                    selectedMonth == JalaliCalendar.now().month &&
-                                    dayNum == JalaliCalendar.now().day)
-                            val holidayInfo = com.example.calendar.PersianHolidays.getHoliday(selectedYear, selectedMonth, dayNum)
-                            val isFriday = com.example.calendar.PersianHolidays.isFriday(selectedYear, selectedMonth, dayNum)
-                            val isHoliday = (holidayInfo != null || isFriday)
-
-                            Box(
-                                modifier = Modifier
-                                    .padding(2.dp)
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        when {
-                                            isSelected -> MaterialTheme.colorScheme.primary
-                                            isToday -> MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
-                                            holidayInfo != null -> holidayColor.copy(alpha = 0.12f)
-                                            isFriday -> holidayColor.copy(alpha = 0.06f)
-                                            else -> Color.Transparent
+                // Days Grid: plain week rows sized by their content. The old 220dp scrolling
+                // grid cut off the sixth week of months that span six weeks.
+                val today = JalaliCalendar.now()
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    MonthLayout.weeks(selectedYear, selectedMonth).forEach { week ->
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            week.forEach { day ->
+                                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                                    if (day == null) {
+                                        Spacer(modifier = Modifier.size(40.dp))
+                                    } else {
+                                        val dayNum: Int = day
+                                        val isSelected = (dayNum == selectedDay)
+                                        val isToday = selectedYear == today.year && selectedMonth == today.month && dayNum == today.day
+                                        val holidayInfo = com.example.calendar.PersianHolidays.getHoliday(selectedYear, selectedMonth, dayNum)
+                                        val isFriday = com.example.calendar.PersianHolidays.isFriday(selectedYear, selectedMonth, dayNum)
+                                        val isHoliday = (holidayInfo != null || isFriday)
+                                        Box(
+                                            modifier = Modifier
+                                                .padding(2.dp)
+                                                .size(36.dp)
+                                                .clip(CircleShape)
+                                                .background(
+                                                    when {
+                                                        isSelected -> MaterialTheme.colorScheme.primary
+                                                        isToday -> MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                                                        holidayInfo != null -> holidayColor.copy(alpha = 0.12f)
+                                                        isFriday -> holidayColor.copy(alpha = 0.06f)
+                                                        else -> Color.Transparent
+                                                    }
+                                                )
+                                                .clickable {
+                                                    selectedDay = dayNum
+                                                },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = PersianText.toPersianDigits(dayNum.toString()),
+                                                fontSize = 13.sp,
+                                                fontWeight = if (isSelected || isToday || isHoliday) FontWeight.Bold else FontWeight.Normal,
+                                                color = when {
+                                                    isSelected -> MaterialTheme.colorScheme.onPrimary
+                                                    holidayInfo != null || isFriday -> holidayColor
+                                                    isToday -> MaterialTheme.colorScheme.primary
+                                                    else -> MaterialTheme.colorScheme.onSurface
+                                                }
+                                            )
                                         }
-                                    )
-                                    .clickable {
-                                        selectedDay = dayNum
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "$dayNum",
-                                    fontSize = 13.sp,
-                                    fontWeight = if (isSelected || isToday || isHoliday) FontWeight.Bold else FontWeight.Normal,
-                                    color = when {
-                                        isSelected -> MaterialTheme.colorScheme.onPrimary
-                                        holidayInfo != null || isFriday -> holidayColor
-                                        isToday -> MaterialTheme.colorScheme.primary
-                                        else -> MaterialTheme.colorScheme.onSurface
                                     }
-                                )
+                                }
                             }
                         }
                     }
