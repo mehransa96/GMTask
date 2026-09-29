@@ -37,6 +37,16 @@ rounds are in `ENGINEERING_AUDIT.md`; decisions in `ARCHITECTURE_DECISIONS.md`; 
 | Notification, channel and widget copy moved to `strings.xml` (system surfaces must come from resources) | typecheck with R stub generated from `strings.xml` |
 | Correction: of 103 literal colours, 90 are the theme's own token definitions (`Color.kt`, `StatusColors.kt`, `Theme.kt`); 13 remain in features (heatmap scale, brand gradient, one fallback) | grep |
 
+### Slice 3 (M7 verification, M8 release)
+
+| Item | Evidence |
+|---|---|
+| CI job `instrumented`: API 34 emulator runs all instrumented tests (previously compile-only) | 17 tests on the emulator |
+| **P0 found and fixed: app crashed on launch** — `TaskCrudViewModel` lacked the `(Application)` constructor the default factory reflects for (Kotlin default parameter); 0.0.1 crashed on the task-manager screen, 0.0.2 on every start | `AppSmokeTest` (device), `ViewModelFactoryTest` (JVM guard) |
+| `TaskRepositoryTest` expectation corrected: `updatedAt = max(clock, previous + 1)`; the test now states both halves of that contract | emulator run |
+| Emulator job needs disk: runner toolchains removed, 4 GB AVD data partition | CI log (`Not enough space to create userdata partition`) |
+| Version 1.0.0 (versionCode 4), `CHANGELOG.md` | — |
+
 ## Active milestone
 
 M5 (UI/UX system): string resources screen by screen (system surfaces done); heatmap scale into theme tokens.
@@ -44,7 +54,7 @@ M5 (UI/UX system): string resources screen by screen (system surfaces done); hea
 ## Known blockers (environment / external)
 
 - **Google sign-in**: needs the Firebase project's web OAuth client id (from `google-services.json`) and a Credential Manager flow; the id is not in the repository.
-- **Device verification**: no emulator here — app-lock lifecycle, reminders after reboot/timezone change, widget refresh and Compose UI flows are compiled but not executed. Instrumented tests compile in CI only.
+- **Device verification**: instrumented tests and the smoke test run on an emulator in CI; app-lock lifecycle, reminder delivery after reboot/timezone change and widget refresh are still not automated.
 - **Room schema file in the repo**: CI exports and verifies it (`MigrationChainTest`), but downloading the artifact is blocked by the agent network policy, so it is not committed yet.
 - **Release signing secrets**: `GMTASK_KEYSTORE_*` must be added in GitHub → Settings → Secrets (the Actions secrets API is blocked for the agent). Until then release APKs use the debug key.
 
