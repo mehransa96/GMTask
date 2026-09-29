@@ -103,7 +103,7 @@ internal fun NlpTaskDictationTab(
         suggestion?.let { sug ->
             editTitle = sug.title
             editDateJalali = sug.suggestedDateJalali
-            editDueTime = sug.suggestedTime
+            editDueTime = sug.suggestedTime.ifBlank { null }
             editPriority = sug.priority
             editCategory = sug.category
             editHasAlarm = sug.hasAlarm
