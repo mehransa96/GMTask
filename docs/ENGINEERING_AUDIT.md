@@ -153,6 +153,12 @@ fails on the old behaviour where one can run without a device.
 | Medium | Backup | Importing read the whole picked file into memory; choosing a large unrelated file crashed the app. | `BoundedRead` caps reads at 20 MB with a clear message |
 | Medium | AI image | Picked photos were decoded at full resolution on the main thread (jank, possible OOM). | Bounds pass + `ImageSampling` downsampling on IO. Tested |
 
+| Medium | Task card | The "N minutes left / overdue" chip was computed once with `remember` and never updated, so "25 minutes left" could show for hours after the deadline passed. | `DeadlineUrgency.of` recomputed on every minute boundary. `DeadlineUrgencyTest` |
+| Medium | Task card | Swipe-to-delete dismissed the card before the delete happened; for a recurring task the series dialog could be cancelled, leaving a blank row. | The card snaps back and the list removes the row when the task is really gone |
+| Medium | AI settings | Any base URL was accepted, including `http://` (the key would travel unencrypted; the platform blocks it with an obscure error) and malformed addresses. | `AiEndpoint.baseUrlError`: HTTPS only, inline error, save/test disabled. `AiEndpointTest` |
+| Low | Accessibility | Swipe complete/delete was unreachable with TalkBack; card clicks had no action labels. | Custom accessibility actions and click labels |
+| Low | Persian UI | Latin digits in task time chips. | Persian digits |
+
 Reviewed without findings: recurrence/catch-up, backup import remapping, tombstones, reminder
 scheduling and time-change handling, notification privacy (public version), non-exported
 receivers, API keys (headers not URLs, cleartext blocked by the platform default), release log

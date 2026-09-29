@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ai.AiEndpoint
 import com.example.ai.AiErrors
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
@@ -55,6 +56,7 @@ fun AiProviderSettingsScreen(
     var selectedProvider by remember { mutableStateOf(activeConfig.provider) }
     var apiKeyInput by remember { mutableStateOf("") }
     var baseUrlInput by remember { mutableStateOf("") }
+    val baseUrlError = AiEndpoint.baseUrlError(baseUrlInput)
     var modelInput by remember { mutableStateOf("") }
 
     var isDropdownExpanded by remember { mutableStateOf(false) }
@@ -450,6 +452,8 @@ fun AiProviderSettingsScreen(
                         testResultText = null
                     },
                     placeholder = { Text(selectedProvider.defaultBaseUrl, fontSize = 12.sp) },
+                    isError = baseUrlError != null,
+                    supportingText = baseUrlError?.let { error -> { Text(error) } },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Default.Language,
@@ -573,7 +577,7 @@ fun AiProviderSettingsScreen(
                                     }
                                 }
                             },
-                            enabled = !isTestingConnection,
+                            enabled = !isTestingConnection && baseUrlError == null,
                             modifier = Modifier.testTag("btn_test_provider_connection")
                         ) {
                             if (isTestingConnection) {
@@ -648,8 +652,9 @@ fun AiProviderSettingsScreen(
                             model = finalModel,
                             setAsActive = false
                         )
-                        Toast.makeText(context, "تنظیمات ${selectedProvider.displayNameFa} در DataStore ذخیره شد", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "تنظیمات ${selectedProvider.displayNameFa} ذخیره شد", Toast.LENGTH_SHORT).show()
                     },
+                    enabled = baseUrlError == null,
                     modifier = Modifier
                         .weight(1f)
                         .testTag("btn_save_provider_only")
@@ -672,6 +677,7 @@ fun AiProviderSettingsScreen(
                         )
                         Toast.makeText(context, "مدل هوش مصنوعی به ${selectedProvider.displayNameFa} تغییر یافت و فعال شد", Toast.LENGTH_SHORT).show()
                     },
+                    enabled = baseUrlError == null,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (isActiveSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer,
                         contentColor = if (isActiveSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer
