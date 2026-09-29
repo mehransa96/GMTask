@@ -716,7 +716,7 @@ fun AddTaskBottomSheet(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("btn_cancel_task")
                 ) {
                     Text(
@@ -754,7 +754,7 @@ fun AddTaskBottomSheet(
                     ),
                     modifier = Modifier
                         .weight(1.5f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .pressScaleEffect(0.95f)
                         .testTag("save_task_button")
                 ) {
