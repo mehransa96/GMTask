@@ -99,10 +99,18 @@ task dialog or the add sheet; a notification tap recreated the activity (`CLEAR_
 launch mode), discarding the current screen; the open screen, the task being edited and the add
 sheet were plain `remember` state and reset on rotation.
 
-### P3 — Polish (open)
+### P3 — Polish (in progress)
 
-Reduced-motion support for celebrations, content descriptions audit, touch-target audit at large
-font scales, haptics consistency, empty/error state consistency.
+* ✅ **Reduced motion:** `rememberReducedMotion()` reads the system animator scale ("Remove
+  animations"). Celebrations respect it: the confetti burst is skipped (the haptic still confirms
+  the completion) and the "all done" card fades in with a static trophy frame.
+  Still open: the 13 looping `rememberInfiniteTransition` animations (pulses, shimmers) should be
+  checked on a device with animations off and gated the same way where they keep running.
+* ✅ **Content descriptions:** every icon-only button and clickable icon has a label (audited by
+  script); the bottom bar no longer reads each tab name twice.
+* ✅ **Touch targets:** seven `IconButton`s shrunk to 24–36 dp (close, clear, delete, expand) now
+  keep Material's 48 dp minimum; the icons keep their visual size.
+* Open: large-font-scale layout pass, haptics consistency, empty/error state consistency.
 
 ## 3. Architecture after this change
 

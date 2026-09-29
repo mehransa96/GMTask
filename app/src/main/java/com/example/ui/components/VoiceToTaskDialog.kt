@@ -246,7 +246,7 @@ private fun VoiceDialogHeader(onClose: () -> Unit) {
                 )
             }
         }
-        IconButton(onClick = onClose, modifier = Modifier.size(36.dp)) {
+        IconButton(onClick = onClose) {
             Icon(Icons.Default.Close, contentDescription = "بستن")
         }
     }
