@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.ui.util.rememberReducedMotion
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
@@ -44,8 +45,10 @@ fun DailyPulseWidget(
     var isExpanded by remember { mutableStateOf(false) }
 
     // Pulse animation for AI sparkle
+    // Decorative motion stops when the system has animations turned off.
+    val reducedMotion = rememberReducedMotion()
     val infiniteTransition = rememberInfiniteTransition(label = "pulse_transition")
-    val pulseAlpha by infiniteTransition.animateFloat(
+    val pulseAlphaAnimated by infiniteTransition.animateFloat(
         initialValue = 0.6f,
         targetValue = 1.0f,
         animationSpec = infiniteRepeatable(
@@ -54,6 +57,7 @@ fun DailyPulseWidget(
         ),
         label = "pulse_alpha"
     )
+    val pulseAlpha = if (reducedMotion) 1f else pulseAlphaAnimated
 
     val refreshRotation by infiniteTransition.animateFloat(
         initialValue = 0f,

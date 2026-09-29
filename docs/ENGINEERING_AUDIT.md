@@ -104,8 +104,10 @@ sheet were plain `remember` state and reset on rotation.
 * ✅ **Reduced motion:** `rememberReducedMotion()` reads the system animator scale ("Remove
   animations"). Celebrations respect it: the confetti burst is skipped (the haptic still confirms
   the completion) and the "all done" card fades in with a static trophy frame.
-  Still open: the 13 looping `rememberInfiniteTransition` animations (pulses, shimmers) should be
-  checked on a device with animations off and gated the same way where they keep running.
+  Looping decorative animations are gated too: `floatingMotion` stays in place, `pulseGlow`
+  holds a steady glow, `shimmerLoading` becomes a plain placeholder, and the pulses on the lock
+  screen, focus banner, daily pulse, live voice tab and voice dialog (mic ripple, equalizer) rest
+  at a fixed value. Sync/refresh spinners keep turning: they report progress.
 * ✅ **Content descriptions:** every icon-only button and clickable icon has a label (audited by
   script); the bottom bar no longer reads each tab name twice.
 * ✅ **Touch targets:** seven `IconButton`s shrunk to 24–36 dp (close, clear, delete, expand) now

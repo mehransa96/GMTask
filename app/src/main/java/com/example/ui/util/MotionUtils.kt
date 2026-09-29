@@ -223,6 +223,8 @@ fun Modifier.floatingMotion(
     amplitudeDp: Float = 6f,
     durationMillis: Int = 2400
 ): Modifier = composed {
+    // Decorative; with animations turned off the element simply stays in place.
+    if (rememberReducedMotion()) return@composed this
     val infiniteTransition = rememberInfiniteTransition(label = "floatingTransition")
     val offsetY by infiniteTransition.animateFloat(
         initialValue = -amplitudeDp,
@@ -246,6 +248,13 @@ fun Modifier.pulseGlow(
     maxAlpha: Float = 0.55f,
     durationMillis: Int = 1200
 ): Modifier = composed {
+    if (rememberReducedMotion()) {
+        // Keep the glow (it marks the item as active) but hold it steady.
+        val steadyAlpha = (minAlpha + maxAlpha) / 2f
+        return@composed this.drawBehind {
+            drawCircle(color = color.copy(alpha = steadyAlpha), radius = size.maxDimension / 1.7f, center = center)
+        }
+    }
     val infiniteTransition = rememberInfiniteTransition(label = "pulseGlowTransition")
     val alpha by infiniteTransition.animateFloat(
         initialValue = minAlpha,
@@ -280,6 +289,10 @@ fun Modifier.shimmerLoading(
     )
     val actualColors = colors ?: defaultColors
 
+    if (rememberReducedMotion()) {
+        // A plain placeholder still says "loading" without the moving highlight.
+        return@composed this.drawBehind { drawRect(color = actualColors[actualColors.size / 2]) }
+    }
     val transition = rememberInfiniteTransition(label = "shimmerTransition")
     val translateAnimation by transition.animateFloat(
         initialValue = -400f,
