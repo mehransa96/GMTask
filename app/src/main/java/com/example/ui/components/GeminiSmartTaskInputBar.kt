@@ -270,7 +270,7 @@ fun GeminiSmartTaskInputBar(
                         ),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                         modifier = Modifier
-                            .height(38.dp)
+                            .heightIn(min = 38.dp)
                             .pressScaleEffect(pressedScale = 0.94f)
                             .testTag("gemini_task_submit_button")
                     ) {
@@ -497,7 +497,7 @@ fun GeminiSmartTaskInputBar(
                                     TextButton(
                                         onClick = { onEditCreatedTask(lastCreatedTask) },
                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                                        modifier = Modifier.height(28.dp)
+                                        modifier = Modifier.heightIn(min = 28.dp)
                                     ) {
                                         Text("ویرایش", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                     }

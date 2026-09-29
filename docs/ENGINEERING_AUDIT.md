@@ -112,7 +112,11 @@ sheet were plain `remember` state and reset on rotation.
   script); the bottom bar no longer reads each tab name twice.
 * ✅ **Touch targets:** seven `IconButton`s shrunk to 24–36 dp (close, clear, delete, expand) now
   keep Material's 48 dp minimum; the icons keep their visual size.
-* Open: large-font-scale layout pass, haptics consistency, empty/error state consistency.
+* ✅ **Large font scale (first pass):** 18 buttons had a fixed `height` (28–52 dp), so their
+  labels were clipped at large font sizes; they now use `heightIn(min = …)` and grow with the
+  text while looking the same at the default size.
+* Open: other fixed-height text containers at 200% font, haptics consistency, empty/error state
+  consistency.
 
 ## 3. Architecture after this change
 
