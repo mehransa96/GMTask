@@ -7,6 +7,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.AppContainer
 import com.example.sync.SyncStatus
+import com.example.util.BoundedRead
 import com.example.util.TaskBackupManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -57,10 +58,11 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         onComplete(result.isSuccess, result.fold({ "اطلاعات با موفقیت از فضای ابری بازیابی شد." }, { UserMessages.of(it, "خطا در بازیابی اطلاعات") }))
     }
 
-    suspend fun exportTasksToJson(): String = TaskBackupManager.exportTasksToJson(repository.getAllTasksSync())
+    suspend fun exportTasksToJson(): String =
+        TaskBackupManager.exportTasksToJson(repository.getAllTasksSync(), notes = repository.getAllNotesSync())
 
     /** A parsed backup waiting for the user to choose merge or replace. */
-    data class PendingImport(val json: String, val taskCount: Int)
+    data class PendingImport(val json: String, val taskCount: Int, val noteCount: Int = 0)
 
     /**
      * Validates backup text off the main thread. Returns the pending import, or a
@@ -68,23 +70,34 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
      */
     suspend fun previewBackup(json: String): Result<PendingImport> = withContext(Dispatchers.Default) {
         try {
-            val count = TaskBackupManager.parseTasksFromJson(json).size
-            if (count == 0) Result.failure(IllegalArgumentException("هیچ وظیفه‌ای در این پشتیبان یافت نشد."))
-            else Result.success(PendingImport(json, count))
+            val backup = TaskBackupManager.parseBackup(json)
+            if (backup.tasks.isEmpty() && backup.notes.isEmpty()) {
+                Result.failure(IllegalArgumentException("هیچ وظیفه یا یادداشتی در این پشتیبان یافت نشد."))
+            } else {
+                Result.success(PendingImport(json, backup.tasks.size, backup.notes.size))
+            }
         } catch (e: IllegalArgumentException) {
             Result.failure(IllegalArgumentException("فایل پشتیبان خراب است یا فرمت JSON معتبری ندارد.", e))
         }
     }
 
-    /** Reads a backup file chosen with the system picker (on the IO dispatcher). */
+    /**
+     * Reads a backup file chosen with the system picker (on the IO dispatcher). Reading stops at
+     * [TaskBackupManager.MAX_BACKUP_BYTES]: picking a large unrelated file (a video) used to read
+     * all of it into memory and crash the app.
+     */
     suspend fun readBackupFile(uri: Uri): Result<PendingImport> {
+        var tooLarge = false
         val text = withContext(Dispatchers.IO) {
             runCatching {
-                getApplication<Application>().contentResolver.openInputStream(uri)
-                    ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                getApplication<Application>().contentResolver.openInputStream(uri)?.use { input ->
+                    val bytes = BoundedRead.readAtMost(input, TaskBackupManager.MAX_BACKUP_BYTES)
+                    if (bytes == null) { tooLarge = true; null } else String(bytes, Charsets.UTF_8)
+                }
             }.getOrNull()
         }
         return when {
+            tooLarge -> Result.failure(IllegalStateException("این فایل برای پشتیبان GMTask بیش از حد بزرگ است."))
             text == null -> Result.failure(IllegalStateException("خواندن فایل انتخاب‌شده ممکن نشد."))
             text.isBlank() -> Result.failure(IllegalStateException("فایل انتخاب‌شده خالی است."))
             else -> previewBackup(text)
@@ -100,12 +113,20 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         }.getOrDefault(false)
     }
 
-    suspend fun importTasksFromJson(jsonString: String, replaceExisting: Boolean): Result<Int> = try {
-        val parsed = TaskBackupManager.parseTasksFromJson(jsonString)
-        if (parsed.isEmpty()) {
-            Result.failure(IllegalArgumentException("هیچ وظیفه‌ای در فایل برای وارد کردن یافت نشد."))
+    data class ImportResult(val tasks: Int, val notes: Int)
+
+    /**
+     * Imports tasks and, for v4 backups, notes. Replacing only replaces notes when the file has
+     * a notes section: an older, task-only backup must not wipe the notes on this device.
+     */
+    suspend fun importTasksFromJson(jsonString: String, replaceExisting: Boolean): Result<ImportResult> = try {
+        val backup = TaskBackupManager.parseBackup(jsonString)
+        if (backup.tasks.isEmpty() && backup.notes.isEmpty()) {
+            Result.failure(IllegalArgumentException("هیچ وظیفه یا یادداشتی در فایل برای وارد کردن یافت نشد."))
         } else {
-            Result.success(repository.importTasks(parsed, replaceExisting))
+            val tasks = repository.importTasks(backup.tasks, replaceExisting)
+            val notes = if (backup.hasNotesSection) repository.importNotes(backup.notes, replaceExisting) else 0
+            Result.success(ImportResult(tasks, notes))
         }
     } catch (e: Exception) {
         if (e is kotlinx.coroutines.CancellationException) throw e
