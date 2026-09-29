@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.util.UserMessages
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -108,7 +109,7 @@ fun SettingsView(
         if (uri != null) coroutineScope.launch {
             viewModel.readBackupFile(uri)
                 .onSuccess { pendingImport = it }
-                .onFailure { snackbarHostState.showSnackbar(it.message ?: "خواندن فایل پشتیبان ممکن نشد.") }
+                .onFailure { snackbarHostState.showSnackbar(UserMessages.of(it, "خواندن فایل پشتیبان ممکن نشد.")) }
         }
     }
 
@@ -123,7 +124,7 @@ fun SettingsView(
                         else "$count وظیفه با موفقیت وارد شد."
                     )
                 }
-                .onFailure { snackbarHostState.showSnackbar(it.message ?: "بازیابی اطلاعات ممکن نشد.") }
+                .onFailure { snackbarHostState.showSnackbar(UserMessages.of(it, "بازیابی اطلاعات ممکن نشد.")) }
         }
     }
 
@@ -272,7 +273,7 @@ fun SettingsView(
                             pendingImport = it
                             backupDialog = BackupDialog.NONE
                         }
-                        .onFailure { snackbarHostState.showSnackbar(it.message ?: "متن پشتیبان نامعتبر است.") }
+                        .onFailure { snackbarHostState.showSnackbar(UserMessages.of(it, "متن پشتیبان نامعتبر است.")) }
                 }
             },
             onDismiss = { backupDialog = BackupDialog.NONE }
