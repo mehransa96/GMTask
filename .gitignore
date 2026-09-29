@@ -16,3 +16,8 @@
 local.properties
 .env
 debug.keystore
+
+# Firestore rules test tooling
+firestore-tests/node_modules/
+firestore-debug.log
+firestore-tests/firestore-debug.log

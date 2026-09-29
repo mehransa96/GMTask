@@ -275,16 +275,6 @@ class FirebaseAuthManager private constructor(private val context: Context) : Fi
     }
 
     /**
-     * Google sign-in is not implemented yet: it needs Credential Manager and the Firebase web
-     * client id. This used to mark a hard-coded "user@gmail.com" as signed in without any
-     * authentication, so the UI claimed a Google account while nothing could sync. It now fails
-     * honestly and points to email sign-in.
-     */
-    @Suppress("UNUSED_PARAMETER", "RedundantSuspendModifier")
-    suspend fun signInWithGoogleAccount(googleEmail: String, googleName: String): Result<UserProfileState> =
-        Result.failure(IllegalStateException("ورود با حساب گوگل هنوز فعال نشده است؛ لطفاً با ایمیل وارد شوید."))
-
-    /**
      * Signs out the current user and clears session state.
      */
     override fun signOut(): Result<Unit> {
