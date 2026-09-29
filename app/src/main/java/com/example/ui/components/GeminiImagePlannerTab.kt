@@ -32,7 +32,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ai.UniversalAiClient
+import com.example.util.ImageSampling
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private const val MAX_INPUT_IMAGE_DIMENSION = 2048
 
 @Composable
 fun GeminiImagePlannerTab(
@@ -50,13 +55,24 @@ fun GeminiImagePlannerTab(
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
-        if (uri != null) {
-            try {
-                context.contentResolver.openInputStream(uri)?.use { stream ->
-                    selectedInputImage = BitmapFactory.decodeStream(stream)
-                    statusMessage = "تصویر پایه برای ویرایش انتخاب شد."
-                }
-            } catch (e: Exception) {
+        if (uri != null) coroutineScope.launch {
+            // Decoded off the main thread and downsampled: full-size camera photos could exhaust
+            // memory, and the model does not need more than a couple of thousand pixels.
+            val bitmap = withContext(Dispatchers.IO) {
+                runCatching {
+                    val resolver = context.contentResolver
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+                    val options = BitmapFactory.Options().apply {
+                        inSampleSize = ImageSampling.sampleSize(bounds.outWidth, bounds.outHeight, MAX_INPUT_IMAGE_DIMENSION)
+                    }
+                    resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+                }.getOrNull()
+            }
+            if (bitmap != null) {
+                selectedInputImage = bitmap
+                statusMessage = "تصویر پایه برای ویرایش انتخاب شد."
+            } else {
                 statusMessage = "بارگذاری تصویر ممکن نشد. تصویر دیگری را امتحان کنید."
             }
         }

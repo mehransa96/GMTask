@@ -149,6 +149,10 @@ fails on the old behaviour where one can run without a device.
 | Low | Logs | Auth failures logged exception messages and the anonymous uid. | Exception class only |
 | Low | Widget | "Strikethrough if completed" only changed colour; unused legacy widget layout/info resources. | Paint flags set; dead resources removed |
 
+| Medium | Backup | JSON backups contained only tasks: every note was silently left behind. | Backup format v4 adds `notes` (import upserts by sync id; v2/v3 files never touch local notes). `TaskBackupManagerTest`, instrumented `TaskRepositoryTest` |
+| Medium | Backup | Importing read the whole picked file into memory; choosing a large unrelated file crashed the app. | `BoundedRead` caps reads at 20 MB with a clear message |
+| Medium | AI image | Picked photos were decoded at full resolution on the main thread (jank, possible OOM). | Bounds pass + `ImageSampling` downsampling on IO. Tested |
+
 Reviewed without findings: recurrence/catch-up, backup import remapping, tombstones, reminder
 scheduling and time-change handling, notification privacy (public version), non-exported
 receivers, API keys (headers not URLs, cleartext blocked by the platform default), release log

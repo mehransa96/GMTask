@@ -44,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import com.example.calendar.JalaliCalendar
+import com.example.calendar.PersianText
 import com.example.security.BiometricAuthManager
 import com.example.ui.SettingsViewModel
 import com.example.ui.components.CreatorTagBadge
@@ -118,10 +119,16 @@ fun SettingsView(
         pendingImport = null
         coroutineScope.launch {
             viewModel.importTasksFromJson(pending.json, replaceExisting)
-                .onSuccess { count ->
+                .onSuccess { result ->
+                    val what = buildString {
+                        append("${result.tasks} وظیفه")
+                        if (result.notes > 0) append(" و ${result.notes} یادداشت")
+                    }
                     snackbarHostState.showSnackbar(
-                        if (replaceExisting) "لیست قبلی پاک و $count وظیفه جایگزین شد."
-                        else "$count وظیفه با موفقیت وارد شد."
+                        PersianText.toPersianDigits(
+                            if (replaceExisting) "اطلاعات قبلی پاک و $what جایگزین شد."
+                            else "$what با موفقیت وارد شد."
+                        )
                     )
                 }
                 .onFailure { snackbarHostState.showSnackbar(UserMessages.of(it, "بازیابی اطلاعات ممکن نشد.")) }
@@ -284,6 +291,7 @@ fun SettingsView(
     pendingImport?.let { pending ->
         ImportStrategyDialog(
             taskCount = pending.taskCount,
+            noteCount = pending.noteCount,
             onMerge = { runImport(replaceExisting = false) },
             onReplace = { runImport(replaceExisting = true) },
             onDismiss = { pendingImport = null }

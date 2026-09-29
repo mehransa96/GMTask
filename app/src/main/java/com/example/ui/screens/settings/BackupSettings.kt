@@ -164,6 +164,7 @@ internal fun PasteImportDialog(
 @Composable
 internal fun ImportStrategyDialog(
     taskCount: Int,
+    noteCount: Int,
     onMerge: () -> Unit,
     onReplace: () -> Unit,
     onDismiss: () -> Unit
@@ -174,7 +175,12 @@ internal fun ImportStrategyDialog(
         title = { Text("تایید بازیابی اطلاعات") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("تعداد $taskCount وظیفه در فایل پشتیبان شناسایی شد.", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge)
+                val found = if (noteCount > 0) "$taskCount وظیفه و $noteCount یادداشت" else "$taskCount وظیفه"
+                Text(
+                    com.example.calendar.PersianText.toPersianDigits("$found در فایل پشتیبان شناسایی شد."),
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.bodyLarge
+                )
                 Text(
                     "وظایفی که از قبل وجود دارند به‌روز می‌شوند و تکراری ساخته نمی‌شوند. مایلید اطلاعات چگونه وارد شوند؟",
                     style = MaterialTheme.typography.bodyMedium
@@ -188,7 +194,7 @@ internal fun ImportStrategyDialog(
                 ) {
                     Icon(Icons.Default.DeleteSweep, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("جایگزینی کامل (حذف وظایف فعلی)")
+                    Text(if (noteCount > 0) "جایگزینی کامل (حذف وظایف و یادداشت‌های فعلی)" else "جایگزینی کامل (حذف وظایف فعلی)")
                 }
             }
         },
