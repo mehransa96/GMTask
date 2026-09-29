@@ -436,8 +436,7 @@ fun MinimalQuickAddBar(
 
             if (text.isNotBlank()) {
                 IconButton(
-                    onClick = { text = "" },
-                    modifier = Modifier.size(32.dp)
+                    onClick = { text = "" }
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
