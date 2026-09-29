@@ -6,9 +6,10 @@ First stable release. Everything below is verified by automated tests (JVM, Fire
 and, since this release, an Android emulator in CI); details in `docs/`.
 
 ### Critical fix
-- **The app no longer crashes on launch.** Since 0.0.1 the task-manager ViewModel could not be
-  created by Android's default factory (a Kotlin default constructor parameter hid the
-  `(Application)` constructor), so opening the app crashed on every device. Found by the new
+- **The app no longer crashes on launch.** The task-manager ViewModel could not be created by
+  Android's default factory (a Kotlin default constructor parameter hid the `(Application)`
+  constructor). In 0.0.1 this crashed the app when the task-manager screen was opened; since the
+  0.0.2 navigation rework created it at start-up, 0.0.2 crashed on every launch. Found by the new
   emulator test run; guarded by `ViewModelFactoryTest` and `AppSmokeTest`.
 
 ### Data safety
