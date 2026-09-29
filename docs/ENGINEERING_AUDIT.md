@@ -59,7 +59,7 @@ Legend: ✅ fixed in this change · 🟡 partially addressed · ⏳ open
 |---|---|---|
 | P2-1 | `TaskViewModel` (~1.2k lines) mixed settings, lock, tasks, notes, calendar, AI chat, sync | ✅ Split into `AppViewModel`, `TaskViewModel`, `SettingsViewModel`, `NotesViewModel`, `CalendarViewModel`, `AssistantViewModel`; shared `UserPreferencesRepository`, `TodayClock`, `AppLockController`. |
 | P2-2 | Oversized composables | ✅ `TaskListView` 1.4k→330 (list logic moved to tested `TaskListStateBuilder`), `AiPlannerView` 1.9k→600, `SettingsView` 900→290, `CalendarView` 890→230, `NotesView` 1k→550, `ProductivityHeatmap` 1k→180 (+ tested `HeatmapCalculator` in `components/heatmap/`), `VoiceToTaskDialog` 1.1k→250 (+ `VoiceSession`, tested `VoiceTaskDraft` in `components/voice/`); sections live in `screens/{tasks,assistant,settings,calendar,notes}/`. |
-| P2-3 | Navigation via booleans in `MainActivity` | Move to Navigation-Compose routes with `rememberSaveable` state. |
+| P2-3 | Navigation via booleans in `MainActivity` | ✅ Navigation-Compose graph in `ui/navigation/` (`AppNavHost`, `AppRoute`, `MainBottomBar`); tabs share one back stack with saved/restored state, settings and task manager are real destinations, the open task and add sheet are saveable, and notification/widget intents become a one-shot `LaunchAction` (also via `onNewIntent`, `singleTop`). |
 | P2-4 | Design system | Centralize spacing/shape/elevation tokens; replace hard-coded `sp`/`Color(0xFF…)` in screens. |
 | P2-5 | Dates stored as `YYYY/MM/DD` strings | Works (zero-padded ASCII, now validated at every entry point); a future schema could store epoch days. |
 | P2-6 | Client-held AI keys | For a shipped product, route AI calls through a backend (e.g. Cloud Functions / Firebase AI Logic with App Check). |
@@ -92,6 +92,12 @@ Found and fixed while splitting the heatmap and voice dialog:
   spoken time no longer get an invented 10:00 alarm.
 * Times were formatted with the device locale, producing Persian digits in the stored `dueTime`
   on Persian-locale phones; they are now formatted with `Locale.ROOT`.
+
+Found and fixed while moving to Navigation-Compose: launch extras were read on every
+`onCreate`, so after opening the app from a reminder or the widget each rotation reopened the
+task dialog or the add sheet; a notification tap recreated the activity (`CLEAR_TOP` in standard
+launch mode), discarding the current screen; the open screen, the task being edited and the add
+sheet were plain `remember` state and reset on rotation.
 
 ### P3 — Polish (open)
 

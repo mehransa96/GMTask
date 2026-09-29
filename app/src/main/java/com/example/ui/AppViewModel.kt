@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.AppContainer
 import com.example.data.TaskEntity
+import com.example.ui.navigation.LaunchAction
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -14,16 +15,19 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
- * State owned by the app shell (MainActivity): navigation tab, theme, lock screen, secure-screen
- * flag, first-launch dialog and the notification-permission trigger.
+ * State owned by the app shell (MainActivity): theme, lock screen, secure-screen flag,
+ * first-launch dialog, pending launch actions and the notification-permission trigger.
+ * Navigation itself (current tab, open screens) lives in the NavController back stack.
  */
 class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val container = AppContainer.from(application)
     private val preferences = container.preferences
     private val lock = container.appLock
 
-    private val _currentTab = MutableStateFlow(MainTab.TASKS)
-    val currentTab: StateFlow<MainTab> = _currentTab.asStateFlow()
+    private val _launchAction = MutableStateFlow<LaunchAction?>(null)
+
+    /** Set by a notification/widget intent; cleared by [consumeLaunchAction] once shown. */
+    val launchAction: StateFlow<LaunchAction?> = _launchAction.asStateFlow()
 
     val isDarkTheme: StateFlow<Boolean> = preferences.darkTheme
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
@@ -41,8 +45,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         .map { tasks -> tasks.any { it.hasAlarm && !it.isCompleted } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), false)
 
-    fun setTab(tab: MainTab) {
-        _currentTab.value = tab
+    fun onLaunchAction(action: LaunchAction) {
+        _launchAction.value = action
+    }
+
+    fun consumeLaunchAction() {
+        _launchAction.value = null
     }
 
     fun onAuthenticated() = lock.unlock()

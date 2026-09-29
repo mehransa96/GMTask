@@ -1,8 +1,8 @@
 package com.example
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -30,6 +30,8 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
 import com.example.calendar.JalaliCalendar
 import com.example.calendar.JalaliDate
 import com.example.data.TaskEntity
@@ -37,7 +39,6 @@ import com.example.security.BiometricAuthManager
 import com.example.ui.AppViewModel
 import com.example.ui.AssistantViewModel
 import com.example.ui.CalendarViewModel
-import com.example.ui.MainTab
 import com.example.ui.NotesViewModel
 import com.example.ui.SettingsViewModel
 import com.example.ui.TaskCrudViewModel
@@ -47,7 +48,13 @@ import com.example.ui.components.AuthWelcomeDialog
 import com.example.ui.components.BiometricScreenLock
 import com.example.ui.components.LottieCompletionCelebrationOverlay
 import com.example.ui.components.TaskEditDialog
-import com.example.ui.screens.*
+import com.example.ui.navigation.AppNavHost
+import com.example.ui.navigation.AppRoute
+import com.example.ui.navigation.AppScreenModels
+import com.example.ui.navigation.LaunchAction
+import com.example.ui.navigation.MainBottomBar
+import com.example.ui.navigation.navigateToTab
+import com.example.ui.navigation.tabForRoute
 import com.example.ui.theme.TaskyarTheme
 import com.example.ui.util.*
 import com.example.widget.TodayHighPriorityWidgetProvider
@@ -66,12 +73,13 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        val shouldOpenAddTask = intent.getBooleanExtra(TodayHighPriorityWidgetProvider.EXTRA_OPEN_ADD_TASK, false)
-        val openTaskId = intent.getLongExtra(com.example.worker.NotificationWorker.EXTRA_OPEN_TASK_ID, 0L)
+        // A recreated activity (rotation, process death) already handled its launch intent;
+        // reading the extras again used to reopen the task or the add sheet on every rotation.
+        if (savedInstanceState == null) handleLaunchIntent(intent)
 
         setContent {
             val isDarkTheme by appViewModel.isDarkTheme.collectAsStateWithLifecycle()
-            val currentTab by appViewModel.currentTab.collectAsStateWithLifecycle()
+            val launchAction by appViewModel.launchAction.collectAsStateWithLifecycle()
             val isSecureScreenEnabled by appViewModel.isSecureScreenEnabled.collectAsStateWithLifecycle()
             val isAppUnlocked by appViewModel.isAppUnlocked.collectAsStateWithLifecycle()
             val showConfettiBurst by viewModel.showConfettiBurst.collectAsStateWithLifecycle()
@@ -81,13 +89,42 @@ class MainActivity : FragmentActivity() {
             val isLockStateResolved by appViewModel.isLockStateResolved.collectAsStateWithLifecycle()
             val hasPendingReminders by appViewModel.hasPendingReminders.collectAsStateWithLifecycle()
 
+            // Kept outside the lock branch so the back stack survives the lock screen.
+            val navController = rememberNavController()
+            val backStackEntry by navController.currentBackStackEntryAsState()
+            val currentRoute = backStackEntry?.destination?.route
+            val selectedTab = tabForRoute(currentRoute)
+            val screenModels = remember {
+                AppScreenModels(viewModel, settingsViewModel, notesViewModel, calendarViewModel, assistantViewModel, taskCrudViewModel)
+            }
+
+            // Dialog state is saveable: the open task is stored by id and reloaded after
+            // rotation, and the add sheet by its date. Previously both closed on rotation.
+            var editingTaskId by rememberSaveable { mutableStateOf<Long?>(null) }
             var editingTask by remember { mutableStateOf<TaskEntity?>(null) }
-            var isAddBottomSheetOpen by remember { mutableStateOf(shouldOpenAddTask) }
-            var addTaskInitialDate by remember { mutableStateOf(JalaliCalendar.now()) }
+            var addTaskDate by rememberSaveable { mutableStateOf<String?>(null) }
             var authErrorMessage by remember { mutableStateOf<String?>(null) }
-            var isSettingsOpen by remember { mutableStateOf(false) }
-            var isTaskCrudOpen by remember { mutableStateOf(false) }
-            var showAuthWelcomeDialog by remember { mutableStateOf(false) }
+            var welcomeDismissed by rememberSaveable { mutableStateOf(false) }
+            val showAuthWelcomeDialog = !isFirstLaunchAuthDone && !welcomeDismissed
+
+            fun openEditor(task: TaskEntity) {
+                editingTask = task
+                editingTaskId = task.id
+            }
+            fun closeEditor() {
+                editingTaskId = null
+                editingTask = null
+            }
+            fun openAddTask(date: JalaliDate?) {
+                addTaskDate = (date ?: JalaliCalendar.now()).formatNumeric(persianDigits = false)
+            }
+
+            LaunchedEffect(editingTaskId) {
+                val id = editingTaskId
+                if (id != null && editingTask?.id != id) {
+                    appViewModel.loadTask(id) { loaded -> if (editingTaskId == id) editingTask = loaded }
+                }
+            }
 
             val biometricManager = remember { BiometricAuthManager(this@MainActivity) }
             val biometricCap = remember {
@@ -129,9 +166,20 @@ class MainActivity : FragmentActivity() {
                 }
             }
 
-            // Opened from a reminder notification: show that task.
-            LaunchedEffect(openTaskId) {
-                if (openTaskId > 0L) appViewModel.loadTask(openTaskId) { editingTask = it }
+            // Opened from a reminder notification or the widget. Applied only once unlocked,
+            // then consumed so it is not replayed.
+            LaunchedEffect(launchAction, isLockStateResolved, isLocked) {
+                val action = launchAction ?: return@LaunchedEffect
+                if (!isLockStateResolved || isLocked) return@LaunchedEffect
+                when (action) {
+                    LaunchAction.AddTask -> openAddTask(null)
+                    is LaunchAction.OpenTask -> {
+                        // Keep the dialog if that task is already open; otherwise load it.
+                        if (editingTask?.id != action.taskId) editingTask = null
+                        editingTaskId = action.taskId
+                    }
+                }
+                appViewModel.consumeLaunchAction()
             }
 
             val triggerAuthentication = remember(biometricManager) {
@@ -188,97 +236,25 @@ class MainActivity : FragmentActivity() {
                         val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
                         Scaffold(
                             bottomBar = {
-                                NavigationBar(
-                                    containerColor = MaterialTheme.colorScheme.surface,
-                                    tonalElevation = 6.dp
-                                ) {
-                                    MainTab.entries.forEach { tab ->
-                                        val isSelected = !isSettingsOpen && currentTab == tab
-                                        val iconScale by animateFloatAsState(
-                                            targetValue = if (isSelected) 1.14f else 1.0f,
-                                            animationSpec = spring(
-                                                dampingRatio = Spring.DampingRatioMediumBouncy,
-                                                stiffness = Spring.StiffnessMediumLow
-                                            ),
-                                            label = "navIconScale_${tab.name}"
-                                        )
-
-                                        NavigationBarItem(
-                                            selected = isSelected,
-                                            onClick = {
-                                                if (currentTab != tab || isSettingsOpen) {
-                                                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                                                }
-                                                isSettingsOpen = false
-                                                appViewModel.setTab(tab)
-                                            },
-                                            icon = {
-                                                BadgedBox(
-                                                    badge = {
-                                                        if (tab == MainTab.TASKS && todayPendingCount > 0) {
-                                                            Badge(
-                                                                containerColor = MaterialTheme.colorScheme.primary,
-                                                                contentColor = MaterialTheme.colorScheme.onPrimary
-                                                            ) {
-                                                                AnimatedContent(
-                                                                    targetState = todayPendingCount,
-                                                                    transitionSpec = {
-                                                                        slideInVertically { it } + fadeIn() togetherWith slideOutVertically { -it } + fadeOut()
-                                                                    },
-                                                                    label = "badgeCounter"
-                                                                ) { count ->
-                                                                    Text("$count")
-                                                                }
-                                                            }
-                                                        }
-                                                    }
-                                                ) {
-                                                    Icon(
-                                                        imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
-                                                        contentDescription = tab.title,
-                                                        modifier = Modifier.graphicsLayer {
-                                                            scaleX = iconScale
-                                                            scaleY = iconScale
-                                                        }
-                                                    )
-                                                }
-                                            },
-                                            label = {
-                                                Text(
-                                                    text = tab.title,
-                                                    fontSize = 12.sp,
-                                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-                                                )
-                                            }
-                                        )
-                                    }
-                                }
+                                MainBottomBar(
+                                    selectedTab = selectedTab,
+                                    todayPendingCount = todayPendingCount,
+                                    onSelectTab = navController::navigateToTab
+                                )
                             },
                             floatingActionButton = {
                                 AnimatedVisibility(
-                                    visible = !isSettingsOpen && !isTaskCrudOpen && currentTab == MainTab.CALENDAR,
+                                    visible = currentRoute == AppRoute.CALENDAR,
                                     enter = scaleIn() + fadeIn(),
                                     exit = scaleOut() + fadeOut()
                                 ) {
                                     ExtendedFloatingActionButton(
                                         onClick = {
                                             haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                                            addTaskInitialDate = JalaliCalendar.now()
-                                            isAddBottomSheetOpen = true
+                                            openAddTask(null)
                                         },
-                                        icon = {
-                                            Icon(
-                                                imageVector = Icons.Default.Add,
-                                                contentDescription = "افزودن وظیفه"
-                                            )
-                                        },
-                                        text = {
-                                            Text(
-                                                text = "وظیفه جدید",
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 14.sp
-                                            )
-                                        },
+                                        icon = { Icon(imageVector = Icons.Default.Add, contentDescription = null) },
+                                        text = { Text(text = "وظیفه جدید", fontWeight = FontWeight.Bold, fontSize = 14.sp) },
                                         containerColor = MaterialTheme.colorScheme.primary,
                                         contentColor = MaterialTheme.colorScheme.onPrimary,
                                         elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),
@@ -296,101 +272,22 @@ class MainActivity : FragmentActivity() {
                                     .fillMaxSize()
                                     .padding(innerPadding)
                             ) {
-                                AnimatedContent(
-                                    targetState = Triple(isSettingsOpen, isTaskCrudOpen, currentTab),
-                                    transitionSpec = {
-                                         val (targetSettings, targetCrud, targetTabState) = targetState
-                                         val (initialSettings, initialCrud, initialTabState) = initialState
-
-                                         if (targetSettings != initialSettings || targetCrud != initialCrud) {
-                                             (slideInVertically(
-                                                 initialOffsetY = { 80 },
-                                                 animationSpec = spring(
-                                                     dampingRatio = Spring.DampingRatioLowBouncy,
-                                                     stiffness = Spring.StiffnessMediumLow
-                                                 )
-                                             ) + fadeIn(animationSpec = tween(260)) + scaleIn(initialScale = 0.96f))
-                                                 .togetherWith(
-                                                     slideOutVertically(
-                                                         targetOffsetY = { 60 },
-                                                         animationSpec = tween(180)
-                                                     ) + fadeOut(animationSpec = tween(180)) + scaleOut(targetScale = 0.96f)
-                                                 )
-                                         } else {
-                                             mainTabTransitionSpec(
-                                                 targetIndex = targetTabState.ordinal,
-                                                 initialIndex = initialTabState.ordinal
-                                             )
-                                         }
-                                    },
-                                    label = "mainScreenAnimatedContent",
+                                AppNavHost(
+                                    navController = navController,
+                                    models = screenModels,
+                                    onEditTask = ::openEditor,
+                                    onAddTask = ::openAddTask,
                                     modifier = Modifier.fillMaxSize()
-                                ) { stateTriple ->
-                                    val settingsOpen = stateTriple.first
-                                    val crudOpen = stateTriple.second
-                                    val tab = stateTriple.third
+                                )
 
-                                    if (settingsOpen) {
-                                        BackHandler {
-                                            isSettingsOpen = false
-                                        }
-                                        SettingsView(
-                                            viewModel = settingsViewModel,
-                                            onBack = { isSettingsOpen = false }
-                                        )
-                                    } else if (crudOpen) {
-                                        BackHandler {
-                                            isTaskCrudOpen = false
-                                        }
-                                        TaskCrudScreen(
-                                            viewModel = taskCrudViewModel,
-                                            onBack = { isTaskCrudOpen = false }
-                                        )
-                                    } else {
-                                        if (tab != MainTab.TASKS) {
-                                             BackHandler {
-                                                 appViewModel.setTab(MainTab.TASKS)
-                                             }
-                                        }
-                                        when (tab) {
-                                             MainTab.TASKS -> TaskListView(
-                                                 viewModel = viewModel,
-                                                 onEditTask = { task -> editingTask = task },
-                                                 onAddNewTask = {
-                                                     addTaskInitialDate = JalaliCalendar.now()
-                                                     isAddBottomSheetOpen = true
-                                                 },
-                                                 onOpenSettings = { isSettingsOpen = true },
-                                                 onOpenTaskCrudManager = { isTaskCrudOpen = true },
-                                                 onOpenAiAssistant = { appViewModel.setTab(MainTab.AI_PLANNER) }
-                                             )
-                                            MainTab.CALENDAR -> CalendarView(
-                                                viewModel = viewModel,
-                                                calendarViewModel = calendarViewModel,
-                                                onEditTask = { task -> editingTask = task },
-                                                onAddNewTaskWithDate = { date ->
-                                                    addTaskInitialDate = date
-                                                    isAddBottomSheetOpen = true
-                                                }
-                                            )
-                                            MainTab.NOTES -> NotesView(viewModel = notesViewModel)
-                                            MainTab.AI_PLANNER -> AiPlannerView(
-                                                viewModel = viewModel,
-                                                assistantViewModel = assistantViewModel
-                                            )
-                                            MainTab.WEEKLY_REPORT -> WeeklyReportView(viewModel = viewModel)
-                                        }
-                                    }
-                                }
-
-                                if (isAddBottomSheetOpen) {
+                                addTaskDate?.let { date ->
                                     AddTaskBottomSheet(
-                                        initialDate = addTaskInitialDate,
+                                        initialDate = JalaliDate.parse(date) ?: JalaliCalendar.now(),
                                         onSave = { newTask ->
                                             viewModel.saveTask(newTask)
-                                            isAddBottomSheetOpen = false
+                                            addTaskDate = null
                                         },
-                                        onDismiss = { isAddBottomSheetOpen = false }
+                                        onDismiss = { addTaskDate = null }
                                     )
                                 }
 
@@ -399,12 +296,12 @@ class MainActivity : FragmentActivity() {
                                         task = task,
                                         onSave = { updated ->
                                             viewModel.saveTask(updated)
-                                            editingTask = null
+                                            closeEditor()
                                         },
-                                        onDismiss = { editingTask = null },
+                                        onDismiss = ::closeEditor,
                                         onDelete = { toDelete ->
                                             viewModel.deleteTask(toDelete)
-                                            editingTask = null
+                                            closeEditor()
                                         }
                                     )
                                 }
@@ -423,11 +320,11 @@ class MainActivity : FragmentActivity() {
                                         isOpen = true,
                                         onDismiss = {
                                             appViewModel.setFirstLaunchAuthDone(true)
-                                            showAuthWelcomeDialog = false
+                                            welcomeDismissed = true
                                         },
                                         onAuthSuccess = {
                                             appViewModel.setFirstLaunchAuthDone(true)
-                                            showAuthWelcomeDialog = false
+                                            welcomeDismissed = true
                                         }
                                     )
                                 }
@@ -437,5 +334,19 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleLaunchIntent(intent)
+    }
+
+    private fun handleLaunchIntent(intent: Intent?) {
+        intent ?: return
+        LaunchAction.from(
+            openAddTask = intent.getBooleanExtra(TodayHighPriorityWidgetProvider.EXTRA_OPEN_ADD_TASK, false),
+            openTaskId = intent.getLongExtra(com.example.worker.NotificationWorker.EXTRA_OPEN_TASK_ID, 0L)
+        )?.let(appViewModel::onLaunchAction)
     }
 }
