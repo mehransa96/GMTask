@@ -88,13 +88,35 @@ jobs:
             ${{ steps.apk.outputs.file }}
             ${{ steps.apk.outputs.file }}.sha256
 
+      # Launch the exact APK that is about to be published on an emulator; a crash blocks the release.
+      - name: Free disk space for the emulator
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost \
+            /opt/hostedtoolcache/CodeQL /usr/local/lib/android/sdk/ndk /usr/share/swift
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Smoke-test the release APK on an emulator (API 34)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          disk-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash .github/scripts/release-smoke.sh "${{ steps.apk.outputs.file }}"
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}
           target_commitish: ${{ github.sha }}
           name: GMTask ${{ env.RELEASE_TAG }}
-          prerelease: true
+          # 0.x tags are pre-releases; 1.0.0 and later are regular releases.
+          prerelease: ${{ startsWith(env.RELEASE_TAG, 'v0') || startsWith(env.RELEASE_TAG, 'v.0') }}
           files: |
             ${{ steps.apk.outputs.file }}
             ${{ steps.apk.outputs.file }}.sha256
@@ -113,6 +135,7 @@ jobs:
             - امضای APK: ${{ steps.apk.outputs.signing }}
             - همگام‌سازی ابری فقط در صورتی فعال است که `google-services.json` هنگام ساخت موجود باشد؛ در غیر این صورت برنامه کاملاً آفلاین کار می‌کند.
             - برای هوش مصنوعی، کلید API خود را در تنظیمات هوش مصنوعی برنامه وارد کنید (در نسخه انتشار هیچ کلیدی داخل APK قرار ندارد).
-            - این نسخه پیش‌انتشار (pre-release) است.
+            - این APK پیش از انتشار روی شبیه‌ساز اندروید (API 34) نصب و اجرا شد و بدون خطا بالا آمد.
+            - فهرست کامل تغییرات: `CHANGELOG.md` در مخزن.
 
             صحت فایل را می‌توانید با `sha256sum -c ${{ steps.apk.outputs.file }}.sha256` بررسی کنید.
