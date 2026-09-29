@@ -130,8 +130,7 @@ fun RecentVoiceCommandsSection(
                     }
 
                     IconButton(
-                        onClick = { isExpanded = !isExpanded },
-                        modifier = Modifier.size(34.dp)
+                        onClick = { isExpanded = !isExpanded }
                     ) {
                         Icon(
                             imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,

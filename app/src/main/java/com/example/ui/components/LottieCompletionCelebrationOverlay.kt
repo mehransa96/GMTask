@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.ui.util.rememberReducedMotion
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -36,17 +37,20 @@ fun LottieCompletionCelebrationOverlay(
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
+    // With animations turned off the confetti is skipped (the haptic still confirms the
+    // completion) and the "all done" card appears without scaling or a playing animation.
+    val reducedMotion = rememberReducedMotion()
 
     LaunchedEffect(showConfettiBurst) {
         if (showConfettiBurst) {
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            delay(1600)
+            if (!reducedMotion) delay(1600)
             onDismissBurst()
         }
     }
 
     AnimatedVisibility(
-        visible = showConfettiBurst,
+        visible = showConfettiBurst && !reducedMotion,
         enter = fadeIn(animationSpec = tween(150)) + scaleIn(initialScale = 0.6f),
         exit = fadeOut(animationSpec = tween(400)),
         modifier = modifier
@@ -87,8 +91,8 @@ fun LottieCompletionCelebrationOverlay(
 
     AnimatedVisibility(
         visible = showAllDoneCelebration,
-        enter = fadeIn() + scaleIn(initialScale = 0.85f),
-        exit = fadeOut() + scaleOut(targetScale = 0.85f),
+        enter = if (reducedMotion) fadeIn() else fadeIn() + scaleIn(initialScale = 0.85f),
+        exit = if (reducedMotion) fadeOut() else fadeOut() + scaleOut(targetScale = 0.85f),
         modifier = modifier
             .fillMaxSize()
             .zIndex(100f)
@@ -127,8 +131,7 @@ fun LottieCompletionCelebrationOverlay(
                         horizontalArrangement = Arrangement.End
                     ) {
                         IconButton(
-                            onClick = onDismissAllDone,
-                            modifier = Modifier.size(28.dp)
+                            onClick = onDismissAllDone
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Close,
@@ -142,7 +145,7 @@ fun LottieCompletionCelebrationOverlay(
                     val trophyAnim = rememberLottieAnimatable()
 
                     LaunchedEffect(showAllDoneCelebration) {
-                        if (showAllDoneCelebration) {
+                        if (showAllDoneCelebration && !reducedMotion) {
                             trophyAnim.animate(
                                 composition = trophyComposition,
                                 iterations = 2,
@@ -157,7 +160,8 @@ fun LottieCompletionCelebrationOverlay(
                     ) {
                         LottieAnimation(
                             composition = trophyComposition,
-                            progress = { trophyAnim.progress },
+                            // Static final frame when animations are off.
+                            progress = { if (reducedMotion) 1f else trophyAnim.progress },
                             modifier = Modifier.fillMaxSize()
                         )
                     }

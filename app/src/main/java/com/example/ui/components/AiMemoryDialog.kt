@@ -252,8 +252,7 @@ fun AiMemoryDialog(
                                                 )
                                             }
                                             IconButton(
-                                                onClick = { viewModel.deleteMemory(item.id) },
-                                                modifier = Modifier.size(28.dp)
+                                                onClick = { viewModel.deleteMemory(item.id) }
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Outlined.Delete,

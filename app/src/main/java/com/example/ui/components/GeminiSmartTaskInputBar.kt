@@ -217,8 +217,7 @@ fun GeminiSmartTaskInputBar(
                     // Trailing actions: Clear, Mic, and Submit
                     if (inputText.isNotBlank()) {
                         IconButton(
-                            onClick = { inputText = "" },
-                            modifier = Modifier.size(30.dp)
+                            onClick = { inputText = "" }
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Close,
@@ -417,8 +416,7 @@ fun GeminiSmartTaskInputBar(
                                 }
 
                                 IconButton(
-                                    onClick = onDismissFeedback,
-                                    modifier = Modifier.size(24.dp)
+                                    onClick = onDismissFeedback
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Close,
