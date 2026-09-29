@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.ai.AiErrors
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -56,7 +57,7 @@ fun GeminiImagePlannerTab(
                     statusMessage = "تصویر پایه برای ویرایش انتخاب شد."
                 }
             } catch (e: Exception) {
-                statusMessage = "خطا در بارگذاری تصویر: ${e.message}"
+                statusMessage = "بارگذاری تصویر ممکن نشد. تصویر دیگری را امتحان کنید."
             }
         }
     }
@@ -212,7 +213,7 @@ fun GeminiImagePlannerTab(
                                 statusMessage = "تصویر با موفقیت خلق/ویرایش شد!"
                             },
                             onFailure = { err ->
-                                statusMessage = "خطا: ${err.message}"
+                                statusMessage = AiErrors.userMessage(err)
                             }
                         )
                     }

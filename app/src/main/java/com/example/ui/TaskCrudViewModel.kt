@@ -1,5 +1,6 @@
 package com.example.ui
 
+import com.example.util.UserMessages
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -224,7 +225,7 @@ class TaskCrudViewModel(
             isOperationInProgress = args[9] as Boolean
         ) as TaskUiState
     }.catch { throwable ->
-        emit(TaskUiState.Error(throwable.localizedMessage ?: "خطا در بارگذاری وظایف"))
+        emit(TaskUiState.Error(UserMessages.of(throwable, "خطا در بارگذاری وظایف")))
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),

@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.util.UserMessages
 import android.widget.Toast
 import androidx.compose.animation.*
 import androidx.compose.foundation.BorderStroke
@@ -182,7 +183,7 @@ fun AuthWelcomeDialog(
                                                 Toast.makeText(context, "ورود با حساب گوگل موفقیت‌آمیز بود", Toast.LENGTH_SHORT).show()
                                                 onAuthSuccess()
                                             } else {
-                                                errorMessage = result.exceptionOrNull()?.localizedMessage ?: "خطا در برقراری ارتباط با حساب گوگل"
+                                                errorMessage = UserMessages.of(result.exceptionOrNull(), "خطا در برقراری ارتباط با حساب گوگل")
                                             }
                                         }
                                     },
@@ -401,7 +402,7 @@ fun AuthWelcomeDialog(
                                                 Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                                                 onAuthSuccess()
                                             } else {
-                                                errorMessage = result.exceptionOrNull()?.localizedMessage ?: "عملیات ناموفق بود"
+                                                errorMessage = UserMessages.of(result.exceptionOrNull(), "عملیات ناموفق بود")
                                             }
                                         }
                                     },
