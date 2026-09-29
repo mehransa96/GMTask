@@ -55,18 +55,19 @@ object UniversalAiClient {
         val apiKey = config.getEffectiveApiKey()
         val baseUrl = config.getEffectiveBaseUrl()
         val model = config.getEffectiveModel()
+        val turns = ChatTurns.normalize(history, userMessage)
 
         when (config.provider) {
             AiProviderType.GEMINI -> {
-                callGemini(apiKey, model, systemPrompt, history, userMessage)
+                callGemini(apiKey, model, systemPrompt, turns, userMessage)
             }
             AiProviderType.OPENAI,
             AiProviderType.OPENROUTER,
             AiProviderType.CUSTOM_OPENAI -> {
-                callOpenAiCompatible(baseUrl, apiKey, model, systemPrompt, history, userMessage, config.provider)
+                callOpenAiCompatible(baseUrl, apiKey, model, systemPrompt, turns, userMessage, config.provider)
             }
             AiProviderType.CLAUDE_COMPATIBLE -> {
-                callClaudeCompatible(baseUrl, apiKey, model, systemPrompt, history, userMessage)
+                callClaudeCompatible(baseUrl, apiKey, model, systemPrompt, turns, userMessage)
             }
         }
     }

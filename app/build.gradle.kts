@@ -138,6 +138,8 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     // Android's bundled org.json is a stub in local unit tests.
     testImplementation(libs.org.json)
+    // Runs DAO SQL fragments against a real SQLite engine on the JVM.
+    testImplementation(libs.sqlite.jdbc)
 
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)

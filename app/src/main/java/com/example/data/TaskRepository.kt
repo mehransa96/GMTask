@@ -98,16 +98,27 @@ class TaskRepository(
     }
 
     suspend fun updateTask(task: TaskEntity) {
-        val stamped = stamp(task)
+        val stamped = stamp(withStoredIdentity(task))
         taskDao.updateTask(stamped)
         afterSave(listOf(stamped))
     }
 
     suspend fun updateTasks(tasks: List<TaskEntity>) {
         if (tasks.isEmpty()) return
-        val stamped = tasks.map { stamp(it) }
+        val stamped = tasks.map { stamp(withStoredIdentity(it)) }
         taskDao.updateTasks(stamped)
         afterSave(stamped)
+    }
+
+    /**
+     * An update may change a task's content but never its identity. A caller that rebuilt the
+     * entity from scratch (as the edit dialog once did) would otherwise swap in a new sync id:
+     * the cloud document under the old id is never deleted and syncs back as a duplicate, and
+     * the reminder keyed by the old id is never cancelled.
+     */
+    private suspend fun withStoredIdentity(task: TaskEntity): TaskEntity {
+        val stored = taskDao.getTaskById(task.id) ?: return task
+        return TaskIdentity.keep(stored, task)
     }
 
     /** Inserts new tasks (id == 0) and updates existing ones. Returns the row id. */
