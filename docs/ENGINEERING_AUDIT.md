@@ -131,6 +131,29 @@ sheet were plain `remember` state and reset on rotation.
   message; real Google sign-in needs Credential Manager and the Firebase web client id.
 * Open: haptics consistency, empty-state consistency.
 
+### Full-app audit (v0.0.3 cycle) — fixed
+
+A second, line-by-line pass over every layer. Each item is fixed and covered by a test that
+fails on the old behaviour where one can run without a device.
+
+| Severity | Area | Finding | Fix / test |
+|---|---|---|---|
+| High | Task editor | Saving an edit built a brand-new `TaskEntity`: new `syncId` and `createdAt` on every edit. The cloud document under the old id was never deleted and synced back as a duplicate; the reminder keyed by the old id was never cancelled. | `TaskForm.build` starts from the original task; `TaskRepository.updateTask(s)` also keeps the stored identity (`TaskIdentity`). `TaskFormTest`, `TaskIdentityTest`, instrumented `TaskRepositoryTest` |
+| High | DAO ordering | `ORDER BY priority DESC` sorted enum *names*: URGENT, MEDIUM, LOW, **HIGH**. HIGH tasks were listed below LOW ones. | `TaskSql.PRIORITY_RANK` (CASE on the level). `TaskSqlTest` runs it on real SQLite (sqlite-jdbc) |
+| Medium | Task editor | The time field saved any text ("abc", "25:99", Persian digits), breaking time sorting and silently moving reminders to 09:00. | `TaskTimeInput` normalises/rejects; inline error. `TaskTimeInputTest` |
+| Medium | Task editor | A recurrence end date before the due date was accepted and ended the series immediately. | `TaskFormError.END_BEFORE_DUE`. `TaskFormTest` |
+| Medium | AI chat | Stored history could already contain the message being sent (sent twice), start with an assistant greeting, or hold consecutive user turns; Anthropic-style APIs reject these. | `ChatTurns.normalize` applied for every provider. `ChatTurnsTest` |
+| Low | Reports | Category breakdown counted six hard-coded names; custom and AI categories were missing. | `ReportStats.byCategory`. `ReportStatsTest` |
+| Low | Persian UI | Latin digits in animated counters, report lines, widget date/time and AI feedback. | Persian digits everywhere they are shown |
+| Low | Errors | Live-voice tab showed raw exception text. | `AiErrors.userMessage` |
+| Low | Logs | Auth failures logged exception messages and the anonymous uid. | Exception class only |
+| Low | Widget | "Strikethrough if completed" only changed colour; unused legacy widget layout/info resources. | Paint flags set; dead resources removed |
+
+Reviewed without findings: recurrence/catch-up, backup import remapping, tombstones, reminder
+scheduling and time-change handling, notification privacy (public version), non-exported
+receivers, API keys (headers not URLs, cleartext blocked by the platform default), release log
+stripping, notes editing (already uses `copy`).
+
 ## 3. Architecture after this change
 
 ```

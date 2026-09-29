@@ -169,7 +169,7 @@ fun GeminiLiveVoiceTab(
                                 conversationLog = conversationLog + Pair("GMTask Live Voice", reply)
                             },
                             onFailure = { err ->
-                                conversationLog = conversationLog + Pair("خطا", err.message ?: "عدم امکان پاسخ صوتی")
+                                conversationLog = conversationLog + Pair("خطا", com.example.ai.AiErrors.userMessage(err))
                             }
                         )
                     }

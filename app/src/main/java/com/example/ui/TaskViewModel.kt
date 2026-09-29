@@ -234,9 +234,9 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
                 )
                 val saved = newTask.copy(id = repository.insertTask(newTask))
                 _lastAiCreatedTask.value = saved
-                val timeLabel = saved.dueTime?.let { "ساعت $it" } ?: ""
+                val timeLabel = saved.dueTime?.let { " ساعت ${JalaliDate.toPersianDigits(it)}" } ?: ""
                 _aiCreationFeedback.value =
-                    "تسک «${saved.title}» با اولویت ${saved.priority.titleFa} برای ${saved.dueDateJalali} $timeLabel با هوش مصنوعی ایجاد شد ✨"
+                    "تسک «${saved.title}» با اولویت ${saved.priority.titleFa} برای ${JalaliDate.toPersianDigits(saved.dueDateJalali)}$timeLabel با هوش مصنوعی ایجاد شد ✨"
                 preferences.recordVoiceCommand(cleanInput, saved.category)
                 onSuccess?.invoke(saved)
             } catch (e: Exception) {
