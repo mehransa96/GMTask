@@ -115,8 +115,12 @@ sheet were plain `remember` state and reset on rotation.
 * ✅ **Large font scale (first pass):** 18 buttons had a fixed `height` (28–52 dp), so their
   labels were clipped at large font sizes; they now use `heightIn(min = …)` and grow with the
   text while looking the same at the default size.
-* Open: other fixed-height text containers at 200% font, haptics consistency, empty/error state
-  consistency.
+* ✅ **Calendar grids:** the month view (fixed 240 dp) and the date picker (fixed 220 dp) were
+  scrolling `LazyVerticalGrid`s too short for months that span six weeks, so the last week was
+  cut off even at the default font size. Both are now plain week rows sized by their content
+  (`MonthLayout.weeks`, unit tested), and day cells grow with the font. Date-picker days now use
+  Persian digits like the rest of the calendar.
+* Open: haptics consistency, empty/error state consistency.
 
 ## 3. Architecture after this change
 
