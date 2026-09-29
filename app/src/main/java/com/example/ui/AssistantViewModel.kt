@@ -273,6 +273,25 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch { aiSettingsRepository.saveGeminiConfig(apiKey.trim(), model.trim()) }
     }
 
+    /** One voice-chat turn with the configured provider; the conversation is not stored. */
+    fun voiceChatReply(text: String, history: List<Pair<String, String>>, onResult: (Result<String>) -> Unit) {
+        viewModelScope.launch {
+            val result = try {
+                val reply = UniversalAiClient.generateChatResponse(
+                    config = aiConfig.value,
+                    systemPrompt = VOICE_CHAT_SYSTEM_PROMPT,
+                    history = history,
+                    userMessage = text
+                ).trim()
+                if (reply.isEmpty()) Result.failure(IllegalStateException("empty reply")) else Result.success(reply)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Result.failure(e)
+            }
+            onResult(result)
+        }
+    }
+
     fun testAiConnection(config: AiRequestConfig, onResult: (Result<String>) -> Unit) {
         viewModelScope.launch { onResult(UniversalAiClient.testConnection(config)) }
     }
@@ -392,5 +411,8 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
         const val ROLE_ASSISTANT = "assistant"
         const val CREATIVE_COACH_SYSTEM_PROMPT =
             "شما یک مربی و مشاور فوق‌العاده خلاق، حکیم و راهنمای استراتژیک فردی هستید که با متدهای روز دنیا (مثل قانون ۲ دقیقه، تفکر اصول اولیه، تمرکز عمیق و ریتم بیولوژیکی) به مدیران راهکار می‌دهید."
+        /** Replies are read aloud, so they must be short and free of markdown. */
+        const val VOICE_CHAT_SYSTEM_PROMPT =
+            "شما دستیار گفتاری برنامهٔ GMTask هستید. به فارسی روان، کوتاه (حداکثر چند جمله) و بدون قالب‌بندی مارک‌داون پاسخ دهید، چون پاسخ بلند خوانده می‌شود."
     }
 }

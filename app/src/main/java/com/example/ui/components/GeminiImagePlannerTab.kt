@@ -216,7 +216,7 @@ fun GeminiImagePlannerTab(
             onClick = {
                 if (promptInput.isNotBlank()) {
                     isGenerating = true
-                    statusMessage = "در حال ارتباط با مدل gemini-3.1-flash-image-preview..."
+                    statusMessage = "در حال ساخت تصویر با ${com.example.ai.AiModels.GEMINI_IMAGE}…"
                     coroutineScope.launch {
                         val result = UniversalAiClient.generateOrEditImageWithGemini(
                             prompt = promptInput.trim(),

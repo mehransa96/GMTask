@@ -1,0 +1,61 @@
+# Architecture decisions (ADR log)
+
+Short records; newest decisions keep their number. Status: **Accepted** unless noted.
+
+## ADR-001 — Keep the manual `AppContainer` (no Hilt migration now)
+**Context.** One process-level container builds the database, repository, schedulers, sync and
+preferences; ViewModels take dependencies through constructor defaults.
+**Decision.** Keep it. Hilt would add annotation processing (KSP/kapt), a Gradle plugin and
+generated code for a single-module app whose graph has ~12 nodes. Testability is already met: the
+repository takes `TaskChangeEffects`, clock and "today" as parameters, and pure logic is tested on
+the JVM. Revisit if the app becomes multi-module or needs scoped graphs per account.
+
+## ADR-002 — One write path: `TaskRepository`
+All task/note mutations go through it so every write stamps `updatedAt`/dirty, records tombstones
+and triggers reminders, sync and widget refresh. Updates keep the stored identity (`TaskIdentity`):
+a caller cannot replace a task's `syncId` or `createdAt`. Tasks and notes share the repository
+because they share the sync/tombstone machinery; splitting is cosmetic until notes gain logic.
+
+## ADR-003 — Dates stay as canonical Jalali strings `YYYY/MM/DD` (ASCII digits)
+Zero-padded ASCII Jalali strings sort chronologically, are what the UI and recurrence engine use,
+and are what existing databases, backups and cloud documents hold. Migrating to epoch days would
+touch every table, backup format and cloud document for no correctness gain today. Invariant
+enforced at the boundaries: parsers normalise Persian/Arabic digits and padding
+(`JalaliDate.parse`, `TaskBackupManager`, `TaskTimeInput`); date math is only done on `JalaliDate`.
+Times are `HH:mm` ASCII; reminder instants are computed in the device zone (`ReminderTime`).
+
+## ADR-004 — Recurrence stays in its persisted columns, computed by `RecurringTaskHelper`
+Typed enum + interval + weekday list + end date/count, with monthly anchoring to the series'
+original day and catch-up for overdue completions. Backward compatible with every stored row.
+
+## ADR-005 — Sync conflict rule: LWW on client `updatedAt`, deterministic ties
+Newer `updatedAt` wins; tombstones compete on the same clock; at an exact tie a deletion wins,
+otherwise the larger content fingerprint wins (SHA-256 of user-visible fields), so two devices
+always converge. Server revisions were considered: they would need a server-side counter
+(Cloud Function or transaction per write) and a migration of every document. Not justified for a
+single-user, multi-device app; the clock-skew risk is documented in `UPGRADE_PROGRESS.md`.
+
+## ADR-006 — Firestore rules as an allowlist
+Per-user subtree only; root user document read-only; task/note documents limited to the fields
+`SyncMapper` writes, with types; `serverUpdatedAt` must equal `request.time`; no hard deletes.
+Rules are tested against the emulator (`firestore-tests/`) in CI.
+
+## ADR-007 — AI: user-supplied keys, provider catalogue in `AiModels`
+The app ships no production AI key (the Gemini build key is injected only into debug builds).
+Users bring their own key; it is encrypted with Android Keystore (`SecretCipher`) and excluded from
+backups. Endpoints must be HTTPS (`AiEndpoint`). A backend proxy is only needed if the product
+decides to offer AI without the user's own key — that is a product/billing decision, not taken here.
+Local parsing (`LocalTaskParser`) keeps task entry working offline; AI output is sanitised before use.
+
+## ADR-008 — No fake features
+Controls that cannot work are removed or relabelled truthfully (Google sign-in removed until
+implemented; "Live" voice replaced by recognizer → provider → TTS voice chat).
+
+## ADR-009 — Daily notes: many notes per date
+The notes screen creates titled, tagged notes on any date, several per day. A per-date uniqueness
+constraint would contradict that product behaviour, so none is added; `saveDailyNote` (calendar
+quick note) updates the newest note of that date instead of inserting duplicates.
+
+## ADR-010 — Creator attribution stays (owner's decision pending)
+"Created by Mehran Sabzali" is deliberate, visible branding by the app's author, not leaked
+personal data (no e-mail or contact). Kept; flagged in `RELEASE_READINESS.md` for the owner to confirm.

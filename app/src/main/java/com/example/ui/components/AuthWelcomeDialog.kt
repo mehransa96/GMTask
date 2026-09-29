@@ -167,68 +167,9 @@ fun AuthWelcomeDialog(
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                // 1. Google Sign In Button
-                                Button(
-                                    onClick = {
-                                        isLoading = true
-                                        errorMessage = null
-                                        coroutineScope.launch {
-                                            // Handle Google Account Sign In
-                                            val result = authManager.signInWithGoogleAccount(
-                                                googleEmail = "user@gmail.com",
-                                                googleName = "کاربر گوگل"
-                                            )
-                                            isLoading = false
-                                            if (result.isSuccess) {
-                                                Toast.makeText(context, "ورود با حساب گوگل موفقیت‌آمیز بود", Toast.LENGTH_SHORT).show()
-                                                onAuthSuccess()
-                                            } else {
-                                                errorMessage = UserMessages.of(result.exceptionOrNull(), "خطا در برقراری ارتباط با حساب گوگل")
-                                            }
-                                        }
-                                    },
-                                    enabled = !isLoading,
-                                    shape = RoundedCornerShape(14.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                    ),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(min = 52.dp)
-                                        .bouncyClickable { }
-                                        .testTag("btn_google_signin")
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.Center
-                                    ) {
-                                        // Google 'G' Symbol representation
-                                        Surface(
-                                            shape = CircleShape,
-                                            color = Color.White,
-                                            modifier = Modifier.size(24.dp)
-                                        ) {
-                                            Box(contentAlignment = Alignment.Center) {
-                                                Text(
-                                                    text = "G",
-                                                    fontWeight = FontWeight.Black,
-                                                    fontSize = 15.sp,
-                                                    color = Color(0xFF4285F4)
-                                                )
-                                            }
-                                        }
-                                        Spacer(modifier = Modifier.width(10.dp))
-                                        Text(
-                                            text = "ورود با حساب گوگل (Google Sign-In)",
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 13.5.sp
-                                        )
-                                    }
-                                }
-
-                                // 2. Email / Password Button
+                                // Google sign-in is not offered until it is really implemented
+                                // (Credential Manager + Firebase web client id); see docs/UPGRADE_PROGRESS.md.
+                                // Email / Password
                                 OutlinedButton(
                                     onClick = { selectedMode = AuthMode.EMAIL_PASSWORD },
                                     enabled = !isLoading,

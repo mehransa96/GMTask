@@ -37,7 +37,7 @@ data class AiRequestConfig(
     }
 
     fun getEffectiveModel(): String {
-        return if (modelName.isNotBlank()) modelName else provider.defaultModel
+        return AiModels.resolve(provider, modelName)
     }
 }
 
@@ -87,7 +87,7 @@ object UniversalAiClient {
             }
 
             val base64Audio = Base64.encodeToString(audioBytes, Base64.NO_WRAP)
-            val model = "gemini-3.5-transcribe"
+            val model = AiModels.GEMINI_TRANSCRIBE
             val endpointUrl = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent"
 
             val url = URL(endpointUrl)
@@ -146,8 +146,8 @@ object UniversalAiClient {
                 }
                 Result.failure(Exception("متنی از پیاده‌سازی صوتی دریافت نشد."))
             } else {
-                // Fallback to gemini-3.5-flash for audio processing if gemini-3.5-transcribe is not yet active
-                val fallbackModel = "gemini-3.5-flash"
+                // Fall back to the general text model if the transcription model is unavailable.
+                val fallbackModel = AiModels.GEMINI_TEXT
                 val genModel = GenerativeModel(modelName = fallbackModel, apiKey = key)
                 val inputContent = content {
                     blob(mimeType, audioBytes)
@@ -167,7 +167,7 @@ object UniversalAiClient {
     }
 
     /**
-     * Create & Edit Images using model gemini-3.1-flash-image-preview.
+     * Create & Edit Images with [AiModels.GEMINI_IMAGE].
      */
     suspend fun generateOrEditImageWithGemini(
         prompt: String,
@@ -180,7 +180,7 @@ object UniversalAiClient {
                 return@withContext Result.failure(IllegalStateException("کلید API گوگل جیمینای تنظیم نشده است."))
             }
 
-            val modelName = "gemini-3.1-flash-image-preview"
+            val modelName = AiModels.GEMINI_IMAGE
             val endpointUrl = "https://generativelanguage.googleapis.com/v1beta/models/$modelName:generateContent"
 
             val url = URL(endpointUrl)
@@ -262,37 +262,6 @@ object UniversalAiClient {
     }
 
     /**
-     * Live Voice Conversation using model gemini-2.5-flash-native-audio-preview-12-2025.
-     */
-    suspend fun liveVoiceConversation(
-        userVoiceTextOrPrompt: String,
-        apiKey: String = ""
-    ): Result<String> = withContext(Dispatchers.IO) {
-        try {
-            val key = if (apiKey.isNotBlank()) apiKey else try { BuildConfig.GEMINI_API_KEY } catch (e: Throwable) { "" }
-            if (key.isBlank()) {
-                return@withContext Result.failure(IllegalStateException("کلید API گوگل جیمینای تنظیم نشده است."))
-            }
-
-            val liveModel = GenerativeModel(
-                modelName = "gemini-2.5-flash-native-audio-preview-12-2025",
-                apiKey = key
-            )
-
-            val systemInstruction = "شما همکار زنده صوتی کاربر در برنامه GMTask هستید. به‌صورت گفتاری، صمیمی، بسیار انگیزشی و شمرده پاسخ دهید."
-            val response = liveModel.generateContent("$systemInstruction\n\nگفتگوی زنده کاربر: $userVoiceTextOrPrompt")
-            val replyText = response.text
-            if (!replyText.isNullOrBlank()) {
-                Result.success(replyText)
-            } else {
-                Result.failure(Exception("پاسخ صوتی زنده دریافت نشد."))
-            }
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
-
-    /**
      * Tests connectivity with the specified AI provider and credentials.
      */
     suspend fun testConnection(config: AiRequestConfig): Result<String> = withContext(Dispatchers.IO) {
@@ -324,7 +293,7 @@ object UniversalAiClient {
             throw IllegalStateException("کلید API گوگل جیمینای تنظیم نشده است.")
         }
         val genModel = GenerativeModel(
-            modelName = if (modelName.isNotBlank()) modelName else "gemini-3.5-flash",
+            modelName = AiModels.resolve(AiProviderType.GEMINI, modelName),
             apiKey = apiKey
         )
 

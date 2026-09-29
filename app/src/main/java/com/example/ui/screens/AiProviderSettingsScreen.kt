@@ -498,13 +498,7 @@ fun AiProviderSettingsScreen(
                 )
 
                 // Quick Model Suggestions Chips
-                val modelSuggestions = when (selectedProvider) {
-                    AiProviderType.GEMINI -> listOf("gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash", "gemini-1.5-pro")
-                    AiProviderType.OPENAI -> listOf("gpt-4o-mini", "gpt-4o", "o3-mini", "gpt-4-turbo")
-                    AiProviderType.OPENROUTER -> listOf("anthropic/claude-3.5-sonnet", "deepseek/deepseek-r1", "meta-llama/llama-3.3-70b-instruct", "google/gemini-2.5-pro")
-                    AiProviderType.CLAUDE_COMPATIBLE -> listOf("claude-3-5-sonnet-20241022", "claude-3-5-haiku-20241022", "claude-3-opus-20240229")
-                    AiProviderType.CUSTOM_OPENAI -> listOf("custom-model", "qwen2.5-72b", "deepseek-coder", "mistral-large")
-                }
+                val modelSuggestions = com.example.ai.AiModels.suggestions(selectedProvider)
 
                 Row(
                     modifier = Modifier

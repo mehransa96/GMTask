@@ -67,7 +67,7 @@ enum class SecretaryTab(val titleFa: String) {
     HEATMAP("هیت‌مپ بازدهی"),
     NLP_PARSER("ثبت صوتی"),
     IMAGE_GEN("خلق و ویرایش تصویر"),
-    LIVE_VOICE("گفتگوی صوتی زنده"),
+    LIVE_VOICE("گفتگوی صوتی"),
     PROVIDER_SETTINGS("ارائه‌دهنده AI")
 }
 
@@ -476,7 +476,8 @@ fun AiPlannerView(
                     )
                 }
                 SecretaryTab.LIVE_VOICE -> {
-                    GeminiLiveVoiceTab(
+                    VoiceChatTab(
+                        assistantViewModel = assistantViewModel,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
