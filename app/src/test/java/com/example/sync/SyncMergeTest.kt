@@ -10,6 +10,7 @@ import com.example.sync.MergeDecision.IGNORE
 import com.example.sync.MergeDecision.KEEP_LOCAL
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -91,5 +92,42 @@ class SyncMergeTest {
     fun tombstoneHeader() {
         val h = SyncMapper.header("z", SyncMapper.tombstoneToRemote("z", 123L))
         assertEquals(SyncMapper.RemoteHeader("z", 123L, true), h)
+    }
+
+    @Test
+    fun exactTimestampTieConvergesOnBothDevices() {
+        val a = TaskEntity(title = "نسخهٔ الف", dueDateJalali = "1403/07/01", createdAt = 1L, updatedAt = 500L)
+        val b = a.copy(title = "نسخهٔ ب")
+        val fa = SyncMapper.fingerprint(a)
+        val fb = SyncMapper.fingerprint(b)
+        // Device A holds a and receives b; device B holds b and receives a.
+        val onA = SyncConflictResolver.decide(500L, null, remote(500L), fa, fb)
+        val onB = SyncConflictResolver.decide(500L, null, remote(500L), fb, fa)
+        val winnerOnA = if (onA == MergeDecision.APPLY_REMOTE) fb else fa
+        val winnerOnB = if (onB == MergeDecision.APPLY_REMOTE) fa else fb
+        assertEquals(winnerOnA, winnerOnB)
+        assertEquals(setOf(MergeDecision.APPLY_REMOTE, MergeDecision.KEEP_LOCAL), setOf(onA, onB))
+    }
+
+    @Test
+    fun ownEchoAndMissingFingerprintsKeepLocal() {
+        val t = TaskEntity(title = "x", dueDateJalali = "1403/07/01", updatedAt = 9L)
+        val f = SyncMapper.fingerprint(t)
+        assertEquals(MergeDecision.KEEP_LOCAL, SyncConflictResolver.decide(9L, null, remote(9L), f, f))
+        assertEquals(MergeDecision.KEEP_LOCAL, SyncConflictResolver.decide(9L, null, remote(9L)))
+        // A deletion at the same instant still wins over the edit.
+        assertEquals(MergeDecision.DELETE_LOCAL, SyncConflictResolver.decide(9L, null, remote(9L, deleted = true), f, "zz"))
+    }
+
+    @Test
+    fun fingerprintIgnoresLocalBookkeepingButNotContent() {
+        val t = TaskEntity(title = "x", dueDateJalali = "1403/07/01", createdAt = 1L)
+        val sameContent = t.copy(id = 99, syncId = "other", updatedAt = 12345L, isDirty = false, parentRecurringTaskId = 7)
+        assertEquals(SyncMapper.fingerprint(t), SyncMapper.fingerprint(sameContent))
+        assertNotEquals(SyncMapper.fingerprint(t), SyncMapper.fingerprint(t.copy(title = "y")))
+        assertNotEquals(SyncMapper.fingerprint(t.copy(title = "ab", description = "c")), SyncMapper.fingerprint(t.copy(title = "a", description = "bc")))
+        val n = NoteEntity(dateJalali = "1403/07/01", content = "c")
+        assertEquals(SyncMapper.fingerprint(n), SyncMapper.fingerprint(n.copy(id = 5, updatedAt = 1L, syncId = "z")))
+        assertNotEquals(SyncMapper.fingerprint(n), SyncMapper.fingerprint(n.copy(content = "d")))
     }
 }

@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ai.AiEndpoint
 import com.example.ai.AiErrors
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
@@ -55,6 +56,7 @@ fun AiProviderSettingsScreen(
     var selectedProvider by remember { mutableStateOf(activeConfig.provider) }
     var apiKeyInput by remember { mutableStateOf("") }
     var baseUrlInput by remember { mutableStateOf("") }
+    val baseUrlError = AiEndpoint.baseUrlError(baseUrlInput)
     var modelInput by remember { mutableStateOf("") }
 
     var isDropdownExpanded by remember { mutableStateOf(false) }
@@ -450,6 +452,8 @@ fun AiProviderSettingsScreen(
                         testResultText = null
                     },
                     placeholder = { Text(selectedProvider.defaultBaseUrl, fontSize = 12.sp) },
+                    isError = baseUrlError != null,
+                    supportingText = baseUrlError?.let { error -> { Text(error) } },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Default.Language,
@@ -494,13 +498,7 @@ fun AiProviderSettingsScreen(
                 )
 
                 // Quick Model Suggestions Chips
-                val modelSuggestions = when (selectedProvider) {
-                    AiProviderType.GEMINI -> listOf("gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash", "gemini-1.5-pro")
-                    AiProviderType.OPENAI -> listOf("gpt-4o-mini", "gpt-4o", "o3-mini", "gpt-4-turbo")
-                    AiProviderType.OPENROUTER -> listOf("anthropic/claude-3.5-sonnet", "deepseek/deepseek-r1", "meta-llama/llama-3.3-70b-instruct", "google/gemini-2.5-pro")
-                    AiProviderType.CLAUDE_COMPATIBLE -> listOf("claude-3-5-sonnet-20241022", "claude-3-5-haiku-20241022", "claude-3-opus-20240229")
-                    AiProviderType.CUSTOM_OPENAI -> listOf("custom-model", "qwen2.5-72b", "deepseek-coder", "mistral-large")
-                }
+                val modelSuggestions = com.example.ai.AiModels.suggestions(selectedProvider)
 
                 Row(
                     modifier = Modifier
@@ -573,7 +571,7 @@ fun AiProviderSettingsScreen(
                                     }
                                 }
                             },
-                            enabled = !isTestingConnection,
+                            enabled = !isTestingConnection && baseUrlError == null,
                             modifier = Modifier.testTag("btn_test_provider_connection")
                         ) {
                             if (isTestingConnection) {
@@ -648,8 +646,9 @@ fun AiProviderSettingsScreen(
                             model = finalModel,
                             setAsActive = false
                         )
-                        Toast.makeText(context, "تنظیمات ${selectedProvider.displayNameFa} در DataStore ذخیره شد", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "تنظیمات ${selectedProvider.displayNameFa} ذخیره شد", Toast.LENGTH_SHORT).show()
                     },
+                    enabled = baseUrlError == null,
                     modifier = Modifier
                         .weight(1f)
                         .testTag("btn_save_provider_only")
@@ -672,6 +671,7 @@ fun AiProviderSettingsScreen(
                         )
                         Toast.makeText(context, "مدل هوش مصنوعی به ${selectedProvider.displayNameFa} تغییر یافت و فعال شد", Toast.LENGTH_SHORT).show()
                     },
+                    enabled = baseUrlError == null,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (isActiveSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer,
                         contentColor = if (isActiveSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer

@@ -6,6 +6,10 @@ rules_version = '2';
 // signed-in user. Everything else is denied, including the legacy /sync_spaces and /devices
 // collections that were previously world readable/writable (any client could read or wipe any
 // user's tasks by guessing a 6 character code).
+//
+// Written against a malicious client, not only the app: documents are limited to the fields the
+// app writes (SyncMapper), with their types, so a client cannot park arbitrary data in a user's
+// space, and deletions can only happen as tombstones.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -13,31 +17,69 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == userId;
     }
 
-    // Shape checks keep a buggy or malicious client from storing oversized or malformed docs.
+    // Optional fields: absent, null, or of the given type.
+    function optString(d, f) { return !(f in d) || d[f] == null || d[f] is string; }
+    function optInt(d, f) { return !(f in d) || d[f] == null || d[f] is int; }
+    function optBool(d, f) { return !(f in d) || d[f] == null || d[f] is bool; }
+
+    // Envelope shared by tasks, notes and tombstones.
     function validSyncDoc(docId) {
       let d = request.resource.data;
       return d.syncId == docId
         && d.updatedAt is int
         && d.deleted is bool
+        && optInt(d, 'schemaVersion')
         && d.serverUpdatedAt == request.time
         && request.resource.size() < 64 * 1024;
     }
 
+    function validTask() {
+      let d = request.resource.data;
+      return d.keys().hasOnly([
+          'syncId', 'schemaVersion', 'updatedAt', 'serverUpdatedAt', 'deleted',
+          'title', 'description', 'category', 'categoryColor', 'priority',
+          'dueDateJalali', 'dueTime', 'isCompleted', 'completedTimestamp', 'hasAlarm',
+          'recurrence', 'recurrenceInterval', 'recurrenceDaysOfWeek', 'recurrenceEndDateJalali',
+          'recurrenceCount', 'recurrenceCurrentIndex', 'parentSyncId', 'createdAt'
+        ])
+        // A live task needs a title and a date; a tombstone may carry the old fields (merge).
+        && (d.deleted == true || (d.title is string && d.dueDateJalali is string))
+        && optString(d, 'title') && optString(d, 'description') && optString(d, 'category')
+        && optString(d, 'categoryColor') && optString(d, 'priority') && optString(d, 'dueDateJalali')
+        && optString(d, 'dueTime') && optBool(d, 'isCompleted') && optInt(d, 'completedTimestamp')
+        && optBool(d, 'hasAlarm') && optString(d, 'recurrence') && optInt(d, 'recurrenceInterval')
+        && optString(d, 'recurrenceDaysOfWeek') && optString(d, 'recurrenceEndDateJalali')
+        && optInt(d, 'recurrenceCount') && optInt(d, 'recurrenceCurrentIndex')
+        && optString(d, 'parentSyncId') && optInt(d, 'createdAt');
+    }
+
+    function validNote() {
+      let d = request.resource.data;
+      return d.keys().hasOnly([
+          'syncId', 'schemaVersion', 'updatedAt', 'serverUpdatedAt', 'deleted',
+          'title', 'dateJalali', 'content', 'tags', 'tagColorHex'
+        ])
+        && (d.deleted == true || (d.content is string && d.dateJalali is string))
+        && optString(d, 'title') && optString(d, 'dateJalali') && optString(d, 'content')
+        && optString(d, 'tags') && optString(d, 'tagColorHex');
+    }
+
     match /users/{userId} {
-      allow read, write: if isOwner(userId);
+      // The app never writes the root document; allowing writes only gave clients a place to
+      // store arbitrary data.
+      allow read: if isOwner(userId);
+      allow write: if false;
 
       match /tasks/{syncId} {
         allow read: if isOwner(userId);
-        allow create, update: if isOwner(userId) && validSyncDoc(syncId)
-          && (request.resource.data.deleted == true || request.resource.data.title is string);
+        allow create, update: if isOwner(userId) && validSyncDoc(syncId) && validTask();
         // Deletions are propagated as tombstones (deleted == true), never as hard deletes.
         allow delete: if false;
       }
 
       match /notes/{syncId} {
         allow read: if isOwner(userId);
-        allow create, update: if isOwner(userId) && validSyncDoc(syncId)
-          && (request.resource.data.deleted == true || request.resource.data.content is string);
+        allow create, update: if isOwner(userId) && validSyncDoc(syncId) && validNote();
         allow delete: if false;
       }
     }

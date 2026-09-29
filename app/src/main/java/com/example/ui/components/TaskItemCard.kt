@@ -13,6 +13,10 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,10 +38,17 @@ import com.example.data.TaskRecurrence
 import com.example.ui.theme.*
 import com.example.ui.util.pressScaleEffect
 
-private sealed interface DeadlineUrgency {
-    data object Normal : DeadlineUrgency
-    data class Imminent(val minutesRemaining: Int) : DeadlineUrgency
-    data object Overdue : DeadlineUrgency
+/** Current minute of the day, updated on each minute boundary so deadline chips stay live. */
+@Composable
+private fun rememberMinuteOfDay(): Int {
+    fun now(): Int = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
+    val minute by produceState(initialValue = now()) {
+        while (true) {
+            kotlinx.coroutines.delay(60_000L - System.currentTimeMillis() % 60_000L)
+            value = now()
+        }
+    }
+    return minute
 }
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
@@ -62,36 +73,10 @@ fun TaskItemCard(
         TaskPriority.LOW -> LowEmerald
     }
 
-    // Calculate deadline urgency if task has a due time and is not completed
-    val urgencyStatus = remember(task.dueDateJalali, task.dueTime, task.isCompleted) {
-        if (task.isCompleted || task.dueTime.isNullOrBlank()) {
-            DeadlineUrgency.Normal
-        } else {
-            val todayStr = JalaliCalendar.now().formatNumeric(false)
-            val dateComparison = task.dueDateJalali.compareTo(todayStr)
-            if (dateComparison < 0) {
-                DeadlineUrgency.Overdue
-            } else if (dateComparison == 0) {
-                val timeParts = task.dueTime.split(":")
-                if (timeParts.size == 2) {
-                    val dueHour = timeParts[0].toIntOrNull() ?: 0
-                    val dueMinute = timeParts[1].toIntOrNull() ?: 0
-                    val cal = java.util.Calendar.getInstance()
-                    val currentHour = cal.get(java.util.Calendar.HOUR_OF_DAY)
-                    val currentMinute = cal.get(java.util.Calendar.MINUTE)
-                    val diffMinutes = (dueHour * 60 + dueMinute) - (currentHour * 60 + currentMinute)
-                    when {
-                        diffMinutes < 0 -> DeadlineUrgency.Overdue
-                        diffMinutes in 0..120 -> DeadlineUrgency.Imminent(diffMinutes)
-                        else -> DeadlineUrgency.Normal
-                    }
-                } else {
-                    DeadlineUrgency.Normal
-                }
-            } else {
-                DeadlineUrgency.Normal
-            }
-        }
+    // Recomputed every minute: a remembered value used to freeze "25 minutes left" for hours.
+    val minuteOfDay = rememberMinuteOfDay()
+    val urgencyStatus = remember(task.dueDateJalali, task.dueTime, task.isCompleted, minuteOfDay) {
+        DeadlineUrgency.of(task.dueDateJalali, task.dueTime, task.isCompleted, JalaliCalendar.now(), minuteOfDay)
     }
 
     val dismissState = rememberSwipeToDismissBoxState(
@@ -110,7 +95,9 @@ fun TaskItemCard(
                         // Swipe Left / End-to-Start: Delete Task with haptic feedback
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         onDelete()
-                        true // Dismiss card
+                        // Snap back: the list removes the row once the task is gone. Dismissing here
+                        // left a blank row when the delete was cancelled (recurring-series dialog).
+                        false
                     }
                     SwipeToDismissBoxValue.Settled -> false
                 }
@@ -220,7 +207,20 @@ fun TaskItemCard(
                 .testTag("task_card_${task.id}")
                 .pressScaleEffect(pressedScale = 0.98f)
                 .clip(RoundedCornerShape(14.dp))
+                // Swipe gestures are invisible to TalkBack; expose the same actions explicitly.
+                .semantics {
+                    if (!isSelectionMode) {
+                        customActions = listOf(
+                            CustomAccessibilityAction(if (task.isCompleted) "علامت به عنوان ناتمام" else "تکمیل وظیفه") {
+                                onToggleCompleted(!task.isCompleted); true
+                            },
+                            CustomAccessibilityAction("حذف وظیفه") { onDelete(); true }
+                        )
+                    }
+                }
                 .combinedClickable(
+                    onClickLabel = if (isSelectionMode) "انتخاب" else "ویرایش وظیفه",
+                    onLongClickLabel = if (onLongClick != null) "حالت انتخاب چندتایی" else null,
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onClick()
@@ -418,7 +418,7 @@ fun TaskItemCard(
                                     )
                                     Spacer(modifier = Modifier.width(2.dp))
                                     Text(
-                                        text = task.dueTime,
+                                        text = com.example.calendar.PersianText.toPersianDigits(task.dueTime),
                                         fontSize = 10.sp,
                                         fontWeight = if (isOverdue || isImminent) FontWeight.Bold else FontWeight.Normal,
                                         color = badgeColor
@@ -627,7 +627,7 @@ fun TaskItemCard(
                                                     modifier = Modifier.size(12.dp)
                                                 )
                                                 Text(
-                                                    text = "${task.dueTime} (گذشته از موعد)",
+                                                    text = DeadlineUrgency.label(task.dueTime, urgencyStatus),
                                                     fontSize = 11.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     color = UrgentRed
@@ -636,11 +636,6 @@ fun TaskItemCard(
                                         }
                                     }
                                     is DeadlineUrgency.Imminent -> {
-                                        val remainingText = if (urgencyStatus.minutesRemaining <= 60) {
-                                            "${urgencyStatus.minutesRemaining} دقیقه مانده"
-                                        } else {
-                                            "کمتر از ۲ ساعت"
-                                        }
                                         Surface(
                                             shape = RoundedCornerShape(6.dp),
                                             color = MediumAmber.copy(alpha = 0.16f),
@@ -658,7 +653,7 @@ fun TaskItemCard(
                                                     modifier = Modifier.size(12.dp)
                                                 )
                                                 Text(
-                                                    text = "${task.dueTime} ($remainingText)",
+                                                    text = DeadlineUrgency.label(task.dueTime, urgencyStatus),
                                                     fontSize = 11.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     color = MediumAmber
@@ -683,7 +678,7 @@ fun TaskItemCard(
                                                     modifier = Modifier.size(12.dp)
                                                 )
                                                 Text(
-                                                    text = task.dueTime,
+                                                    text = com.example.calendar.PersianText.toPersianDigits(task.dueTime),
                                                     fontSize = 11.sp,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
