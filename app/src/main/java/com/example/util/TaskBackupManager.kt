@@ -1,6 +1,7 @@
 package com.example.util
 
 import com.example.calendar.JalaliDate
+import com.example.data.NoteEntity
 import com.example.data.TaskEntity
 import com.example.data.TaskPriority
 import com.example.data.TaskRecurrence
@@ -15,14 +16,26 @@ import org.json.JSONObject
  *  - v2: task fields, local ids.
  *  - v3: adds `syncId` and `updatedAt`, so re-importing a backup updates existing tasks instead
  *        of duplicating them. v2 files remain importable.
+ *  - v4: adds a `notes` array. Earlier backups silently left every note behind. Files without
+ *        the array (v2/v3) import their tasks and leave the notes on the device untouched.
  *
  * Local ids in the file are only used to re-link recurring series; the repository assigns new
  * ids on import (see [com.example.data.TaskRepository.importTasks]).
  */
 object TaskBackupManager {
-    const val BACKUP_VERSION = 3
+    const val BACKUP_VERSION = 4
 
-    fun exportTasksToJson(tasks: List<TaskEntity>, nowMillis: Long = System.currentTimeMillis()): String {
+    /** Largest backup file read into memory; far above any real backup, far below an OOM. */
+    const val MAX_BACKUP_BYTES = 20 * 1024 * 1024
+
+    /** A parsed backup. [hasNotesSection] is false for v2/v3 files, which never held notes. */
+    data class ParsedBackup(val tasks: List<TaskEntity>, val notes: List<NoteEntity>, val hasNotesSection: Boolean)
+
+    fun exportTasksToJson(
+        tasks: List<TaskEntity>,
+        nowMillis: Long = System.currentTimeMillis(),
+        notes: List<NoteEntity> = emptyList()
+    ): String {
         val root = JSONObject()
         root.put("version", BACKUP_VERSION)
         root.put("appName", "GMTask")
@@ -57,6 +70,21 @@ object TaskBackupManager {
             )
         }
         root.put("tasks", array)
+        root.put("noteCount", notes.size)
+        root.put("notes", JSONArray().apply {
+            notes.forEach { note ->
+                put(
+                    JSONObject()
+                        .put("syncId", note.syncId)
+                        .put("title", note.title)
+                        .put("dateJalali", note.dateJalali)
+                        .put("content", note.content)
+                        .put("tags", note.tags)
+                        .put("tagColorHex", note.tagColorHex)
+                        .put("updatedAt", note.updatedAt)
+                )
+            }
+        })
         return root.toString(2)
     }
 
@@ -67,18 +95,50 @@ object TaskBackupManager {
      *
      * @throws IllegalArgumentException with a user-facing message if the file is not JSON.
      */
-    fun parseTasksFromJson(jsonString: String): List<TaskEntity> {
+    fun parseTasksFromJson(jsonString: String): List<TaskEntity> = parseBackup(jsonString).tasks
+
+    /**
+     * Parses tasks and notes. Accepts `{"tasks": [...], "notes": [...]}` and a bare `[...]` task
+     * array. Notes without content and title are skipped; invalid dates are normalised as for
+     * tasks.
+     *
+     * @throws IllegalArgumentException with a user-facing message if the file is not JSON.
+     */
+    fun parseBackup(jsonString: String): ParsedBackup {
         val trimmed = jsonString.trim().removePrefix("﻿")
-        val array = try {
+        val (array, notesArray) = try {
             when {
-                trimmed.startsWith("{") -> JSONObject(trimmed).optJSONArray("tasks") ?: JSONArray()
-                trimmed.startsWith("[") -> JSONArray(trimmed)
+                trimmed.startsWith("{") -> JSONObject(trimmed).let { (it.optJSONArray("tasks") ?: JSONArray()) to it.optJSONArray("notes") }
+                trimmed.startsWith("[") -> JSONArray(trimmed) to null
                 else -> throw IllegalArgumentException("فرمت فایل JSON نامعتبر است.")
             }
         } catch (e: JSONException) {
             throw IllegalArgumentException("فایل پشتیبان خراب است یا فرمت JSON معتبری ندارد.", e)
         }
+        return ParsedBackup(parseTasks(array), notesArray?.let(::parseNotes).orEmpty(), notesArray != null)
+    }
 
+    private fun parseNotes(array: JSONArray): List<NoteEntity> {
+        val notes = ArrayList<NoteEntity>(array.length())
+        for (i in 0 until array.length()) {
+            val obj = array.optJSONObject(i) ?: continue
+            val title = obj.optString("title", "").trim()
+            val content = obj.optString("content", "")
+            if (title.isBlank() && content.isBlank()) continue
+            notes += NoteEntity(
+                syncId = obj.nullableString("syncId") ?: java.util.UUID.randomUUID().toString(),
+                title = title,
+                dateJalali = normalizeDate(obj.optString("dateJalali", "")),
+                content = content,
+                tags = obj.optString("tags", ""),
+                tagColorHex = obj.nullableString("tagColorHex") ?: "#3B82F6",
+                updatedAt = obj.optLong("updatedAt", System.currentTimeMillis())
+            )
+        }
+        return notes
+    }
+
+    private fun parseTasks(array: JSONArray): List<TaskEntity> {
         val tasks = ArrayList<TaskEntity>(array.length())
         for (i in 0 until array.length()) {
             val obj = array.optJSONObject(i) ?: continue

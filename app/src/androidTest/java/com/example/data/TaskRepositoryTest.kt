@@ -135,4 +135,23 @@ class TaskRepositoryTest {
         val ordered = db.taskDao().getAllTasksSync().map { it.priority }
         assertEquals(listOf(TaskPriority.URGENT, TaskPriority.HIGH, TaskPriority.MEDIUM, TaskPriority.LOW), ordered)
     }
+
+    @Test
+    fun importNotesUpsertsBySyncIdAndReplaceTombstonesTheRest() = runBlocking {
+        repo.saveNote(NoteEntity(syncId = "keep", dateJalali = "1403/07/01", content = "old"))
+        repo.saveNote(NoteEntity(syncId = "drop", dateJalali = "1403/07/01", content = "x"))
+        val imported = repo.importNotes(
+            listOf(
+                NoteEntity(syncId = "keep", dateJalali = "1403/07/01", content = "new"),
+                NoteEntity(syncId = "fresh", dateJalali = "1403/07/02", content = "y")
+            ),
+            replaceExisting = true
+        )
+        assertEquals(2, imported)
+        val notes = db.noteDao().getAllNotesSync().associateBy { it.syncId }
+        assertEquals(setOf("keep", "fresh"), notes.keys)
+        assertEquals("new", notes.getValue("keep").content)
+        assertTrue(notes.values.all { it.isDirty })
+        assertEquals(listOf("drop"), db.syncTombstoneDao().getAll().map { it.syncId })
+    }
 }
