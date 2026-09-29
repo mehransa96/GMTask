@@ -27,25 +27,36 @@ rounds are in `ENGINEERING_AUDIT.md`; decisions in `ARCHITECTURE_DECISIONS.md`; 
 | Firestore rules: root document read-only, field allowlist + types for tasks/notes | 18 emulator tests in `firestore-tests/` (4 fail on the old rules, all pass on the new); CI job `firestore-rules` |
 | Earlier rounds in this session (PR #15–#17): edit identity loss, priority ordering, time validation, note backups, bounded reads, image downsampling, live deadline chips, HTTPS-only AI endpoints, TalkBack actions | see `ENGINEERING_AUDIT.md` |
 
+### Slice 2 (M4 AI structure, M5 start)
+
+| Item | Evidence |
+|---|---|
+| `GeminiAiAssistant` (1,163 lines) split: `AssistantModels`, `LocalSecretary` (offline answers), `DayPlanner` (briefing, time blocks, time suggestions); network code stays in `GeminiAiAssistant` (556 lines). Local parts take date/hour as parameters | `LocalSecretaryTest`, `DayPlannerTest` |
+| Bug: "auto-schedule today" double-booked times already used by other tasks and re-saved every task; now fills only free slots, skips completed tasks, saves only changed tasks and reports the real count | `DayPlannerTest.neverDoubleBooksAnExistingTime` (fails on the old logic) |
+| Time blocks understood only ASCII times; Persian-digit times from older versions fell into the afternoon block | `DayPlannerTest.scheduleDayUnderstandsPersianDigitTimes` |
+| Notification, channel and widget copy moved to `strings.xml` (system surfaces must come from resources) | typecheck with R stub generated from `strings.xml` |
+| Correction: of 103 literal colours, 90 are the theme's own token definitions (`Color.kt`, `StatusColors.kt`, `Theme.kt`); 13 remain in features (heatmap scale, brand gradient, one fallback) | grep |
+
 ## Active milestone
 
-M5 (UI/UX system): design tokens and string resources — not started in code.
+M5 (UI/UX system): string resources screen by screen (system surfaces done); heatmap scale into theme tokens.
 
 ## Known blockers (environment / external)
 
 - **Google sign-in**: needs the Firebase project's web OAuth client id (from `google-services.json`) and a Credential Manager flow; the id is not in the repository.
 - **Device verification**: no emulator here — app-lock lifecycle, reminders after reboot/timezone change, widget refresh and Compose UI flows are compiled but not executed. Instrumented tests compile in CI only.
+- **Room schema file in the repo**: CI exports and verifies it (`MigrationChainTest`), but downloading the artifact is blocked by the agent network policy, so it is not committed yet.
 - **Release signing secrets**: `GMTASK_KEYSTORE_*` must be added in GitHub → Settings → Secrets (the Actions secrets API is blocked for the agent). Until then release APKs use the debug key.
 
 ## Known risks
 
 - LWW relies on device clocks; a device with a far-future clock wins edits until corrected (ADR-005).
 - User-supplied AI keys live on the device (encrypted with Android Keystore); a production shared key would need a backend proxy (ADR-007).
-- 103 literal `Color(0x…)` values and most Persian copy still embedded in Kotlin (M5).
+- Most in-app Persian copy is still embedded in Compose code (M5); 13 feature-level colour literals remain.
 
 ## Next logical work items
 
-1. Design tokens (spacing/elevation/semantic colours) and move user-visible strings to `strings.xml` screen by screen.
-2. Split `GeminiAiAssistant` (1,163 lines) into planner / secretary / pulse units behind typed contracts.
+1. Move in-app strings to `strings.xml` screen by screen (tasks → notes → calendar → settings → AI), then add an English `values-en` once coverage is complete (a partial English locale would mix languages).
+2. Extract the Daily Pulse builder from `GeminiAiAssistant` behind a typed contract.
 3. Keyset paging for the task list if profiling shows `LIMIT/OFFSET` cost (current lists are in-memory filtered; no evidence yet).
 4. Google sign-in once the web client id is provided.

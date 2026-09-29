@@ -22,8 +22,8 @@ Classification: **Verified** (evidence exists) · **Limitation** (known, non-blo
 | Secret handling | Verified in review | no production AI key in release; user keys Keystore-encrypted |
 | App lock (cold start, background, rotation) | Env-blocked | policy unit-tested (`AutoLockPolicyTest`) |
 | Accessibility | Limitation | TalkBack actions on task cards; full audit needs a device |
-| Localization to resources | Open | most Persian copy still in Kotlin |
-| Design tokens | Open | 103 literal colours remain |
+| Localization to resources | Open | system surfaces (notifications, channels, widget) in `strings.xml`; in-app copy still in Kotlin |
+| Design tokens | Limitation | colours are tokenised in the theme; 13 feature literals remain (heatmap scale, brand gradient) |
 | Google sign-in | Open (blocked on web client id) | removed from UI until implemented |
 | Creator attribution | Owner decision | "Created by Mehran Sabzali" kept as branding (ADR-010) |
 | Versioning | Verified | versionCode 3 / 0.0.3 |

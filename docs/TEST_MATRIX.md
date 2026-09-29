@@ -21,6 +21,7 @@ Firestore emulator); **Compiles** = instrumented tests compiled in CI, executed 
 | Firestore security rules | `firestore-tests/rules.test.mjs` (18 cases) | Emulator | Runs (CI job `firestore-rules`) |
 | Backup / restore format, bounded reads | `TaskBackupManagerTest` | JVM | Runs |
 | AI parsing, sanitising, chat turns, endpoints, models | `LocalTaskParserTest`, `AiOutputSanitizerTest`, `ChatTurnsTest`, `AiEndpointTest`, `AiModelsTest` | JVM | Runs |
+| Offline assistant, day planning | `LocalSecretaryTest`, `DayPlannerTest` | JVM | Runs |
 | Voice task draft | `VoiceTaskDraftTest`, `RecentVoiceCommandsTest` | JVM | Runs |
 | Reminder time computation | `ReminderTimeTest` | JVM | Runs |
 | App lock policy | `AutoLockPolicyTest` | JVM | Runs |
