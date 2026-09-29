@@ -160,7 +160,7 @@ fun FirebaseAuthCard(
                         shape = RoundedCornerShape(10.dp),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                         modifier = Modifier
-                            .height(34.dp)
+                            .heightIn(min = 34.dp)
                             .testTag("sign_out_button")
                     ) {
                         Icon(Icons.Default.Logout, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -176,7 +176,7 @@ fun FirebaseAuthCard(
                         shape = RoundedCornerShape(10.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                         modifier = Modifier
-                            .height(34.dp)
+                            .heightIn(min = 34.dp)
                             .testTag("open_auth_dialog_button")
                     ) {
                         Icon(Icons.Default.Login, contentDescription = null, modifier = Modifier.size(15.dp))

@@ -271,7 +271,7 @@ fun BiometricScreenLock(
                 elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp)
+                    .heightIn(min = 52.dp)
                     .testTag("btn_biometric_unlock")
             ) {
                 Icon(

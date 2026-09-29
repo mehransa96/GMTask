@@ -506,7 +506,7 @@ fun EmailAuthDialog(
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("auth_submit_action_button")
                 ) {
                     if (isLoading) {

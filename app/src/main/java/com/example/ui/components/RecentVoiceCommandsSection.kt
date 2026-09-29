@@ -360,7 +360,7 @@ fun RecentVoiceCommandItemCard(
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier
-                        .height(36.dp)
+                        .heightIn(min = 36.dp)
                         .testTag("rerun_btn_${command.id}")
                 ) {
                     if (isRunning) {

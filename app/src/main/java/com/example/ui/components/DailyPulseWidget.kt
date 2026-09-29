@@ -281,7 +281,7 @@ fun DailyPulseWidget(
                                 shape = RoundedCornerShape(8.dp),
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                                 modifier = Modifier
-                                    .height(30.dp)
+                                    .heightIn(min = 30.dp)
                                     .pressScaleEffect(pressedScale = 0.94f)
                             ) {
                                 Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(12.dp))
