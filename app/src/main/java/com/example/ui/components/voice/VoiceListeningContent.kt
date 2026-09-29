@@ -1,5 +1,6 @@
 package com.example.ui.components.voice
 
+import com.example.ui.util.rememberReducedMotion
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -69,19 +70,23 @@ internal fun VoiceListeningContent(
     onAnalyze: () -> Unit,
     onUseSystemDialog: () -> Unit
 ) {
+    // Decorative motion stops when the system has animations turned off.
+    val reducedMotion = rememberReducedMotion()
     val transition = rememberInfiniteTransition(label = "pulse")
-    val pulseScale by transition.animateFloat(
+    val pulseScaleAnimated by transition.animateFloat(
         initialValue = 1f,
         targetValue = 1.22f,
         animationSpec = infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "micScale"
     )
-    val waveAlpha by transition.animateFloat(
+    val pulseScale = if (reducedMotion) 1f else pulseScaleAnimated
+    val waveAlphaAnimated by transition.animateFloat(
         initialValue = 0.35f,
         targetValue = 0.05f,
         animationSpec = infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Restart),
         label = "waveAlpha"
     )
+    val waveAlpha = if (reducedMotion) 0.2f else waveAlphaAnimated
     val micLabel = if (isListening) "توقف ضبط و تحلیل" else "شروع ضبط صدا"
 
     Box(modifier = Modifier.size(136.dp), contentAlignment = Alignment.Center) {
@@ -216,13 +221,15 @@ internal fun PermissionRequiredContent(onRequestPermission: () -> Unit, onOpenSe
 /** Seven bars driven by the microphone level. */
 @Composable
 private fun AudioEqualizer(soundLevel: Float, isListening: Boolean, modifier: Modifier = Modifier) {
+    val reducedMotion = rememberReducedMotion()
     val transition = rememberInfiniteTransition(label = "equalizer")
-    val phase by transition.animateFloat(
+    val phaseAnimated by transition.animateFloat(
         initialValue = 0f,
         targetValue = 6.28f,
         animationSpec = infiniteRepeatable(tween(1200, easing = LinearEasing), RepeatMode.Restart),
         label = "phase"
     )
+    val phase = if (reducedMotion) 0f else phaseAnimated
     val level = (soundLevel / 10f).coerceIn(0f, 1f)
     Row(modifier = modifier, horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
         repeat(7) { i ->

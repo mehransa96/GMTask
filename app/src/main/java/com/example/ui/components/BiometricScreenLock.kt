@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.ui.util.rememberReducedMotion
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
 import androidx.compose.animation.fadeIn
@@ -38,8 +39,10 @@ fun BiometricScreenLock(
     val isDark = MaterialTheme.colorScheme.background.red < 0.5f
 
     // Subtle pulsing animation around the biometric badge
+    // Decorative motion stops when the system has animations turned off.
+    val reducedMotion = rememberReducedMotion()
     val infiniteTransition = rememberInfiniteTransition(label = "pulseTransition")
-    val pulseScale by infiniteTransition.animateFloat(
+    val pulseScaleAnimated by infiniteTransition.animateFloat(
         initialValue = 1f,
         targetValue = 1.12f,
         animationSpec = infiniteRepeatable(
@@ -48,7 +51,8 @@ fun BiometricScreenLock(
         ),
         label = "pulseScale"
     )
-    val pulseAlpha by infiniteTransition.animateFloat(
+    val pulseScale = if (reducedMotion) 1f else pulseScaleAnimated
+    val pulseAlphaAnimated by infiniteTransition.animateFloat(
         initialValue = 0.35f,
         targetValue = 0.08f,
         animationSpec = infiniteRepeatable(
@@ -57,6 +61,7 @@ fun BiometricScreenLock(
         ),
         label = "pulseAlpha"
     )
+    val pulseAlpha = if (reducedMotion) 0.2f else pulseAlphaAnimated
 
     Box(
         modifier = modifier
