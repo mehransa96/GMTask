@@ -104,6 +104,9 @@ interface TaskDao {
     @Query("UPDATE tasks SET isDirty = 1")
     suspend fun markAllDirty()
 
+    @Query("SELECT COUNT(*) FROM tasks WHERE isDirty = 1")
+    suspend fun countDirty(): Int
+
     // ---------------------------------------------------------------------------------------------
     // Writes (use TaskRepository from UI code)
     // ---------------------------------------------------------------------------------------------
