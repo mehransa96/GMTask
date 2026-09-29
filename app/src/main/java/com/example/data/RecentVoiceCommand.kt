@@ -115,3 +115,53 @@ data class RecentVoiceCommand(
         }
     }
 }
+
+/** Pure list logic for recent voice/text commands, kept free of storage for unit testing. */
+object RecentVoiceCommands {
+    const val MAX_ENTRIES = 25
+
+    /**
+     * Decodes the stored JSON. `null` means "never stored" and yields the starter examples;
+     * an explicitly stored empty list stays empty. (Previously "clear" wrote `[]`, which was
+     * read back as empty and replaced by the examples again, so clearing never worked.)
+     */
+    fun decode(json: String?): List<RecentVoiceCommand> =
+        if (json == null) RecentVoiceCommand.getDefaultInitialCommands()
+        else RecentVoiceCommand.listFromJsonString(json)
+
+    /** Moves an existing command (case-insensitive match) to the top, or adds a new one. */
+    fun recordUsage(
+        current: List<RecentVoiceCommand>,
+        text: String,
+        categoryHint: String?,
+        nowMillis: Long
+    ): List<RecentVoiceCommand> {
+        val clean = text.trim()
+        if (clean.isEmpty()) return current
+        val existing = current.firstOrNull { it.commandText.trim().equals(clean, ignoreCase = true) }
+        val updated = existing?.copy(
+            timestamp = nowMillis,
+            executionCount = existing.executionCount + 1,
+            categoryHint = categoryHint ?: existing.categoryHint
+        ) ?: RecentVoiceCommand(
+            commandText = clean,
+            timestamp = nowMillis,
+            categoryHint = categoryHint ?: guessCategory(clean),
+            executionCount = 1
+        )
+        return (listOf(updated) + current.filterNot { it === existing }).take(MAX_ENTRIES)
+    }
+
+    fun guessCategory(text: String): String {
+        fun has(vararg words: String) = words.any { text.contains(it) }
+        return when {
+            has("جلسه", "کاری", "پروژه", "مدیر", "تیم") -> "کاری"
+            has("دارو", "دکتر", "بیمارستان", "ورزش", "سلامت") -> "سلامت"
+            has("مالی", "بانک", "قسط", "چک", "حساب") -> "مالی"
+            has("خرید", "سوپرمارکت", "فروشگاه") -> "خرید"
+            has("درس", "امتحان", "مطالعه", "کتاب") -> "آموزش"
+            has("تماس", "زنگ", "پیام") -> "تماس"
+            else -> "عمومی"
+        }
+    }
+}

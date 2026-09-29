@@ -71,6 +71,7 @@ fun TaskListView(
     onAddNewTask: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenTaskCrudManager: (() -> Unit)? = null,
+    onOpenAiAssistant: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val allTasks by viewModel.allTasks.collectAsState()
@@ -832,7 +833,7 @@ fun TaskListView(
                                 }
                             },
                             onAddNewTask = onAddNewTask,
-                            onOpenAiAssistant = { viewModel.setTab(MainTab.AI_PLANNER) },
+                            onOpenAiAssistant = onOpenAiAssistant,
                             modifier = Modifier.fillMaxWidth()
                         )
                         Spacer(modifier = Modifier.height(6.dp))

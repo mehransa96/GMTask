@@ -34,7 +34,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.ai.AiRequestConfig
 import com.example.data.AiProviderType
-import com.example.ui.TaskViewModel
+import com.example.ui.AssistantViewModel
 import com.example.ui.theme.LowEmerald
 import com.example.ui.theme.MediumAmber
 import com.example.ui.theme.UrgentRed
@@ -42,7 +42,7 @@ import com.example.ui.theme.UrgentRed
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AiSettingsDialog(
-    viewModel: TaskViewModel,
+    viewModel: AssistantViewModel,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current

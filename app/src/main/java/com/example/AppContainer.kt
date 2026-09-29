@@ -6,11 +6,17 @@ import com.example.data.AppDatabase
 import com.example.data.TaskChangeEffects
 import com.example.data.TaskEntity
 import com.example.data.TaskRepository
+import com.example.data.UserPreferencesRepository
+import com.example.security.AppLockController
+import com.example.util.TodayClock
 import com.example.sync.FirebaseSyncManager
 import com.example.sync.SyncLocalChangeListener
 import com.example.sync.SyncScheduler
 import com.example.widget.TodayHighPriorityWidgetProvider
 import com.example.worker.ReminderScheduler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 /**
  * Application-scoped object graph (manual dependency injection).
@@ -24,7 +30,13 @@ import com.example.worker.ReminderScheduler
 class AppContainer private constructor(context: Context) {
     private val appContext = context.applicationContext
 
+    /** Lives as long as the process; for app-wide state that must outlive any screen. */
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
     val database: AppDatabase = AppDatabase.getDatabase(appContext)
+    val preferences = UserPreferencesRepository(appContext)
+    val todayClock = TodayClock(appScope)
+    val appLock = AppLockController(preferences, appScope)
     val reminderScheduler = ReminderScheduler(appContext)
     val syncScheduler = SyncScheduler(appContext)
     val aiSettingsRepository = AiSettingsRepository(appContext)

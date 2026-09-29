@@ -37,6 +37,7 @@ import com.example.calendar.JalaliCalendar
 import com.example.calendar.JalaliDate
 import com.example.calendar.PersianHolidays
 import com.example.data.TaskEntity
+import com.example.ui.CalendarViewModel
 import com.example.ui.TaskViewModel
 import com.example.ui.components.CreatorTagBadge
 import com.example.ui.components.EmptyTasksState
@@ -48,14 +49,15 @@ import com.example.ui.util.*
 @Composable
 fun CalendarView(
     viewModel: TaskViewModel,
+    calendarViewModel: CalendarViewModel,
     onEditTask: (TaskEntity) -> Unit,
     onAddNewTaskWithDate: (JalaliDate) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val selectedDate by viewModel.selectedDate.collectAsState()
+    val selectedDate by calendarViewModel.selectedDate.collectAsState()
     val allTasks by viewModel.allTasks.collectAsState()
-    val selectedDateTasks by viewModel.selectedDateTasks.collectAsState()
-    val dailyNote by viewModel.selectedDateNote.collectAsState()
+    val selectedDateTasks by calendarViewModel.selectedDateTasks.collectAsState()
+    val dailyNote by calendarViewModel.selectedDateNote.collectAsState()
 
     var noteText by remember(dailyNote) { mutableStateOf(dailyNote?.content ?: "") }
     var isEditingNote by remember { mutableStateOf(false) }
@@ -193,7 +195,7 @@ fun CalendarView(
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 currentYear = today.year
                                 currentMonth = today.month
-                                viewModel.setSelectedDate(today)
+                                calendarViewModel.setSelectedDate(today)
                             },
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                             modifier = Modifier
@@ -364,7 +366,7 @@ fun CalendarView(
                                 .pressScaleEffect(pressedScale = 0.92f)
                                 .clickable {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    viewModel.setSelectedDate(dateObj)
+                                    calendarViewModel.setSelectedDate(dateObj)
                                 }
                                 .testTag("calendar_day_$dayNum"),
                             contentAlignment = Alignment.Center
@@ -495,7 +497,7 @@ fun CalendarView(
                                     .pressScaleEffect(pressedScale = 0.94f)
                                     .clickable {
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        viewModel.setSelectedDate(JalaliDate(currentYear, currentMonth, h.day))
+                                        calendarViewModel.setSelectedDate(JalaliDate(currentYear, currentMonth, h.day))
                                     }
                                     .testTag("holiday_chip_${h.day}")
                             ) {
@@ -727,7 +729,7 @@ fun CalendarView(
                             Button(
                                 onClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    viewModel.saveDailyNote(selectedDate.formatNumeric(false), noteText)
+                                    calendarViewModel.saveDailyNote(selectedDate.formatNumeric(false), noteText)
                                     isEditingNote = false
                                 },
                                 modifier = Modifier.pressScaleEffect(0.95f)
