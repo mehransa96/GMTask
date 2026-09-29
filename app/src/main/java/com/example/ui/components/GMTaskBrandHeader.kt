@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.ui.theme.AppTheme
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -74,7 +75,7 @@ fun GMTaskBrandHeader(
     isFriday: Boolean = false,
     onBrandClick: (() -> Unit)? = null
 ) {
-    val holidayColor = Color(0xFFE53935)
+    val holidayColor = AppTheme.status.holiday
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,

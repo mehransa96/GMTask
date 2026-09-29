@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.ui.theme.AppTheme
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -91,7 +92,7 @@ fun FirebaseAuthCard(
                         modifier = Modifier
                             .size(42.dp)
                             .background(
-                                color = if (userState.isAuthenticated && !userState.isAnonymous) Color(0xFF10B981).copy(alpha = 0.15f)
+                                color = if (userState.isAuthenticated && !userState.isAnonymous) AppTheme.status.success.copy(alpha = 0.15f)
                                 else MaterialTheme.colorScheme.primaryContainer,
                                 shape = CircleShape
                             )
@@ -99,7 +100,7 @@ fun FirebaseAuthCard(
                         Icon(
                             imageVector = if (userState.isAuthenticated && !userState.isAnonymous) Icons.Default.VerifiedUser else Icons.Default.AccountCircle,
                             contentDescription = null,
-                            tint = if (userState.isAuthenticated && !userState.isAnonymous) Color(0xFF10B981) else MaterialTheme.colorScheme.primary,
+                            tint = if (userState.isAuthenticated && !userState.isAnonymous) AppTheme.status.success else MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -125,12 +126,12 @@ fun FirebaseAuthCard(
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Surface(
                                     shape = RoundedCornerShape(6.dp),
-                                    color = Color(0xFF10B981).copy(alpha = 0.12f),
+                                    color = AppTheme.status.success.copy(alpha = 0.12f),
                                     modifier = Modifier.padding(2.dp)
                                 ) {
                                     Text(
                                         text = "متصل",
-                                        color = Color(0xFF047857),
+                                        color = AppTheme.status.success,
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)

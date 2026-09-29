@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.ui.theme.AppTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -114,7 +115,7 @@ fun PersianDatePickerDialog(
                     "پ" to false,
                     "ج" to true
                 )
-                val holidayColor = Color(0xFFE53935)
+                val holidayColor = AppTheme.status.holiday
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
