@@ -283,6 +283,36 @@ class TaskRepository(
         }
     }
 
+    /**
+     * Imports notes from a backup: a note whose sync id already exists is updated, others are
+     * inserted. [replaceExisting] first deletes every local note (with tombstones, so the
+     * deletion reaches other devices), mirroring [importTasks]. Returns the number imported.
+     */
+    suspend fun importNotes(notes: List<NoteEntity>, replaceExisting: Boolean): Int {
+        if (notes.isEmpty() && !replaceExisting) return 0
+        val keep = notes.mapTo(HashSet()) { it.syncId }
+        db.withTransaction {
+            if (replaceExisting) {
+                val removed = noteDao.getAllNotesSync().filter { it.syncId !in keep }
+                removed.forEach { noteDao.deleteNote(it) }
+                tombstoneDao.insertAll(removed.map { SyncTombstone(it.syncId, SyncTombstone.TYPE_NOTE, clock()) })
+            }
+            for (note in notes) {
+                val existing = note.syncId.takeIf { it.isNotBlank() }?.let { noteDao.getNoteBySyncId(it) }
+                noteDao.insertOrUpdateNote(
+                    note.copy(
+                        id = existing?.id ?: 0L,
+                        updatedAt = maxOf(clock(), note.updatedAt + 1),
+                        isDirty = true
+                    )
+                )
+                tombstoneDao.delete(note.syncId)
+            }
+        }
+        effects.onDataChanged()
+        return notes.size
+    }
+
     suspend fun deleteNote(note: NoteEntity) {
         db.withTransaction {
             noteDao.deleteNote(note)
