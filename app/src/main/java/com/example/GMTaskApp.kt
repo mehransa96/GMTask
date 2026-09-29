@@ -47,10 +47,10 @@ class GMTaskApp : Application() {
             val notificationManager = getSystemService(NotificationManager::class.java)
             val channel = NotificationChannel(
                 CHANNEL_REMINDERS,
-                "یادآورهای وظایف GMTask",
+                getString(R.string.notification_channel_reminders),
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "اعلان‌های مربوط به زمان سررسید و یادآور وظایف"
+                description = getString(R.string.notification_channel_reminders_description)
                 enableVibration(true)
             }
             notificationManager?.createNotificationChannel(channel)

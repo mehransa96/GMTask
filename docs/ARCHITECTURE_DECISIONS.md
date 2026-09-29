@@ -56,6 +56,11 @@ The notes screen creates titled, tagged notes on any date, several per day. A pe
 constraint would contradict that product behaviour, so none is added; `saveDailyNote` (calendar
 quick note) updates the newest note of that date instead of inserting duplicates.
 
+## ADR-011 — AI code split by responsibility
+Network orchestration (`GeminiAiAssistant`, `UniversalAiClient`) is separate from the offline
+logic (`LocalSecretary`, `DayPlanner`, `LocalTaskParser`), which is pure and takes the date/hour as
+parameters so it is deterministic in tests. Callers use the unit they need; no facade.
+
 ## ADR-010 — Creator attribution stays (owner's decision pending)
 "Created by Mehran Sabzali" is deliberate, visible branding by the app's author, not leaked
 personal data (no e-mail or contact). Kept; flagged in `RELEASE_READINESS.md` for the owner to confirm.

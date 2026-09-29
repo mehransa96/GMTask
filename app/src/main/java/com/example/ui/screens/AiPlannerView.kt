@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ai.AiTaskSuggestion
 import com.example.ai.AssistantChatMessage
+import com.example.ai.DayPlanner
 import com.example.ai.ChatRole
 import com.example.ai.GeminiAiAssistant
 import com.example.calendar.JalaliCalendar
@@ -106,7 +107,7 @@ fun AiPlannerView(
 
     // Generate executive briefing based on live task state
     val briefing = remember(allTasks, todayTasks) {
-        GeminiAiAssistant.generateExecutiveBriefing(allTasks, todayTasks)
+        DayPlanner.executiveBriefing(allTasks, todayTasks)
     }
 
     // Quick Prompt suggestions for the secretary
@@ -401,7 +402,12 @@ fun AiPlannerView(
                         },
                         onAutoOptimizeSchedule = {
                             assistantViewModel.autoOptimizeTodaySchedule { count ->
-                                Toast.makeText(context, "$count وظیفه امروز بر مبنای ریتم انرژی زمان‌بندی شد", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(
+                                    context,
+                                    if (count == 0) "وظیفهٔ بدون ساعتی برای زمان‌بندی نبود"
+                                    else com.example.calendar.PersianText.toPersianDigits("$count وظیفه زمان‌بندی شد"),
+                                    Toast.LENGTH_SHORT
+                                ).show()
                             }
                         },
                         onTaskClick = { task ->
