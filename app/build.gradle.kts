@@ -34,8 +34,8 @@ android {
         applicationId = "com.aistudio.taskyar.fkwpqz"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.0.3"
+        versionCode = 4
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -134,6 +134,8 @@ dependencies {
     implementation(libs.firebase.auth)
 
     debugImplementation(libs.androidx.ui.tooling)
+    // Hosts ComponentActivity for Compose UI tests.
+    debugImplementation(libs.androidx.ui.test.manifest)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     // Android's bundled org.json is a stub in local unit tests.
@@ -142,7 +144,10 @@ dependencies {
     testImplementation(libs.sqlite.jdbc)
 
     androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.rules)
     androidTestImplementation(libs.androidx.room.testing)
     androidTestImplementation(libs.androidx.work.testing)
     androidTestImplementation(libs.kotlinx.coroutines.test)
