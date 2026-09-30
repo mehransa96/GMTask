@@ -64,7 +64,7 @@ internal fun TaskListContent(
     onLoadMore: () -> Unit
 ) {
     val isSelectionMode = selectedTaskIds.isNotEmpty()
-    val todayTitle = if (isFocusMode) "کارهای مهم امروز (${state.todaySection.size})" else "وظایف امروز (${state.todaySection.size})"
+    val todayTitle = if (isFocusMode) stringResource(R.string.task_list_content_04, state.todaySection.size) else stringResource(R.string.task_list_content_05, state.todaySection.size)
     val otherTitle = "سایر وظایف (${state.otherSection.size})"
 
     @Composable

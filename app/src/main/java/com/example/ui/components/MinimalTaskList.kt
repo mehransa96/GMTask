@@ -653,9 +653,9 @@ fun MinimalTaskList(
 
                     Text(
                         text = when (selectedStatus) {
-                            TaskStatusFilter.COMPLETED -> "هنوز هیچ وظیفه‌ای تکمیل نشده است"
-                            TaskStatusFilter.PENDING -> "تمام وظایف انجام شده‌اند! عالیه 🎉"
-                            TaskStatusFilter.ALL -> "هیچ وظیفه‌ای ثبت نشده است"
+                            TaskStatusFilter.COMPLETED -> stringResource(R.string.minimal_task_list_08)
+                            TaskStatusFilter.PENDING -> stringResource(R.string.minimal_task_list_09)
+                            TaskStatusFilter.ALL -> stringResource(R.string.minimal_task_list_10)
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium,

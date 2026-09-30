@@ -319,7 +319,7 @@ fun GeminiSmartTaskInputBar(
                 )
 
                 Text(
-                    text = if (showSuggestions) "بستن مثال‌ها" else "مشاهده نمونه‌ها",
+                    text = if (showSuggestions) stringResource(R.string.gemini_smart_task_input_bar_13) else stringResource(R.string.gemini_smart_task_input_bar_14),
                     style = MaterialTheme.typography.labelSmall,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,

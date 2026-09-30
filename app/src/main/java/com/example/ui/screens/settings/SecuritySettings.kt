@@ -57,9 +57,9 @@ internal fun SecuritySettingsSection(
         SettingsSwitchRow(
             title = stringResource(R.string.security_settings_05),
             description = when (capability) {
-                BiometricCapability.AVAILABLE -> "احراز هویت هنگام باز کردن برنامه"
-                BiometricCapability.NONE_ENROLLED -> "برای استفاده، ابتدا قفل صفحه یا اثر انگشت را در تنظیمات گوشی تعریف کنید"
-                BiometricCapability.NOT_SUPPORTED -> "این دستگاه از احراز هویت پشتیبانی نمی‌کند"
+                BiometricCapability.AVAILABLE -> stringResource(R.string.security_settings_08)
+                BiometricCapability.NONE_ENROLLED -> stringResource(R.string.security_settings_09)
+                BiometricCapability.NOT_SUPPORTED -> stringResource(R.string.security_settings_10)
             },
             checked = isLockEnabled && capability == BiometricCapability.AVAILABLE,
             enabled = capability == BiometricCapability.AVAILABLE,

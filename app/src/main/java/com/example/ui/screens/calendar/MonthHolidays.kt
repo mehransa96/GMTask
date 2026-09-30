@@ -68,7 +68,7 @@ internal fun MonthHolidaysCard(
                     )
                 }
                 Text(
-                    text = if (holidays.isNotEmpty()) "${PersianText.toPersianDigits(holidays.size.toString())} مناسبت" else "بدون تعطیلی",
+                    text = if (holidays.isNotEmpty()) stringResource(R.string.month_holidays_03, PersianText.toPersianDigits(holidays.size.toString())) else stringResource(R.string.month_holidays_04),
                     style = MaterialTheme.typography.labelSmall,
                     color = if (holidays.isNotEmpty()) HolidayColor else MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.SemiBold

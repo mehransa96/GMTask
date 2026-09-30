@@ -150,9 +150,9 @@ fun EmailAuthDialog(
 
                 Text(
                     text = when (currentTab) {
-                        EmailAuthTab.LOGIN -> "ورود با ایمیل و کلمه عبور"
-                        EmailAuthTab.SIGNUP -> "ایجاد حساب کاربری جدید"
-                        EmailAuthTab.FORGOT_PASSWORD -> "بازیابی کلمه عبور"
+                        EmailAuthTab.LOGIN -> stringResource(R.string.email_auth_dialog_09)
+                        EmailAuthTab.SIGNUP -> stringResource(R.string.email_auth_dialog_10)
+                        EmailAuthTab.FORGOT_PASSWORD -> stringResource(R.string.email_auth_dialog_11)
                     },
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
@@ -161,9 +161,9 @@ fun EmailAuthDialog(
 
                 Text(
                     text = when (currentTab) {
-                        EmailAuthTab.LOGIN -> "اطلاعات حساب کاربری فایربیس خود را وارد نمایید."
-                        EmailAuthTab.SIGNUP -> "برای ذخیره ابری داده‌ها، یک حساب جدید ثبت کنید."
-                        EmailAuthTab.FORGOT_PASSWORD -> "نشانی ایمیل ثبت‌شده خود را جهت دریافت لینک بازیابی وارد نمایید."
+                        EmailAuthTab.LOGIN -> stringResource(R.string.email_auth_dialog_12)
+                        EmailAuthTab.SIGNUP -> stringResource(R.string.email_auth_dialog_13)
+                        EmailAuthTab.FORGOT_PASSWORD -> stringResource(R.string.email_auth_dialog_14)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -333,7 +333,7 @@ fun EmailAuthDialog(
                             IconButton(onClick = { isPasswordVisible = !isPasswordVisible }) {
                                 Icon(
                                     imageVector = if (isPasswordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                                    contentDescription = if (isPasswordVisible) "مخفی‌سازی رمز" else "نمایش رمز"
+                                    contentDescription = if (isPasswordVisible) stringResource(R.string.email_auth_dialog_15) else stringResource(R.string.email_auth_dialog_16)
                                 )
                             }
                         },
@@ -521,9 +521,9 @@ fun EmailAuthDialog(
                     } else {
                         Text(
                             text = when (currentTab) {
-                                EmailAuthTab.LOGIN -> "ورود به حساب کاربری"
-                                EmailAuthTab.SIGNUP -> "ایجاد حساب کاربری"
-                                EmailAuthTab.FORGOT_PASSWORD -> "ارسال لینک بازیابی رمز"
+                                EmailAuthTab.LOGIN -> stringResource(R.string.email_auth_dialog_17)
+                                EmailAuthTab.SIGNUP -> stringResource(R.string.email_auth_dialog_18)
+                                EmailAuthTab.FORGOT_PASSWORD -> stringResource(R.string.email_auth_dialog_19)
                             },
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp

@@ -89,7 +89,7 @@ internal fun VoiceListeningContent(
         label = "waveAlpha"
     )
     val waveAlpha = if (reducedMotion) 0.2f else waveAlphaAnimated
-    val micLabel = if (isListening) "توقف ضبط و تحلیل" else "شروع ضبط صدا"
+    val micLabel = if (isListening) stringResource(R.string.voice_listening_content_08) else stringResource(R.string.voice_listening_content_09)
 
     Box(modifier = Modifier.size(136.dp), contentAlignment = Alignment.Center) {
         Box(
@@ -124,9 +124,9 @@ internal fun VoiceListeningContent(
 
     Text(
         text = when {
-            isListening -> "در حال گوش دادن..."
-            isProcessing -> "در حال پردازش گفتار..."
-            else -> "برای شروع روی میکروفون بزنید"
+            isListening -> stringResource(R.string.voice_listening_content_10)
+            isProcessing -> stringResource(R.string.voice_listening_content_11)
+            else -> stringResource(R.string.voice_listening_content_12)
         },
         style = MaterialTheme.typography.titleSmall,
         fontWeight = FontWeight.Bold,
@@ -147,7 +147,7 @@ internal fun VoiceListeningContent(
         modifier = Modifier.fillMaxWidth()
     ) {
         Text(
-            text = if (hasText) "«$transcript»" else "مثال: «فردا ساعت ۴ عصر جلسه با تیم فنی، فوری»",
+            text = if (hasText) "«$transcript»" else stringResource(R.string.voice_listening_content_13),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = if (hasText) FontWeight.SemiBold else FontWeight.Normal,
             color = if (hasText) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),

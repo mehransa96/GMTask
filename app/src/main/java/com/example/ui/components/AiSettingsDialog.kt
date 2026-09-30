@@ -200,11 +200,11 @@ fun AiSettingsDialog(
                             )
                             Text(
                                 text = when (selectedProvider) {
-                                    AiProviderType.GEMINI -> "می‌توانید از کلید رایگان Google AI Studio یا کلید اختصاصی Gemini استفاده کنید."
-                                    AiProviderType.OPENAI -> "اتصال رسمی به مدل‌های OpenAI مانند GPT-4o و GPT-4o-mini با کلید API اختصاصی."
-                                    AiProviderType.OPENROUTER -> "دسترسی به تمام مدل‌های مطرح جهان از جمله Claude 3.5 Sonnet، DeepSeek R1 و Llama 3.3."
-                                    AiProviderType.CLAUDE_COMPATIBLE -> "اتصال مستقیم به سرورهای شرکت Anthropic با فرمت رسمی Messages API."
-                                    AiProviderType.CUSTOM_OPENAI -> "اتصال به سرورهای محلی (مثل Ollama/vLLM) یا هر ارائه‌دهنده سازگار با OpenAI API."
+                                    AiProviderType.GEMINI -> stringResource(R.string.ai_settings_dialog_12)
+                                    AiProviderType.OPENAI -> stringResource(R.string.ai_settings_dialog_13)
+                                    AiProviderType.OPENROUTER -> stringResource(R.string.ai_settings_dialog_14)
+                                    AiProviderType.CLAUDE_COMPATIBLE -> stringResource(R.string.ai_settings_dialog_15)
+                                    AiProviderType.CUSTOM_OPENAI -> stringResource(R.string.ai_settings_dialog_16)
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 fontSize = 11.sp,
@@ -228,7 +228,7 @@ fun AiSettingsDialog(
                                     AiProviderType.OPENAI -> "sk-proj-..."
                                     AiProviderType.OPENROUTER -> "sk-or-v1-..."
                                     AiProviderType.CLAUDE_COMPATIBLE -> "sk-ant-api..."
-                                    AiProviderType.CUSTOM_OPENAI -> "کلید اختصاصی..."
+                                    AiProviderType.CUSTOM_OPENAI -> stringResource(R.string.ai_settings_dialog_17)
                                 }
                             )
                         },

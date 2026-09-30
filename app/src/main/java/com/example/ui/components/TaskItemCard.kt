@@ -151,7 +151,7 @@ fun TaskItemCard(
                             modifier = Modifier.size(24.dp)
                         )
                         Text(
-                            text = if (task.isCompleted) "علامت به عنوان ناتمام" else "تکمیل وظیفه",
+                            text = if (task.isCompleted) stringResource(R.string.task_item_card_09) else stringResource(R.string.task_item_card_10),
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp

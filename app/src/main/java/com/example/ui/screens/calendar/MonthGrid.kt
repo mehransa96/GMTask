@@ -1,5 +1,8 @@
 package com.example.ui.screens.calendar
 
+import androidx.compose.ui.res.stringResource
+import com.example.R
+
 import androidx.compose.foundation.layout.heightIn
 import com.example.calendar.MonthLayout
 import androidx.compose.runtime.ReadOnlyComposable
@@ -173,11 +176,11 @@ private fun DayCell(date: JalaliDate, isSelected: Boolean, isToday: Boolean, has
 
     // Colour and dots are not enough for TalkBack users, so the cell describes itself in words.
     val description = buildString {
-        append(date.getDayOfWeekName()).append("، ")
+        append(date.getDayOfWeekName()).append(stringResource(R.string.month_grid_01))
         append(PersianText.toPersianDigits(date.day.toString())).append(' ').append(date.getMonthName())
-        if (isToday) append("، امروز")
-        if (holiday != null) append("، تعطیل: ").append(holiday.title)
-        if (hasTasks) append("، دارای وظیفه")
+        if (isToday) append(stringResource(R.string.month_grid_02))
+        if (holiday != null) append(stringResource(R.string.month_grid_03)).append(holiday.title)
+        if (hasTasks) append(stringResource(R.string.month_grid_04))
     }
 
     Box(

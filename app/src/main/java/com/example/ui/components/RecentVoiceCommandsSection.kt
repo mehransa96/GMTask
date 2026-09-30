@@ -136,7 +136,7 @@ fun RecentVoiceCommandsSection(
                     ) {
                         Icon(
                             imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                            contentDescription = if (isExpanded) "بستن بخش" else "باز کردن بخش",
+                            contentDescription = if (isExpanded) stringResource(R.string.recent_voice_commands_section_15) else stringResource(R.string.recent_voice_commands_section_16),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
