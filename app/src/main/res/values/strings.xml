@@ -438,8 +438,6 @@
     <string name="about_settings_04">ویجت صفحه اصلی</string>
     <string name="about_settings_05">درباره برنامه</string>
     <string name="appearance_settings_02">ظاهر و قالب</string>
-    <string name="appearance_settings_03">حالت شب</string>
-    <string name="appearance_settings_04">تغییر تم برنامه به حالت تیره برای راحتی چشم</string>
     <string name="appearance_settings_05">چیدمان دو ستونه</string>
     <string name="appearance_settings_06">نمایش لیست وظایف در دو ستون فشرده‌تر</string>
     <string name="backup_settings_14">پشتیبان‌گیری و بازیابی محلی</string>
@@ -641,4 +639,24 @@
     <string name="settings_view_model_08">خواندن فایل انتخاب‌شده ممکن نشد.</string>
     <string name="settings_view_model_09">فایل انتخاب‌شده خالی است.</string>
     <string name="settings_view_model_10">هیچ وظیفه یا یادداشتی در فایل برای وارد کردن یافت نشد.</string>
+
+    <!-- Theme picker -->
+    <string name="theme_section_title">پوسته و رنگ‌بندی</string>
+    <string name="theme_mode_title">حالت نمایش</string>
+    <string name="theme_mode_system">سیستم</string>
+    <string name="theme_mode_light">روشن</string>
+    <string name="theme_mode_dark">تیره</string>
+    <string name="theme_preset_title">رنگ‌بندی آماده</string>
+    <string name="theme_preset_sapphire">یاقوت کبود</string>
+    <string name="theme_preset_turquoise">فیروزه‌ای</string>
+    <string name="theme_preset_emerald">زمرد</string>
+    <string name="theme_preset_amethyst">ارغوانی</string>
+    <string name="theme_preset_sunset">غروب</string>
+    <string name="theme_preset_rose">گل سرخ</string>
+    <string name="theme_preset_desert">کویر</string>
+    <string name="theme_preset_graphite">گرافیت</string>
+    <string name="theme_preset_dynamic">رنگ والپیپر</string>
+    <string name="theme_pure_black_title">مشکی خالص (AMOLED)</string>
+    <string name="theme_pure_black_description">پس‌زمینه کاملاً مشکی در حالت تیره؛ مناسب صفحه‌های OLED و کم‌مصرف‌تر برای باتری</string>
+    <string name="task_list_more_options">گزینه‌های بیشتر</string>
 </resources>

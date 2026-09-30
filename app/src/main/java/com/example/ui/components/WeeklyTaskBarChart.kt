@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import com.example.calendar.PersianText
+
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -21,7 +23,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.LowEmerald
-import com.example.ui.theme.PrimaryBlue
 import com.example.ui.util.pressScaleEffect
 import androidx.compose.ui.res.stringResource
 import com.example.R
@@ -85,7 +86,7 @@ fun WeeklyTaskBarChart(
                         )
                     } else {
                         Brush.verticalGradient(
-                            colors = listOf(PrimaryBlue, Color(0xFF1E88E5))
+                            colors = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primary.copy(alpha = 0.65f))
                         )
                     }
 
@@ -96,7 +97,7 @@ fun WeeklyTaskBarChart(
                             .pressScaleEffect(pressedScale = 0.93f)
                     ) {
                         Text(
-                            text = "${day.completedCount}/${day.totalCount}",
+                            text = PersianText.toPersianDigits("${day.completedCount}/${day.totalCount}"),
                             fontSize = 10.sp,
                             fontWeight = if (day.completedCount > 0) FontWeight.Bold else FontWeight.Normal,
                             color = if (isAllDone) LowEmerald else MaterialTheme.colorScheme.onSurfaceVariant

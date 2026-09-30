@@ -20,7 +20,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ui.theme.AccentTeal
 import androidx.compose.ui.res.stringResource
 import com.example.R
 
@@ -68,7 +67,7 @@ internal fun RecurringDeleteDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Default.Repeat, contentDescription = null, tint = AccentTeal, modifier = Modifier.size(28.dp)) },
+        icon = { Icon(Icons.Default.Repeat, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(28.dp)) },
         title = { Text(text = stringResource(R.string.task_list_dialogs_02), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center) },
         text = {
             Text(

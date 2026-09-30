@@ -39,10 +39,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.calendar.PersianText
 import com.example.data.TaskEntity
-import com.example.ui.theme.AccentPurple
 import com.example.ui.theme.LowEmerald
 import com.example.ui.theme.MediumAmber
-import com.example.ui.theme.PrimaryBlue
 import com.example.ui.theme.UrgentRed
 import androidx.compose.ui.res.stringResource
 import com.example.R
@@ -105,7 +103,7 @@ internal fun PeakPerformanceHeader(insights: PeakInsights, modifier: Modifier = 
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 HighlightTile(
-                    icon = { Icon(Icons.Default.AccessTime, contentDescription = null, tint = UrgentRed, modifier = Modifier.size(14.dp)) },
+                    icon = { Icon(Icons.Default.AccessTime, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(14.dp)) },
                     label = stringResource(R.string.heatmap_cards_08),
                     value = insights.peakSlot.rangeFa,
                     valueColor = MaterialTheme.colorScheme.primary,
@@ -184,8 +182,8 @@ internal fun CellInspectorCard(
     modifier: Modifier = Modifier
 ) {
     val (statusBadge, badgeColor) = when {
-        cell.isPeak -> stringResource(R.string.heatmap_cards_17) to UrgentRed
-        cell.intensity >= 3 -> stringResource(R.string.heatmap_cards_18) to PrimaryBlue
+        cell.isPeak -> stringResource(R.string.heatmap_cards_17) to MaterialTheme.colorScheme.tertiary
+        cell.intensity >= 3 -> stringResource(R.string.heatmap_cards_18) to MaterialTheme.colorScheme.primary
         cell.intensity >= 1 -> stringResource(R.string.heatmap_cards_19) to LowEmerald
         else -> stringResource(R.string.heatmap_cards_20) to MaterialTheme.colorScheme.onSurfaceVariant
     }
@@ -349,9 +347,9 @@ internal fun SchedulingTipCard(insights: PeakInsights, modifier: Modifier = Modi
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.Top
         ) {
-            Surface(shape = CircleShape, color = AccentPurple.copy(alpha = 0.15f), modifier = Modifier.size(36.dp)) {
+            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.15f), modifier = Modifier.size(36.dp)) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.Psychology, contentDescription = null, tint = AccentPurple, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Default.Psychology, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(20.dp))
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -61,6 +61,15 @@ Network orchestration (`GeminiAiAssistant`, `UniversalAiClient`) is separate fro
 logic (`LocalSecretary`, `DayPlanner`, `LocalTaskParser`), which is pure and takes the date/hour as
 parameters so it is deterministic in tests. Callers use the unit they need; no facade.
 
+## ADR-012 — Theme presets as tested token sets
+Presets are plain ARGB token sets (`ThemePalettes`, no Compose types) built from fixed tone
+steps of one hue family per role, so every preset has the same hierarchy and contrast is a JVM
+unit test rather than a visual judgement. The original blue is the default, with contrast fixes
+only. Screens use Material roles (`primary`/`secondary`/`tertiary`, surfaces); fixed colours are
+reserved for meaning (priority, category, done, holiday, provider branding). Preferences store the
+preset id and mode as strings; unknown ids fall back to the default, so removing a preset never
+breaks a stored setting.
+
 ## ADR-010 — Creator attribution stays (owner's decision pending)
 "Created by Mehran Sabzali" is deliberate, visible branding by the app's author, not leaked
 personal data (no e-mail or contact). Kept; flagged in `RELEASE_READINESS.md` for the owner to confirm.

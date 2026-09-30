@@ -100,8 +100,10 @@ jobs:
           target: google_apis
           disable-animations: true
           disk-size: 4096M
+          # A real phone size (1080x2400, 420 dpi) so screenshots show what users see.
+          profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest
+          script: bash .github/scripts/run-instrumented.sh
       - name: Upload instrumented test reports
         if: always()
         uses: actions/upload-artifact@v4

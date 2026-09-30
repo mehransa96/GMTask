@@ -2,6 +2,8 @@ package com.example.ui
 
 import androidx.annotation.StringRes
 import com.example.R
+import com.example.ui.theme.ThemeMode
+import com.example.ui.theme.ThemePreset
 
 import com.example.util.UserMessages
 import android.app.Application
@@ -33,7 +35,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private fun <T> kotlinx.coroutines.flow.Flow<T>.state(initial: T): StateFlow<T> =
         stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), initial)
 
-    val isDarkTheme = preferences.darkTheme.state(false)
+    val themeMode = preferences.themeMode.state(ThemeMode.SYSTEM)
+    val themePreset = preferences.themePreset.state(ThemePreset.DEFAULT)
+    val pureBlack = preferences.pureBlack.state(false)
     val isTwoColumnLayout = preferences.twoColumnLayout.state(false)
     val fontScale = preferences.fontScale.state(1.0f)
     val isBiometricLockEnabled = preferences.biometricLockEnabled.state(false)
@@ -42,7 +46,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     val isSoundEffectEnabled = preferences.soundEffects.state(true)
     val syncStatus: StateFlow<SyncStatus> = syncManager.syncStatus
 
-    fun setDarkTheme(enabled: Boolean) = launch { preferences.setDarkTheme(enabled) }
+    fun setThemeMode(mode: ThemeMode) = launch { preferences.setThemeMode(mode) }
+    fun setThemePreset(preset: ThemePreset) = launch { preferences.setThemePreset(preset) }
+    fun setPureBlack(enabled: Boolean) = launch { preferences.setPureBlack(enabled) }
     fun setTwoColumnLayout(enabled: Boolean) = launch { preferences.setTwoColumnLayout(enabled) }
     fun setFontScale(scale: Float) = launch { preferences.setFontScale(scale) }
     fun setAutoLockTimeoutMinutes(minutes: Int) = launch { preferences.setAutoLockTimeoutMinutes(minutes) }
