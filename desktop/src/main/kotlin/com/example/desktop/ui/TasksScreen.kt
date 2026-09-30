@@ -111,7 +111,7 @@ fun TasksScreen(state: AppState) {
         Column(Modifier.weight(1f).fillMaxHeight()) {
             ScreenHeader(
                 title = category ?: filter.title,
-                subtitle = fa(today.formatDetailed()) + " • " + fa(visible.size) + " وظیفه"
+                subtitle = fa(today.formatDetailed()) + "، " + fa(visible.size) + " وظیفه"
             ) {
                 Button(onClick = { editing = TaskEntity(title = "", dueDateJalali = today.formatNumeric(false), category = category ?: "کاری") }) {
                     Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
