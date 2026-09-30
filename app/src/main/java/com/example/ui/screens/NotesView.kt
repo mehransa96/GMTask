@@ -403,12 +403,12 @@ fun NotesView(
                         contentAlignment = Alignment.Center
                     ) {
                         EmptyNotesState(
-                            title = if (noteSearchQuery.isBlank() && noteSelectedTag == null) "هنوز یادداشتی ثبت نشده است" else "یادداشتی با این فیلتر یافت نشد",
+                            title = if (noteSearchQuery.isBlank() && noteSelectedTag == null) stringResource(R.string.notes_view_12) else stringResource(R.string.notes_view_13),
                             subtitle = if (noteSearchQuery.isBlank() && noteSelectedTag == null)
-                                "با زدن دکمه + یادداشتی با موضوع، متن و تگ دلخواه ایجاد کنید"
+                                stringResource(R.string.notes_view_14)
                             else
-                                "فیلتر یا جستجوی خود را پاک کنید تا همه یادداشت‌ها را ببینید",
-                            actionText = if (noteSearchQuery.isBlank() && noteSelectedTag == null) "ایجاد یادداشت جدید" else "پاک کردن فیلترها",
+                                stringResource(R.string.notes_view_15),
+                            actionText = if (noteSearchQuery.isBlank() && noteSelectedTag == null) stringResource(R.string.notes_view_16) else stringResource(R.string.notes_view_17),
                             onActionClick = if (noteSearchQuery.isBlank() && noteSelectedTag == null) {
                                 {
                                     editingNote = null

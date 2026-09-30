@@ -177,9 +177,9 @@ fun FocusModeBanner(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = if (taskCount > 0)
-                            "سایر وظایف موقتاً پنهان شده‌اند. $completedCount از $taskCount تسک حیاتی امروز انجام شد."
+                            stringResource(R.string.focus_mode_banner_09, completedCount, taskCount)
                         else
-                            "سایر وظایف برای کاهش بار ذهنی پنهان شده‌اند تا روی اولویت‌های اصلی تمرکز کنید.",
+                            stringResource(R.string.focus_mode_banner_10),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 11.5.sp,

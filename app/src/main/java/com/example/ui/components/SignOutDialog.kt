@@ -96,7 +96,7 @@ fun SignOutDialog(
                 },
                 modifier = Modifier.testTag("sign_out_confirm_button")
             ) {
-                Text(if (clearLocalData) "خروج و پاک‌کردن" else "خروج", fontWeight = FontWeight.Bold)
+                Text(if (clearLocalData) stringResource(R.string.sign_out_dialog_05) else stringResource(R.string.sign_out_dialog_06), fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {

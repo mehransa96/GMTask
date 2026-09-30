@@ -363,7 +363,7 @@ fun AuthWelcomeDialog(
                                             strokeWidth = 2.dp
                                         )
                                     } else {
-                                        Text(if (isRegisterMode) "ثبت‌نام و ورود" else "ورود به حساب", fontWeight = FontWeight.Bold)
+                                        Text(if (isRegisterMode) stringResource(R.string.auth_welcome_dialog_14) else stringResource(R.string.auth_welcome_dialog_15), fontWeight = FontWeight.Bold)
                                     }
                                 }
 

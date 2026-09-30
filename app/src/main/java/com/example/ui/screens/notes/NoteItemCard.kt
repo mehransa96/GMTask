@@ -75,13 +75,13 @@ internal fun NoteItemCard(
 
     val dayOfWeekName = jalaliDate?.let {
         when (JalaliCalendar.getDayOfWeek(it.year, it.month, it.day)) {
-            0 -> "شنبه"
-            1 -> "یکشنبه"
-            2 -> "دوشنبه"
-            3 -> "سه‌شنبه"
-            4 -> "چهارشنبه"
-            5 -> "پنج‌شنبه"
-            6 -> "جمعه"
+            0 -> stringResource(R.string.note_item_card_01)
+            1 -> stringResource(R.string.note_item_card_02)
+            2 -> stringResource(R.string.note_item_card_03)
+            3 -> stringResource(R.string.note_item_card_04)
+            4 -> stringResource(R.string.note_item_card_05)
+            5 -> stringResource(R.string.note_item_card_06)
+            6 -> stringResource(R.string.note_item_card_07)
             else -> ""
         }
     } ?: ""
