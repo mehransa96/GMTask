@@ -91,7 +91,7 @@ fun SecretaryAdvisorTab(
             title = stringResource(R.string.secretary_advisor_tab_12),
             subtitle = stringResource(R.string.secretary_advisor_tab_13),
             icon = Icons.Default.Lightbulb,
-            color = PrimaryBlue,
+            color = MaterialTheme.colorScheme.primary,
             coreIdea = "مسائل را به بنیادی‌ترین حقایق غیرقابل‌انکار تجزیه کنید و از نو راهکار بسازید، به جای اینکه از روش‌های مرسوم و ناکارآمد بقیه کپی کنید.",
             actionSteps = listOf(
                 "صورت مسئله را روی کاغذ شفاف کنید: هدف نهایی دقیقاً چیست؟",
@@ -115,7 +115,7 @@ fun SecretaryAdvisorTab(
             title = stringResource(R.string.secretary_advisor_tab_16),
             subtitle = stringResource(R.string.secretary_advisor_tab_17),
             icon = Icons.Default.Spa,
-            color = AccentPurple,
+            color = MaterialTheme.colorScheme.tertiary,
             coreIdea = "مغز انسان نمی‌تواند بیشتر از ۹۰ الی ۱۲۰ دقیقه تمرکز عمیق پیوسته داشته باشد. پس از هر بازه کار عمیق، یک ریکاوری واقعی ضروری است.",
             actionSteps = listOf(
                 "بلوک‌های کاری ۴۵ تا ۹۰ دقیقه‌ای تنظیم کنید.",

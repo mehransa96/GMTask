@@ -74,7 +74,7 @@ fun BiometricScreenLock(
                         listOf(
                             MaterialTheme.colorScheme.surface,
                             MaterialTheme.colorScheme.background,
-                            Color(0xFF090D16)
+                            MaterialTheme.colorScheme.surfaceContainerLowest
                         )
                     } else {
                         listOf(
