@@ -122,10 +122,11 @@ object ThemePalettes {
     // secondary teal 600 -> 700 (white text was 3.7:1), outline slate 300 -> 500 (unchecked
     // checkboxes and field borders were 1.5:1 in light, 1.6:1 in dark), error red 600 -> 700 in
     // light and 400 -> 300 in dark, and the highest light container slate 300 -> #D9E1EA (error
-    // text on the darker containers was below 4.5:1).
+    // text on the darker containers was below 4.5:1), and primary container #EFF6FF -> blue 100
+    // (selected states were almost invisible on the background).
     private val sapphire = ThemePalette(
         light = SchemeTokens(
-            primary = 0xFF1E40AF, onPrimary = 0xFFFFFFFF, primaryContainer = 0xFFEFF6FF, onPrimaryContainer = 0xFF1E3A8A,
+            primary = 0xFF1E40AF, onPrimary = 0xFFFFFFFF, primaryContainer = 0xFFDBEAFE, onPrimaryContainer = 0xFF1E3A8A,
             secondary = 0xFF0F766E, onSecondary = 0xFFFFFFFF, secondaryContainer = 0xFFCCFBF1, onSecondaryContainer = 0xFF115E59,
             tertiary = 0xFF7C3AED, onTertiary = 0xFFFFFFFF, tertiaryContainer = 0xFFF3E8FF, onTertiaryContainer = 0xFF581C87,
             background = 0xFFF8FAFC, onBackground = 0xFF0F172A,
@@ -157,8 +158,8 @@ object ThemePalettes {
     private val amethyst = build(Hues.violet, Hues.indigo, Hues.pink, tint = 0xFF6D28D9)
     private val sunset = build(Hues.orange, Hues.rose, Hues.violet, tint = 0xFFC2410C, primaryLightTone = Hues.orange.t800)
     private val rose = build(Hues.rose, Hues.fuchsia, Hues.teal, tint = 0xFFBE123C, primaryLightTone = Hues.rose.t800)
-    private val desert = build(Hues.amber, Hues.stone, Hues.cyan, tint = 0xFF92400E, secondaryLightTone = Hues.stone.t700, primaryLightTone = Hues.amber.t800)
-    private val graphite = build(Hues.slate, Hues.blue, Hues.amber, tint = 0xFF334155, neutralTint = 0.0)
+    private val desert = build(Hues.amber, Hues.orange, Hues.cyan, tint = 0xFF92400E, secondaryLightTone = Hues.orange.t800, primaryLightTone = Hues.amber.t800)
+    private val graphite = build(Hues.slate, Hues.blue, Hues.amber, tint = 0xFF334155, neutralTint = 0.0, primaryContainerLight = Hues.slate.t300)
 
     private const val WHITE = 0xFFFFFFFFL
     private const val INK = 0xFF0F1115L
@@ -169,11 +170,12 @@ object ThemePalettes {
         secondaryLightTone: Long = secondary.t700,
         // Lighter hues (cyan, emerald, orange, rose, amber) need their 800 tone for primary text
         // to stay above 4.5:1 on the grey containers of the light scheme.
-        primaryLightTone: Long = primary.t700
+        primaryLightTone: Long = primary.t700,
+        primaryContainerLight: Long = primary.t100
     ): ThemePalette {
         fun n(base: Long, amount: Double) = ColorMath.mix(base, tint, amount * neutralTint)
         val light = SchemeTokens(
-            primary = primaryLightTone, onPrimary = WHITE, primaryContainer = primary.t100, onPrimaryContainer = primary.t900,
+            primary = primaryLightTone, onPrimary = WHITE, primaryContainer = primaryContainerLight, onPrimaryContainer = primary.t900,
             secondary = secondaryLightTone, onSecondary = WHITE, secondaryContainer = secondary.t100, onSecondaryContainer = secondary.t900,
             tertiary = tertiary.t700, onTertiary = WHITE, tertiaryContainer = tertiary.t100, onTertiaryContainer = tertiary.t900,
             background = n(0xFFFAFAFB, 0.035), onBackground = n(0xFF111318, 0.12),
@@ -221,6 +223,24 @@ object ColorMath {
             return if (s <= 0.04045) s / 12.92 else Math.pow((s + 0.055) / 1.055, 2.4)
         }
         return 0.2126 * lin(ch(c, 16)) + 0.7152 * lin(ch(c, 8)) + 0.0722 * lin(ch(c, 0))
+    }
+
+    /** CIE76 colour difference in Lab; about 2.3 is barely noticeable, above 10 clearly distinct. */
+    fun deltaE(a: Long, b: Long): Double {
+        fun lab(c: Long): DoubleArray {
+            fun lin(v: Int): Double {
+                val s = v / 255.0
+                return if (s <= 0.04045) s / 12.92 else Math.pow((s + 0.055) / 1.055, 2.4)
+            }
+            val r = lin(ch(c, 16)); val g = lin(ch(c, 8)); val bl = lin(ch(c, 0))
+            val x = (0.4124 * r + 0.3576 * g + 0.1805 * bl) / 0.95047
+            val y = 0.2126 * r + 0.7152 * g + 0.0722 * bl
+            val z = (0.0193 * r + 0.1192 * g + 0.9505 * bl) / 1.08883
+            fun f(t: Double) = if (t > 216.0 / 24389) Math.cbrt(t) else (24389.0 / 27 * t + 16) / 116
+            return doubleArrayOf(116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z)))
+        }
+        val p = lab(a); val q = lab(b)
+        return Math.sqrt((p[0] - q[0]) * (p[0] - q[0]) + (p[1] - q[1]) * (p[1] - q[1]) + (p[2] - q[2]) * (p[2] - q[2]))
     }
 
     fun contrast(a: Long, b: Long): Double {
