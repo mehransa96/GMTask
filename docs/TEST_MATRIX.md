@@ -43,6 +43,8 @@ Firestore emulator, or the Android emulator in the CI job `instrumented`, API 34
 | Desktop sync against the real Auth + Firestore emulators with `firestore.rules`; two installs converge | `EmulatorSyncTest` | Emulator | Runs (CI job `firestore-rules`) |
 | Desktop smart lists, search, grouping, reports, reminders | `DesktopLogicTest` | JVM | Runs |
 | Every desktop screen renders (light, dark, presets) + screenshots | `DesktopScreenshotTest` | JVM (headless) | Runs (CI job `desktop`) |
+| Account switch never uploads the previous account's data; unsynced-change count; revoked session; Firebase error shapes | `DesktopSyncEngineTest`, `AccountSwitchTest` (JVM, both apps) | JVM | Runs |
+| Desktop editor applies edits to the current row; backup export/import in the Android format; custom categories; single running instance | `DesktopRepositoryTest`, `DesktopLogicTest` | JVM | Runs |
 | Windows installers (MSI, EXE, portable) | `windows-package` / release `windows` job | Windows runner | Runs |
 | Android ↔ Windows sync on real devices with a real Firebase project | — | Devices | **Gap** — needs the owner's Firebase project |
 | Release build / R8 | `release.yml` (`assembleRelease`) | CI | Runs on release dispatch |

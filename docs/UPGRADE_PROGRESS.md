@@ -72,6 +72,8 @@ rounds are in `ENGINEERING_AUDIT.md`; decisions in `ARCHITECTURE_DECISIONS.md`; 
 | Windows app (Compose Desktop) with all core features, desktop layout and shortcuts; MSI/EXE/portable built in CI | `desktop/`, ADR-013, `windows-package` job |
 | Android ↔ Windows cloud sync via a Sync button, same protocol and rules as Android | `DesktopSyncEngine`, ADR-014, `EmulatorSyncTest` |
 
+| Product QA audit of both apps; 10 defects fixed (account isolation on switch, stale editor saves, calendar delete, Firebase error handling, desktop backup, custom categories, single instance) | `docs/QA_AUDIT_1.3.md`, ADR-015/016 |
+
 ## Active milestone
 
 M5 (UI/UX system): remaining strings in non-composable code (ViewModel messages, snackbars, data lists; AI prompts stay in code); heatmap scale into theme tokens.

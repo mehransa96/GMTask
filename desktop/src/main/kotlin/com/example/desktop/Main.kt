@@ -30,8 +30,15 @@ import com.example.desktop.ui.DesktopTheme
 import java.awt.Dimension
 import java.awt.image.BufferedImage
 import java.io.File
+import javax.swing.JOptionPane
 
 fun main() {
+    // One running copy per data folder: two windows on the same database would show diverging
+    // data and could sync over each other.
+    if (!SingleInstance.acquire(defaultDataDir())) {
+        JOptionPane.showMessageDialog(null, "GMTask هم‌اکنون باز است؛ پنجره آن را از نوار وظیفه یا آیکون کنار ساعت باز کنید.", "GMTask", JOptionPane.INFORMATION_MESSAGE)
+        return
+    }
     val store = DesktopStore(File(defaultDataDir(), "gmtask.db"))
     val repository = DesktopRepository(store)
     val sync = DesktopSyncEngine(store, repository)

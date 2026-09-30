@@ -132,6 +132,10 @@ class DesktopStore(dbFile: File) : AutoCloseable {
     }
 
     /** Removes every task, note and tombstone (sign-out with "remove local data"). */
+    /** Local edits and deletions that have not reached the cloud yet. */
+    fun unsyncedChangeCount(): Int =
+        query("SELECT (SELECT COUNT(*) FROM tasks WHERE isDirty = 1) + (SELECT COUNT(*) FROM notes WHERE isDirty = 1) + (SELECT COUNT(*) FROM sync_tombstones) AS n") { it.getInt("n") }.first()
+
     fun wipeData() = transaction {
         execute("DELETE FROM tasks"); execute("DELETE FROM notes"); execute("DELETE FROM sync_tombstones")
     }
