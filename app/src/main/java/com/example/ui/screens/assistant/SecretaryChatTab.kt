@@ -55,145 +55,59 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import com.example.ui.screens.SecretaryTab
 import androidx.compose.ui.res.stringResource
 import com.example.R
 
+/** A starter shown on the empty chat: a short label and the message it sends. */
+internal data class ChatStarter(val label: String, val prompt: String)
+
 /**
- * Tab 1: Interactive Secretary Chat with task drafting and encouragement.
+ * The assistant screen: one conversation with the secretary. Everything AI-related lives here,
+ * so the task list stays a plain list:
+ *  - chat with the configured provider (offline answers when none is configured);
+ *  - "new task" mode: a sentence ("جلسه با تیم فردا ساعت ۱۰") becomes a task;
+ *  - voice input (the mic opens voice-to-task);
+ *  - today's summary (Daily Pulse) and conversation starters while the chat is empty.
  */
 @Composable
 internal fun SecretaryChatTab(
     messages: List<AssistantChatMessage>,
     isThinking: Boolean,
-    quickPrompts: List<String>,
+    starters: List<ChatStarter>,
     input: String,
-    allTasks: List<TaskEntity>,
-    todayTasks: List<TaskEntity>,
-    currentModel: String = com.example.ai.AiModels.GEMINI_TEXT,
-    onSelectModel: (String) -> Unit = {},
     onInputChange: (String) -> Unit,
     onSendMessage: (String) -> Unit,
     onOpenVoiceDialog: () -> Unit,
     onSaveTask: (String, TaskEntity) -> Unit,
+    taskMode: Boolean,
+    onTaskModeChange: (Boolean) -> Unit,
+    onCreateTask: (String) -> Unit,
+    isCreatingTask: Boolean,
+    lastCreatedTask: TaskEntity?,
+    onDismissCreatedTask: () -> Unit,
+    onEditCreatedTask: (TaskEntity) -> Unit,
+    dailyPulse: com.example.ai.DailyPulse?,
+    isPulseLoading: Boolean,
+    onRefreshPulse: () -> Unit,
+    onOpenTask: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val listState = rememberLazyListState()
+    // Only the greeting so far: show the summary and starters instead of an empty thread.
+    val isFresh = messages.count { it.role == ChatRole.USER } == 0
 
     LaunchedEffect(messages.size, isThinking) {
-        if (messages.isNotEmpty()) {
-            listState.animateScrollToItem(messages.size)
-        }
+        if (messages.isNotEmpty() && !isFresh) listState.animateScrollToItem(listState.layoutInfo.totalItemsCount.coerceAtLeast(1) - 1)
     }
 
-    val modelTiers = listOf(
-        Triple(com.example.ai.AiModels.GEMINI_TEXT, "🌟 عمومی (3.8 Flash)", "پاسخ متوازن و هوشمند"),
-        Triple("gemini-3.1-pro-preview", "🧠 استدلال پیچیده (3.1 Pro)", "مخصوص کارهای پیچیده و تحلیل عمیق"),
-        Triple("gemini-3.5-flash-lite", "⚡ بسیار سریع (3.5 Flash-Lite)", "پاسخ‌دهی آنی و سریع")
-    )
-
     Column(modifier = modifier.fillMaxSize()) {
-        // Model Tier Chips Row
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp)
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = stringResource(R.string.secretary_chat_tab_01),
-                style = MaterialTheme.typography.labelSmall,
-                fontSize = 10.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            modelTiers.forEach { (modelKey, label, tooltip) ->
-                val isSelected = currentModel == modelKey || (currentModel.isEmpty() && modelKey == com.example.ai.AiModels.GEMINI_TEXT)
-                FilterChip(
-                    selected = isSelected,
-                    onClick = {
-                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                        onSelectModel(modelKey)
-                    },
-                    label = { Text(label, fontSize = 10.5.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    ),
-                    modifier = Modifier.pressScaleEffect(pressedScale = 0.95f)
-                )
-            }
-        }
-
-        // Quick Prompt Chips
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp)
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            quickPrompts.forEach { prompt ->
-                SuggestionChip(
-                    onClick = {
-                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                        onSendMessage(prompt)
-                    },
-                    label = {
-                        Text(text = prompt, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-                    },
-                    colors = SuggestionChipDefaults.suggestionChipColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-                    ),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                    modifier = Modifier.pressScaleEffect(pressedScale = 0.94f)
-                )
-            }
-        }
-
-        // Messages List
         LazyColumn(
             state = listState,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(vertical = 8.dp)
+            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(vertical = 12.dp)
         ) {
-            // Context-Aware Advice Card at the top of the chat
-            item(key = "contextual_advice_card") {
-                ContextAwareAdviceSection(
-                    allTasks = allTasks,
-                    todayTasks = todayTasks,
-                    onActionClick = { advice ->
-                        when (advice.actionType) {
-                            AdviceActionType.START_FOCUS -> {
-                                advice.targetTask?.let {
-                                    onSendMessage("می‌خواهم روی کار «${it.title}» تمرکز کنم. لطفاً یک راهنمای اجرایی کوتاه برای شروع بده.")
-                                } ?: onSendMessage("🚀 برنامه‌ریزی دقیق ساعت‌به‌ساعت امروز")
-                            }
-                            AdviceActionType.AI_BREAKDOWN -> {
-                                advice.targetTask?.let {
-                                    onSendMessage("لطفاً کار «${it.title}» را به ۴ اقدام اجرایی خرد کن.")
-                                } ?: onSendMessage("🧩 خرد کردن تسک‌های پیچیده به اقدامات اجرایی")
-                            }
-                            AdviceActionType.VIEW_EISENHOWER -> {
-                                onSendMessage("🎯 تحلیل ماتریس آیزنهاور (فوری و مهم)")
-                            }
-                            AdviceActionType.SCHEDULE_POMODORO -> {
-                                onSendMessage("⏱️ تنظیم زمان‌بندی به روش پومودورو")
-                            }
-                            AdviceActionType.NONE -> {}
-                        }
-                    },
-                    modifier = Modifier.padding(bottom = 4.dp)
-                )
-            }
-
             items(messages, key = { it.id }) { msg ->
                 ChatMessageBubble(
                     message = msg,
@@ -202,122 +116,144 @@ internal fun SecretaryChatTab(
                 )
             }
 
-            if (isThinking) {
-                item {
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)),
-                        modifier = Modifier
-                            .padding(vertical = 4.dp)
-                            .animateItem()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(24.dp)
-                                    .pulseGlow(color = MaterialTheme.colorScheme.primary, durationMillis = 900),
-                                contentAlignment = Alignment.Center
+            if (isFresh) {
+                item(key = "daily_pulse") {
+                    DailyPulseWidget(
+                        dailyPulse = dailyPulse,
+                        isLoading = isPulseLoading,
+                        onRefresh = onRefreshPulse,
+                        onDeadlineClick = onOpenTask,
+                        onAddNewTask = { onTaskModeChange(true) },
+                        onOpenAiAssistant = { onSendMessage("🚀 برنامه‌ریزی دقیق ساعت‌به‌ساعت امروز") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                item(key = "starters") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            "پیشنهاد برای شروع",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        starters.forEach { starter ->
+                            Surface(
+                                onClick = {
+                                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                    onSendMessage(starter.prompt)
+                                },
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+                                modifier = Modifier.fillMaxWidth().testTag("chat_starter")
                             ) {
-                                CircularProgressIndicator(
-                                    strokeWidth = 2.5.dp,
-                                    modifier = Modifier.size(18.dp),
-                                    color = MaterialTheme.colorScheme.primary
+                                Text(
+                                    starter.label,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
                                 )
                             }
-                            Text(
-                                text = stringResource(R.string.secretary_chat_tab_02),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 12.sp
-                            )
                         }
+                    }
+                }
+            }
+
+            if (isThinking) {
+                item(key = "thinking") {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.padding(vertical = 4.dp).animateItem()
+                    ) {
+                        CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+                        Text(
+                            text = stringResource(R.string.secretary_chat_tab_02),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
         }
 
-        // Input Bar
-        Surface(
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                IconButton(
-                    onClick = {
-                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                        onOpenVoiceDialog()
-                    },
-                    modifier = Modifier
-                        .pressScaleEffect(0.92f)
-                        .testTag("btn_secretary_voice")
+        // Result of the last "new task" request, with a quick way to adjust it.
+        AnimatedVisibility(visible = lastCreatedTask != null) {
+            lastCreatedTask?.let { task ->
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Mic,
-                        contentDescription = stringResource(R.string.secretary_chat_tab_07),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                }
-
-                OutlinedTextField(
-                    value = input,
-                    onValueChange = onInputChange,
-                    placeholder = { Text(stringResource(R.string.secretary_chat_tab_03), fontSize = 12.sp) },
-                    maxLines = 3,
-                    shape = RoundedCornerShape(20.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
-                    ),
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("input_secretary_chat")
-                )
-
-                val isSendActive = input.isNotBlank() && !isThinking
-                val sendBtnColor by animateColorAsState(
-                    targetValue = if (isSendActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                    animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium),
-                    label = "sendBtnColor"
-                )
-
-                IconButton(
-                    onClick = {
-                        if (isSendActive) {
-                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                            onSendMessage(input)
-                        }
-                    },
-                    enabled = isSendActive,
-                    modifier = Modifier.testTag("btn_send_secretary_chat")
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = sendBtnColor,
-                        modifier = Modifier
-                            .size(40.dp)
-                            .pressScaleEffect(pressedScale = 0.92f)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.Send,
-                                contentDescription = stringResource(R.string.secretary_chat_tab_08),
-                                tint = if (isSendActive) Color.White else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                                modifier = Modifier.size(18.dp)
+                    Row(Modifier.padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("وظیفه ثبت شد: ${task.title}", style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                com.example.calendar.PersianText.toPersianDigits(task.dueDateJalali + (task.dueTime?.let { " • $it" } ?: "")),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
                             )
                         }
+                        TextButton(onClick = { onEditCreatedTask(task) }) { Text("ویرایش") }
+                        IconButton(onClick = onDismissCreatedTask) { Icon(Icons.Default.Close, contentDescription = "بستن", modifier = Modifier.size(18.dp)) }
+                    }
+                }
+            }
+        }
+
+        // Composer: mode switch, mic, text, send.
+        Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(
+                        selected = !taskMode,
+                        onClick = { onTaskModeChange(false) },
+                        label = { Text("گفتگو", fontSize = 12.sp) },
+                        leadingIcon = { Icon(Icons.Outlined.Forum, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                        modifier = Modifier.testTag("chat_mode_chat")
+                    )
+                    FilterChip(
+                        selected = taskMode,
+                        onClick = { onTaskModeChange(true) },
+                        label = { Text("وظیفه جدید", fontSize = 12.sp) },
+                        leadingIcon = { Icon(Icons.Outlined.AddTask, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                        modifier = Modifier.testTag("chat_mode_task")
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    IconButton(onClick = onOpenVoiceDialog, modifier = Modifier.testTag("btn_secretary_voice")) {
+                        Icon(Icons.Default.Mic, contentDescription = stringResource(R.string.secretary_chat_tab_07), tint = MaterialTheme.colorScheme.primary)
+                    }
+                    OutlinedTextField(
+                        value = input,
+                        onValueChange = onInputChange,
+                        placeholder = {
+                            Text(
+                                if (taskMode) "مثلاً: جلسه با تیم فردا ساعت ۱۰" else stringResource(R.string.secretary_chat_tab_03),
+                                fontSize = 13.sp
+                            )
+                        },
+                        maxLines = 4,
+                        shape = RoundedCornerShape(22.dp),
+                        modifier = Modifier.weight(1f).testTag("input_secretary_chat")
+                    )
+                    val busy = if (taskMode) isCreatingTask else isThinking
+                    val canSend = input.isNotBlank() && !busy
+                    FilledIconButton(
+                        onClick = {
+                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                            if (taskMode) onCreateTask(input) else onSendMessage(input)
+                        },
+                        enabled = canSend,
+                        modifier = Modifier.size(44.dp).testTag("btn_send_secretary_chat")
+                    ) {
+                        if (busy) CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+                        else Icon(
+                            if (taskMode) Icons.Default.Add else Icons.AutoMirrored.Filled.Send,
+                            contentDescription = if (taskMode) "ثبت وظیفه" else stringResource(R.string.secretary_chat_tab_08),
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
                 }
             }

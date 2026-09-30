@@ -48,7 +48,9 @@ fun AddTaskBottomSheet(
     initialDate: JalaliDate = JalaliCalendar.now(),
     onDismiss: () -> Unit,
     onSave: (TaskEntity) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Tags already used by other tasks, offered as one-tap suggestions. */
+    tagSuggestions: List<String> = emptyList()
 ) {
     val context = LocalContext.current
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
@@ -63,6 +65,7 @@ fun AddTaskBottomSheet(
     var hasTime by remember { mutableStateOf(false) }
     var selectedPriority by remember { mutableStateOf(TaskPriority.MEDIUM) }
     var selectedCategory by remember { mutableStateOf(TaskCategories.WORK.titleFa) }
+    var tags by remember { mutableStateOf("") }
 
     var titleError by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
@@ -706,6 +709,9 @@ fun AddTaskBottomSheet(
                     .testTag("new_task_description_input")
             )
 
+            Spacer(modifier = Modifier.height(10.dp))
+            TagInputField(value = tags, onValueChange = { tags = it }, suggestions = tagSuggestions)
+
             Spacer(modifier = Modifier.height(24.dp))
 
             // Action Buttons (Cancel / Save)
@@ -743,7 +749,8 @@ fun AddTaskBottomSheet(
                                 priority = selectedPriority,
                                 dueDateJalali = selectedDate.formatNumeric(false),
                                 dueTime = if (hasTime && selectedTime.isNotBlank()) selectedTime else null,
-                                isCompleted = false
+                                isCompleted = false,
+                                tags = com.example.util.Tags.format(com.example.util.Tags.parse(tags))
                             )
                             onSave(newTask)
                             onDismiss()

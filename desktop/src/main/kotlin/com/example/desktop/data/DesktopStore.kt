@@ -28,6 +28,9 @@ class DesktopStore(dbFile: File) : AutoCloseable {
             st.execute("PRAGMA journal_mode=WAL")
             st.execute("PRAGMA foreign_keys=ON")
             SCHEMA.forEach { st.execute(it) }
+            // Databases created by 1.2/1.3 predate task tags (additive upgrade, like Room v7).
+            val hasTags = st.executeQuery("PRAGMA table_info(tasks)").use { rs -> generateSequence { if (rs.next()) rs.getString("name") else null }.any { it == "tags" } }
+            if (!hasTags) st.execute("ALTER TABLE tasks ADD COLUMN tags TEXT NOT NULL DEFAULT ''")
         }
     }
 
@@ -69,7 +72,7 @@ class DesktopStore(dbFile: File) : AutoCloseable {
             ps.setNullableString(i++, t.recurrenceDaysOfWeek); ps.setNullableString(i++, t.recurrenceEndDateJalali)
             ps.setNullableLong(i++, t.recurrenceCount?.toLong()); ps.setInt(i++, t.recurrenceCurrentIndex)
             ps.setNullableLong(i++, t.parentRecurringTaskId); ps.setLong(i++, t.createdAt); ps.setString(i++, t.syncId)
-            ps.setLong(i++, t.updatedAt); ps.setInt(i, if (t.isDirty) 1 else 0)
+            ps.setLong(i++, t.updatedAt); ps.setInt(i++, if (t.isDirty) 1 else 0); ps.setString(i, t.tags)
             ps.executeUpdate()
             if (t.id != 0L) t.id else ps.generatedKeys.use { k -> k.next(); k.getLong(1) }
         }
@@ -183,7 +186,7 @@ class DesktopStore(dbFile: File) : AutoCloseable {
         recurrenceEndDateJalali = getString("recurrenceEndDateJalali"), recurrenceCount = nullableLong("recurrenceCount")?.toInt(),
         recurrenceCurrentIndex = getInt("recurrenceCurrentIndex"), parentRecurringTaskId = nullableLong("parentRecurringTaskId"),
         createdAt = getLong("createdAt"), syncId = getString("syncId"), updatedAt = getLong("updatedAt"),
-        isDirty = getInt("isDirty") == 1
+        isDirty = getInt("isDirty") == 1, tags = getString("tags").orEmpty()
     )
 
     private fun ResultSet.toNote() = NoteEntity(
@@ -196,11 +199,11 @@ class DesktopStore(dbFile: File) : AutoCloseable {
         const val TASK_COLUMNS = "title, description, category, categoryColor, priority, dueDateJalali, dueTime, " +
             "isCompleted, completedTimestamp, hasAlarm, recurrence, recurrenceInterval, recurrenceDaysOfWeek, " +
             "recurrenceEndDateJalali, recurrenceCount, recurrenceCurrentIndex, parentRecurringTaskId, createdAt, " +
-            "syncId, updatedAt, isDirty"
-        const val TASK_PARAMS = "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?"
+            "syncId, updatedAt, isDirty, tags"
+        const val TASK_PARAMS = "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?"
         const val NOTE_COLUMNS = "title, dateJalali, content, tags, tagColorHex, updatedAt, syncId, isDirty"
 
-        // Same columns as the Android Room schema (v6), so rows map one-to-one.
+        // Same columns as the Android Room schema (v7), so rows map one-to-one.
         val SCHEMA = listOf(
             """CREATE TABLE IF NOT EXISTS tasks (
                 id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, description TEXT NOT NULL,
@@ -209,7 +212,7 @@ class DesktopStore(dbFile: File) : AutoCloseable {
                 recurrence TEXT NOT NULL, recurrenceInterval INTEGER NOT NULL, recurrenceDaysOfWeek TEXT,
                 recurrenceEndDateJalali TEXT, recurrenceCount INTEGER, recurrenceCurrentIndex INTEGER NOT NULL,
                 parentRecurringTaskId INTEGER, createdAt INTEGER NOT NULL, syncId TEXT NOT NULL,
-                updatedAt INTEGER NOT NULL, isDirty INTEGER NOT NULL)""",
+                updatedAt INTEGER NOT NULL, isDirty INTEGER NOT NULL, tags TEXT NOT NULL DEFAULT '')""",
             "CREATE UNIQUE INDEX IF NOT EXISTS index_tasks_syncId ON tasks(syncId)",
             "CREATE INDEX IF NOT EXISTS index_tasks_dueDateJalali ON tasks(dueDateJalali)",
             """CREATE TABLE IF NOT EXISTS notes (

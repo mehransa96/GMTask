@@ -45,6 +45,7 @@ import com.example.calendar.JalaliDate
 import com.example.data.NoteEntity
 import com.example.ui.NotesViewModel
 import com.example.ui.components.CreatorTagBadge
+import com.example.ui.components.TagFilterRow
 import com.example.ui.components.EmptyNotesState
 import com.example.ui.components.PersianDatePickerDialog
 import com.example.ui.util.*
@@ -104,20 +105,8 @@ fun NotesView(
     var editingNote by remember { mutableStateOf<NoteEntity?>(null) }
     var noteToDelete by remember { mutableStateOf<NoteEntity?>(null) }
 
-    // Extract all unique tags present in notes with count
-    val tagCounts = remember(allNotes) {
-        val counts = mutableMapOf<String, Int>()
-        allNotes.forEach { note ->
-            note.tags.split(",").map { it.trim() }.filter { it.isNotEmpty() }.forEach { tag ->
-                counts[tag] = (counts[tag] ?: 0) + 1
-            }
-        }
-        counts
-    }
-
-    val allUniqueTags = remember(tagCounts) {
-        tagCounts.keys.toList().sorted()
-    }
+    // Every tag in use with its count, most used first (lenient parsing, letter-variant aware).
+    val tagCounts = remember(allNotes) { com.example.util.Tags.counts(allNotes.map { it.tags }) }
 
     val filteredNotes = remember(allNotes, noteSearchQuery, noteSelectedTag) {
         allNotes.filter { note ->
@@ -127,9 +116,7 @@ fun NotesView(
                         com.example.calendar.PersianText.matchesSearch(note.dateJalali, noteSearchQuery) ||
                         com.example.calendar.PersianText.matchesSearch(note.tags, noteSearchQuery)
             }
-            val matchesTag = if (noteSelectedTag.isNullOrBlank()) true else {
-                note.tags.split(",").map { it.trim() }.contains(noteSelectedTag)
-            }
+            val matchesTag = noteSelectedTag.isNullOrBlank() || com.example.util.Tags.has(note.tags, noteSelectedTag!!)
             matchesSearch && matchesTag
         }
     }
@@ -312,76 +299,17 @@ fun NotesView(
                 )
             )
 
-            // Tag Filter Chips Bar with Live Tag Counts & Quick Filtering
-            val displayTags = remember(allUniqueTags) {
-                if (allUniqueTags.isNotEmpty()) allUniqueTags else PRESET_TAG_SUGGESTIONS
-            }
-
+            // Tag filter: only tags that notes actually carry, with counts.
             Spacer(modifier = Modifier.height(6.dp))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // "All Tags" chip
-                FilterChip(
-                    selected = noteSelectedTag == null,
-                    onClick = {
-                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                        viewModel.setNoteSelectedTag(null)
-                    },
-                    label = {
-                        Text(
-                            text = stringResource(R.string.notes_view_11, PersianText.toPersianDigits(allNotes.size.toString())),
-                            fontSize = 11.5.sp,
-                            fontWeight = if (noteSelectedTag == null) FontWeight.Bold else FontWeight.Normal
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(Icons.Default.Label, contentDescription = null, modifier = Modifier.size(13.dp))
-                    },
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier
-                        .pressScaleEffect(pressedScale = 0.95f)
-                        .testTag("note_tag_all")
-                )
-
-                displayTags.forEach { tag ->
-                    val isSelected = noteSelectedTag == tag
-                    val count = tagCounts[tag] ?: 0
-                    val noteWithTag = allNotes.firstOrNull { it.tags.contains(tag) }
-                    val tagColor = noteWithTag?.let { parseHexColor(it.tagColorHex) } ?: MaterialTheme.colorScheme.primary
-
-                    FilterChip(
-                        selected = isSelected,
-                        onClick = {
-                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                            viewModel.setNoteSelectedTag(if (isSelected) null else tag)
-                        },
-                        label = {
-                            Text(
-                                text = if (count > 0) "#$tag ($count)" else "#$tag",
-                                fontSize = 11.5.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                            )
-                        },
-                        leadingIcon = {
-                            Box(
-                                modifier = Modifier
-                                    .size(7.dp)
-                                    .clip(CircleShape)
-                                    .background(tagColor)
-                            )
-                        },
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier
-                            .pressScaleEffect(pressedScale = 0.95f)
-                            .testTag("note_tag_$tag")
-                    )
-                }
-            }
+            TagFilterRow(
+                tags = tagCounts,
+                selected = noteSelectedTag,
+                onSelect = { tag ->
+                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                    viewModel.setNoteSelectedTag(tag)
+                },
+                testTagPrefix = "note_tag"
+            )
 
             Spacer(modifier = Modifier.height(8.dp))
 

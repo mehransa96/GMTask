@@ -88,6 +88,7 @@ class MigrationTest {
             assertNotEquals(tasks.getValue(1).syncId, tasks.getValue(2).syncId)
             assertEquals(1L, tasks.getValue(2).parentRecurringTaskId)
             assertTrue(tasks.values.all { it.isDirty && it.updatedAt == it.createdAt })
+            assertTrue("v7 adds empty tags to existing tasks", tasks.values.all { it.tags == "" })
 
             val note = room.noteDao().getAllNotesSync().single()
             assertEquals("ایده", note.title)

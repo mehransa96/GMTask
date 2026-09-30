@@ -42,13 +42,11 @@ import com.example.data.TaskEntity
 import com.example.data.TaskRecurrence
 import com.example.data.TaskSortOrder
 import com.example.ui.TaskViewModel
-import com.example.ui.components.DailyPulseWidget
 import com.example.ui.components.EmptyTasksState
 import com.example.ui.components.FocusModeBanner
 import com.example.ui.components.FocusModeEmptyState
-import com.example.ui.components.GeminiSmartTaskInputBar
 import com.example.ui.components.MinimalTaskList
-import com.example.ui.components.VoiceToTaskDialog
+import com.example.ui.components.TagFilterRow
 import com.example.ui.screens.tasks.BatchActionBar
 import com.example.ui.screens.tasks.BatchDeleteConfirmDialog
 import com.example.ui.screens.tasks.CategoryFilterRow
@@ -75,7 +73,6 @@ fun TaskListView(
     onAddNewTask: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenTaskCrudManager: (() -> Unit)? = null,
-    onOpenAiAssistant: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.taskListState.collectAsState()
@@ -84,8 +81,6 @@ fun TaskListView(
     val today by viewModel.today.collectAsState()
     val isTwoColumn by viewModel.isTwoColumnLayout.collectAsState()
     val isMinimalMode by viewModel.isMinimalMode.collectAsState()
-    val isAiTaskCreating by viewModel.isAiTaskCreating.collectAsState()
-    val lastAiCreatedTask by viewModel.lastAiCreatedTask.collectAsState()
     val syncStatus by viewModel.syncStatus.collectAsState()
     val recurringNotification by viewModel.recurringNotification.collectAsState()
 
@@ -98,7 +93,6 @@ fun TaskListView(
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
 
-    var showVoiceToTaskDialog by rememberSaveable { mutableStateOf(false) }
     var showBatchDeleteConfirm by rememberSaveable { mutableStateOf(false) }
     var recurringTaskToDelete by remember { mutableStateOf<TaskEntity?>(null) }
     var selectedTaskIds by rememberSaveable { mutableStateOf(setOf<Long>()) }
@@ -258,7 +252,6 @@ fun TaskListView(
                 } else {
                     TaskListFabs(
                         expanded = isFabExpanded,
-                        onVoiceInput = { showVoiceToTaskDialog = true },
                         onAddTask = onAddNewTask
                     )
                 }
@@ -274,8 +267,6 @@ fun TaskListView(
                         onClickTask = cardActions.onClick,
                         onDeleteTask = cardActions.onDelete,
                         onQuickAddTask = { title -> viewModel.quickAddTask(title) },
-                        onAiAddTask = { text -> viewModel.createTaskWithGemini(text) },
-                        isAiAnalyzing = isAiTaskCreating,
                         selectedStatus = query.status,
                         onStatusFilterChange = viewModel::setStatusFilter,
                         lazyListState = listState,
@@ -301,36 +292,9 @@ fun TaskListView(
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                 } else {
-                    if (query.search.isBlank()) {
-                        GeminiSmartTaskInputBar(
-                            isAnalyzing = isAiTaskCreating,
-                            onSubmitInput = { input -> viewModel.createTaskWithGemini(input) },
-                            lastCreatedTask = lastAiCreatedTask,
-                            onDismissFeedback = viewModel::clearAiCreationFeedback,
-                            onEditCreatedTask = onEditTask,
-                            onOpenVoiceInput = { showVoiceToTaskDialog = true },
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-
-                        val dailyPulse by viewModel.dailyPulse.collectAsState()
-                        val isDailyPulseLoading by viewModel.isDailyPulseLoading.collectAsState()
-                        DailyPulseWidget(
-                            dailyPulse = dailyPulse,
-                            isLoading = isDailyPulseLoading,
-                            onRefresh = viewModel::refreshDailyPulse,
-                            onDeadlineClick = { taskId -> viewModel.allTasks.value.find { it.id == taskId }?.let(onEditTask) },
-                            onAddNewTask = onAddNewTask,
-                            onOpenAiAssistant = onOpenAiAssistant,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                    }
-
                     TaskSearchField(
                         query = query.search,
-                        onQueryChange = viewModel::setSearchQuery,
-                        onVoiceInput = { showVoiceToTaskDialog = true }
+                        onQueryChange = viewModel::setSearchQuery
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                 }
@@ -360,6 +324,18 @@ fun TaskListView(
                             viewModel.setCategoryFilter(category)
                         }
                     )
+                    if (state.tagCounts.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        TagFilterRow(
+                            tags = state.tagCounts,
+                            selected = query.tag,
+                            onSelect = { tag ->
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                viewModel.setTagFilter(tag)
+                            },
+                            testTagPrefix = "task_tag_filter"
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(6.dp))
@@ -418,16 +394,6 @@ fun TaskListView(
                 coroutineScope.launch { snackbarHostState.showSnackbar("تمام وظایف این سری تکرار حذف شدند") }
             },
             onDismiss = { recurringTaskToDelete = null }
-        )
-    }
-
-    if (showVoiceToTaskDialog) {
-        VoiceToTaskDialog(
-            isOpen = true,
-            onDismiss = { showVoiceToTaskDialog = false },
-            onSaveTask = viewModel::saveTask,
-            onOpenManualEdit = onEditTask,
-            onVoiceCommandCaptured = { text -> viewModel.addRecentVoiceCommand(text) }
         )
     }
 }

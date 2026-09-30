@@ -54,6 +54,7 @@ class MigrationChainTest {
         MigrationSql.V3_TO_V4.forEach { exec(it) }
         MigrationSql.V4_TO_V5.forEach { exec(it) }
         migrate5To6()
+        MigrationSql.V6_TO_V7.forEach { exec(it) }
     }
 
     private fun Connection.seedLegacyData() {
@@ -87,6 +88,7 @@ class MigrationChainTest {
             assertEquals(LegacySyncIds.forTask(1, "جلسه هفتگی", "1403/07/01"), tasks[0].syncId)
             assertEquals(3, tasks.map { it.syncId }.toSet().size) // same title, different ids -> distinct
             assertEquals(listOf(5000L, 2000L, 3000L), tasks.map { it.updatedAt }) // max(createdAt, completed)
+            assertEquals(listOf("", "", ""), db.rows("SELECT tags FROM tasks ORDER BY id") { it.getString("tags") }) // v7
 
             val note = db.rows("SELECT title, tagColorHex, updatedAt, syncId, isDirty FROM daily_notes") { rs ->
                 listOf(rs.getString(1), rs.getString(2), rs.getLong(3), rs.getString(4), rs.getInt(5))
@@ -113,7 +115,7 @@ class MigrationChainTest {
 
     @Test
     fun migratedSchemaMatchesWhatRoomCreates() {
-        val schemaFile = File("schemas/com.example.data.AppDatabase/6.json")
+        val schemaFile = File("schemas/com.example.data.AppDatabase/7.json")
         if (System.getenv("CI") == "true") {
             assertTrue("Room schema export missing at ${schemaFile.absolutePath}", schemaFile.isFile)
         }

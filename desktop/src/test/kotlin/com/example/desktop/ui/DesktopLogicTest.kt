@@ -100,4 +100,11 @@ class DesktopLogicTest {
         com.example.desktop.SingleInstance.release()
         dir.deleteRecursively()
     }
+
+    @Test
+    fun tagFilterAndTagSearch() {
+        val tagged = tasks + t("tagged", "1405/07/08").copy(tags = "پروژه آلفا, فوری")
+        assertEquals(listOf("tagged"), TaskFilters.select(tagged, TaskFilter.ALL, null, "", today, tag = "#فوری").map { it.title })
+        assertEquals(listOf("tagged"), TaskFilters.select(tagged, TaskFilter.ALL, null, "آلفا", today).map { it.title })
+    }
 }

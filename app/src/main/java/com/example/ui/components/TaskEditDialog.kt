@@ -54,7 +54,9 @@ fun TaskEditDialog(
     initialDate: JalaliDate = JalaliCalendar.now(),
     onSave: (TaskEntity) -> Unit,
     onDismiss: () -> Unit,
-    onDelete: ((TaskEntity) -> Unit)? = null
+    onDelete: ((TaskEntity) -> Unit)? = null,
+    /** Tags already used by other tasks, offered as one-tap suggestions. */
+    tagSuggestions: List<String> = emptyList()
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -65,6 +67,7 @@ fun TaskEditDialog(
     var dueDateJalali by remember { mutableStateOf(task?.dueDateJalali ?: initialDate.formatNumeric(false)) }
     var dueTime by remember { mutableStateOf(task?.dueTime ?: "") }
     var hasAlarm by remember { mutableStateOf(task?.hasAlarm ?: false) }
+    var tags by remember { mutableStateOf(task?.tags ?: "") }
 
     // Recurrence state
     var recurrence by remember { mutableStateOf(task?.recurrence ?: TaskRecurrence.NONE) }
@@ -94,7 +97,8 @@ fun TaskEditDialog(
         recurrenceInterval = recurrenceInterval,
         daysOfWeek = selectedDaysOfWeek,
         hasEndDate = hasEndDate,
-        recurrenceEndDateJalali = recurrenceEndDateJalali
+        recurrenceEndDateJalali = recurrenceEndDateJalali,
+        tags = tags
     )
     // A form-level error goes away as soon as the user changes what caused it.
     LaunchedEffect(title, dueDateJalali, recurrence, hasEndDate, recurrenceEndDateJalali) {
@@ -221,6 +225,9 @@ fun TaskEditDialog(
                         .fillMaxWidth()
                         .testTag("task_description_input")
                 )
+
+                Spacer(modifier = Modifier.height(10.dp))
+                TagInputField(value = tags, onValueChange = { tags = it }, suggestions = tagSuggestions)
 
                 Spacer(modifier = Modifier.height(14.dp))
 

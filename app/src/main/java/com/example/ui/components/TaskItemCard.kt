@@ -355,6 +355,7 @@ fun TaskItemCard(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
+                    TaskTagsLine(task.tags)
 
                     Spacer(modifier = Modifier.height(8.dp))
 
@@ -531,6 +532,7 @@ fun TaskItemCard(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
+                        TaskTagsLine(task.tags)
 
                         Spacer(modifier = Modifier.height(6.dp))
 
@@ -750,4 +752,19 @@ fun TaskItemCard(
             }
         }
     }
+}
+
+/** The task's tags as a single muted "#tag  #tag" line; nothing when it has none. */
+@Composable
+private fun TaskTagsLine(raw: String) {
+    val tags = com.example.util.Tags.parse(raw)
+    if (tags.isEmpty()) return
+    Spacer(modifier = Modifier.height(2.dp))
+    Text(
+        text = tags.joinToString("  ") { "#$it" },
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.primary,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+    )
 }

@@ -48,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.calendar.DateConverter
 import com.example.calendar.JalaliCalendar
 import com.example.calendar.JalaliDate
 import com.example.calendar.MonthLayout
@@ -64,10 +65,15 @@ fun CalendarScreen(state: AppState) {
     var selected by remember { mutableStateOf(today) }
     var editing by remember { mutableStateOf<TaskEntity?>(null) }
     val byDate = remember(tasks) { tasks.groupBy { it.dueDateJalali } }
+    var showConverter by remember { mutableStateOf(false) }
 
     Row(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).fillMaxHeight()) {
-            ScreenHeader(title = "${month.getMonthName()} ${fa(month.year)}", subtitle = "تقویم شمسی با تعطیلات رسمی") {
+            ScreenHeader(
+                title = "${month.getMonthName()} ${fa(month.year)}",
+                subtitle = "${DateConverter.gregorianSpanOfJalaliMonth(month.year, month.month)} · تقویم شمسی با تعطیلات رسمی"
+            ) {
+                OutlinedButton(onClick = { showConverter = true }) { Text("تبدیل تاریخ") }
                 OutlinedButton(onClick = { month = JalaliDate(today.year, today.month, 1); selected = today }) { Text("امروز") }
                 IconButton(onClick = { month = month.plusMonths(-1) }) { Icon(Icons.Outlined.ChevronRight, contentDescription = "ماه قبل") }
                 IconButton(onClick = { month = month.plusMonths(1) }) { Icon(Icons.Outlined.ChevronLeft, contentDescription = "ماه بعد") }
@@ -105,6 +111,14 @@ fun CalendarScreen(state: AppState) {
             }
         }
         VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        if (showConverter) {
+            DateConverterDialog(
+                initial = selected,
+                today = today,
+                onShowInCalendar = { d -> month = JalaliDate(d.year, d.month, 1); selected = d; showConverter = false },
+                onDismiss = { showConverter = false }
+            )
+        }
         val open = editing
         if (open != null) {
             TaskEditor(
@@ -149,6 +163,8 @@ private fun DayCell(date: JalaliDate, isToday: Boolean, isSelected: Boolean, isH
                     fontWeight = if (isToday) FontWeight.Black else FontWeight.SemiBold,
                     color = if (isHoliday) AppTheme.status.holiday else if (isSelected) scheme.onPrimaryContainer else scheme.onSurface
                 )
+                Spacer(Modifier.width(6.dp))
+                Text(fa(date.toLocalDate().dayOfMonth), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
                 Spacer(Modifier.weight(1f))
                 val open = tasks.count { !it.isCompleted }
                 if (open > 0) Text(fa(open), style = MaterialTheme.typography.labelSmall, color = scheme.onPrimary, modifier = Modifier.background(scheme.primary, RoundedCornerShape(8.dp)).padding(horizontal = 6.dp))

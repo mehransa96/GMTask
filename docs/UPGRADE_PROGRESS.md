@@ -74,6 +74,8 @@ rounds are in `ENGINEERING_AUDIT.md`; decisions in `ARCHITECTURE_DECISIONS.md`; 
 
 | Product QA audit of both apps; 10 defects fixed (account isolation on switch, stale editor saves, calendar delete, Firebase error handling, desktop backup, custom categories, single instance) | `docs/QA_AUDIT_1.3.md`, ADR-015/016 |
 
+| 1.4.0: AI moved into a single minimal assistant chat; tags with filters for tasks and notes (Android + Windows, synced); calendar converter, Gregorian dates, per-day task counts and re-verified official holidays | ADR-017/018/019, `TagsTest`, `DateConverterTest`, `PersianHolidaysTest` |
+
 ## Active milestone
 
 M5 (UI/UX system): remaining strings in non-composable code (ViewModel messages, snackbars, data lists; AI prompts stay in code); heatmap scale into theme tokens.
@@ -81,7 +83,7 @@ M5 (UI/UX system): remaining strings in non-composable code (ViewModel messages,
 ## Known blockers (environment / external)
 
 - **Cloud sync needs the owner's Firebase project**: create it, enable e-mail/password sign-in, deploy `firestore.rules`, and add `GOOGLE_SERVICES_JSON` as a repository secret (`docs/FIREBASE_SETUP.md`). Until then both apps work offline.
-- **Windows app gaps**: AI assistant and voice input (Android-only clients), backup import/export and the heatmap are not in the desktop app yet; reminders fire only while the app is open (tray).
+- **Windows app gaps**: AI assistant and voice input (Android-only clients) and the heatmap are not in the desktop app; reminders fire only while the app is open (tray).
 
 - **Google sign-in**: needs the Firebase project's web OAuth client id (from `google-services.json`) and a Credential Manager flow; the id is not in the repository.
 - **Device verification**: 26 instrumented tests run on an emulator in CI (smoke, reminders, zone/boot rescheduling, widget, app lock); real system broadcasts and the biometric prompt UI are still not automated.

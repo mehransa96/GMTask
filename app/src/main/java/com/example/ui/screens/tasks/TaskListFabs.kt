@@ -38,18 +38,13 @@ import com.example.ui.util.pressScaleEffect
 import androidx.compose.ui.res.stringResource
 import com.example.R
 
-/** Voice + "new task" buttons. The large button collapses to an icon once the list scrolls. */
+/**
+ * The "new task" button; it collapses to an icon once the list scrolls. Voice and AI input live
+ * in the assistant tab.
+ */
 @Composable
-internal fun TaskListFabs(expanded: Boolean, onVoiceInput: () -> Unit, onAddTask: () -> Unit) {
+internal fun TaskListFabs(expanded: Boolean, onAddTask: () -> Unit) {
     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SmallFloatingActionButton(
-            onClick = onVoiceInput,
-            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            modifier = Modifier.pressScaleEffect(pressedScale = 0.92f).testTag("fab_voice_task")
-        ) {
-            Icon(imageVector = Icons.Default.Mic, contentDescription = stringResource(R.string.task_list_fabs_02))
-        }
         ExtendedFloatingActionButton(
             onClick = onAddTask,
             expanded = expanded,

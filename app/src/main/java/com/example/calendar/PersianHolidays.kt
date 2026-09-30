@@ -19,14 +19,29 @@ data class MonthHolidayItem(
 )
 
 /**
- * Comprehensive, verified Iranian Official Calendar Holidays (گاه‌شماری رسمی جمهوری اسلامی ایران).
- * Covers fixed solar national holidays and lunar religious holidays for years 1402 to 1408.
+ * Official holidays of the Iranian calendar (تقویم رسمی جمهوری اسلامی ایران).
+ *
+ * Fixed solar holidays repeat every year. Religious holidays follow the lunar Hijri calendar as
+ * announced for Iran, so they are listed per Jalali year for [FIRST_YEAR]..[LAST_YEAR]:
+ * - 1402–1406: checked against the published official calendars (Calendar Centre of the
+ *   University of Tehran, as reproduced by bahesab.ir and nayrika.com).
+ * - From [FIRST_PROVISIONAL_YEAR]: forecast from the moon-sighting pattern used in Iran (the
+ *   Umm al-Qura date plus one day, which matched every holiday of 1405 and 1406 but Imam Reza's,
+ *   which falls on the last day of Safar). The official announcement can move one of these by a
+ *   day; such holidays carry [HolidayInfo.description] saying so.
+ *
+ * When one day has several occasions (Nowruz and Eid al-Fitr in 1405, for example), their titles
+ * are joined.
  */
 object PersianHolidays {
 
-    /**
-     * Fixed solar holidays that occur on the exact same Jalali date every year.
-     */
+    const val FIRST_YEAR = 1402
+    const val LAST_YEAR = 1408
+    const val FIRST_PROVISIONAL_YEAR = 1407
+
+    const val PROVISIONAL_NOTE = "پیش‌بینی بر اساس تقویم قمری؛ ممکن است با اعلام رسمی یک روز جابه‌جا شود."
+
+    /** Fixed solar holidays that fall on the same Jalali date every year. */
     private val fixedSolarHolidays = mapOf(
         Pair(1, 1) to "آغاز جشن نوروز (سال نو)",
         Pair(1, 2) to "عید نوروز",
@@ -40,171 +55,100 @@ object PersianHolidays {
         Pair(12, 29) to "روز ملی شدن صنعت نفت ایران"
     )
 
-    /**
-     * Year-specific official holidays (mainly lunar Hijri holidays converted to Jalali calendar)
-     * Key: Triple(year, month, day) -> Description
-     */
-    private val lunarHolidaysMap = mutableMapOf<Triple<Int, Int, Int>, String>().apply {
-        // --- 1402 ---
-        put(Triple(1402, 1, 2), "شهادت حضرت علی (ع)")
-        put(Triple(1402, 1, 13), "روز طبیعت")
-        put(Triple(1402, 2, 2), "عید سعید فطر")
-        put(Triple(1402, 2, 3), "تعطیل به مناسبت عید سعید فطر")
-        put(Triple(1402, 2, 26), "شهادت امام جعفر صادق (ع)")
-        put(Triple(1402, 4, 8), "عید سعید قربان")
-        put(Triple(1402, 4, 16), "عید سعید غدیر خم")
-        put(Triple(1402, 5, 5), "تاسوعای حسینی")
-        put(Triple(1402, 5, 6), "عاشورای حسینی")
-        put(Triple(1402, 6, 15), "اربعین حسینی")
-        put(Triple(1402, 6, 23), "رحلت رسول اکرم (ص) و شهادت امام حسن مجتبی (ع)")
-        put(Triple(1402, 6, 25), "شهادت امام رضا (ع)")
-        put(Triple(1402, 7, 1), "شهادت امام حسن عسکری (ع)")
-        put(Triple(1402, 7, 10), "میلاد رسول اکرم (ص) و امام جعفر صادق (ع)")
-        put(Triple(1402, 9, 26), "شهادت حضرت فاطمه زهرا (س)")
-        put(Triple(1402, 11, 5), "ولادت امام علی (ع) و روز پدر")
-        put(Triple(1402, 11, 19), "مبعث حضرت رسول اکرم (ص)")
-        put(Triple(1402, 12, 6), "ولادت حضرت قائم (عج) و جشن نیمه شعبان")
+    private const val SADEGH = "شهادت امام جعفر صادق (ع)"
+    private const val FITR = "عید سعید فطر"
+    private const val FITR_2 = "تعطیل به مناسبت عید سعید فطر"
+    private const val ADHA = "عید سعید قربان"
+    private const val GHADIR = "عید سعید غدیر خم"
+    private const val TASUA = "تاسوعای حسینی"
+    private const val ASHURA = "عاشورای حسینی"
+    private const val ARBAEEN = "اربعین حسینی"
+    private const val PROPHET_PASSING = "رحلت رسول اکرم (ص) و شهادت امام حسن مجتبی (ع)"
+    private const val REZA = "شهادت امام رضا (ع)"
+    private const val ASKARI = "شهادت امام حسن عسکری (ع)"
+    private const val PROPHET_BIRTH = "میلاد رسول اکرم (ص) و امام جعفر صادق (ع)"
+    private const val FATEMEH = "شهادت حضرت فاطمه زهرا (س)"
+    private const val ALI_BIRTH = "ولادت امام علی (ع) و روز پدر"
+    private const val MABATH = "مبعث حضرت رسول اکرم (ص)"
+    private const val QAEM = "ولادت حضرت قائم (عج) و جشن نیمه شعبان"
+    private const val ALI_MARTYRDOM = "شهادت حضرت علی (ع)"
 
-        // --- 1403 ---
-        put(Triple(1403, 1, 13), "شهادت حضرت علی (ع) و روز طبیعت")
-        put(Triple(1403, 1, 22), "عید سعید فطر")
-        put(Triple(1403, 1, 23), "تعطیل به مناسبت عید سعید فطر")
-        put(Triple(1403, 2, 15), "شهادت امام جعفر صادق (ع)")
-        put(Triple(1403, 3, 28), "عید سعید قربان")
-        put(Triple(1403, 4, 5), "عید سعید غدیر خم")
-        put(Triple(1403, 4, 25), "تاسوعای حسینی")
-        put(Triple(1403, 4, 26), "عاشورای حسینی")
-        put(Triple(1403, 6, 4), "اربعین حسینی")
-        put(Triple(1403, 6, 12), "رحلت رسول اکرم (ص) و شهادت امام حسن مجتبی (ع)")
-        put(Triple(1403, 6, 14), "شهادت امام رضا (ع)")
-        put(Triple(1403, 6, 22), "شهادت امام حسن عسکری (ع)")
-        put(Triple(1403, 6, 31), "میلاد رسول اکرم (ص) و امام جعفر صادق (ع)")
-        put(Triple(1403, 9, 15), "شهادت حضرت فاطمه زهرا (س)")
-        put(Triple(1403, 10, 25), "ولادت امام علی (ع) و روز پدر")
-        put(Triple(1403, 11, 9), "مبعث حضرت رسول اکرم (ص)")
-        put(Triple(1403, 11, 27), "ولادت حضرت قائم (عج) و جشن نیمه شعبان")
+    /** Religious (lunar) holidays per Jalali year: (month, day) to occasion. */
+    private val religiousHolidays: Map<Int, List<Triple<Int, Int, String>>> = mapOf(
+        1402 to listOf(
+            Triple(1, 2, ALI_MARTYRDOM), Triple(2, 2, FITR), Triple(2, 3, FITR_2), Triple(2, 26, SADEGH),
+            Triple(4, 8, ADHA), Triple(4, 16, GHADIR), Triple(5, 5, TASUA), Triple(5, 6, ASHURA),
+            Triple(6, 15, ARBAEEN), Triple(6, 23, PROPHET_PASSING), Triple(6, 25, REZA), Triple(7, 1, ASKARI),
+            Triple(7, 10, PROPHET_BIRTH), Triple(9, 26, FATEMEH), Triple(11, 5, ALI_BIRTH), Triple(11, 19, MABATH),
+            Triple(12, 6, QAEM)
+        ),
+        1403 to listOf(
+            Triple(1, 13, ALI_MARTYRDOM), Triple(1, 22, FITR), Triple(1, 23, FITR_2), Triple(2, 15, SADEGH),
+            Triple(3, 28, ADHA), Triple(4, 5, GHADIR), Triple(4, 25, TASUA), Triple(4, 26, ASHURA),
+            Triple(6, 4, ARBAEEN), Triple(6, 12, PROPHET_PASSING), Triple(6, 14, REZA), Triple(6, 22, ASKARI),
+            Triple(6, 31, PROPHET_BIRTH), Triple(9, 15, FATEMEH), Triple(10, 25, ALI_BIRTH), Triple(11, 9, MABATH),
+            Triple(11, 27, QAEM)
+        ),
+        1404 to listOf(
+            Triple(1, 2, ALI_MARTYRDOM), Triple(1, 11, FITR), Triple(1, 12, FITR_2), Triple(2, 4, SADEGH),
+            Triple(3, 16, ADHA), Triple(3, 24, GHADIR), Triple(4, 14, TASUA), Triple(4, 15, ASHURA),
+            Triple(5, 23, ARBAEEN), Triple(5, 31, PROPHET_PASSING), Triple(6, 2, REZA), Triple(6, 10, ASKARI),
+            Triple(6, 19, PROPHET_BIRTH), Triple(9, 3, FATEMEH), Triple(10, 13, ALI_BIRTH), Triple(10, 27, MABATH),
+            Triple(11, 15, QAEM), Triple(12, 20, ALI_MARTYRDOM)
+        ),
+        1405 to listOf(
+            Triple(1, 1, FITR), Triple(1, 2, FITR_2), Triple(1, 25, SADEGH),
+            Triple(3, 6, ADHA), Triple(3, 14, GHADIR), Triple(4, 3, TASUA), Triple(4, 4, ASHURA),
+            Triple(5, 13, ARBAEEN), Triple(5, 21, PROPHET_PASSING), Triple(5, 22, REZA), Triple(5, 30, ASKARI),
+            Triple(6, 8, PROPHET_BIRTH), Triple(8, 22, FATEMEH), Triple(10, 2, ALI_BIRTH), Triple(10, 16, MABATH),
+            Triple(11, 4, QAEM), Triple(12, 9, ALI_MARTYRDOM), Triple(12, 19, FITR), Triple(12, 20, FITR_2)
+        ),
+        1406 to listOf(
+            Triple(1, 14, SADEGH), Triple(2, 27, ADHA), Triple(3, 4, GHADIR), Triple(3, 25, TASUA), Triple(3, 26, ASHURA),
+            Triple(5, 3, ARBAEEN), Triple(5, 11, PROPHET_PASSING), Triple(5, 12, REZA), Triple(5, 20, ASKARI),
+            Triple(5, 29, PROPHET_BIRTH), Triple(8, 12, FATEMEH), Triple(9, 21, ALI_BIRTH), Triple(10, 5, MABATH),
+            Triple(10, 23, QAEM), Triple(11, 29, ALI_MARTYRDOM), Triple(12, 8, FITR), Triple(12, 9, FITR_2)
+        ),
+        1407 to listOf(
+            Triple(1, 3, SADEGH), Triple(2, 17, ADHA), Triple(2, 25, GHADIR), Triple(3, 14, TASUA), Triple(3, 15, ASHURA),
+            Triple(4, 24, ARBAEEN), Triple(5, 1, PROPHET_PASSING), Triple(5, 2, REZA), Triple(5, 10, ASKARI),
+            Triple(5, 19, PROPHET_BIRTH), Triple(8, 1, FATEMEH), Triple(9, 11, ALI_BIRTH), Triple(9, 25, MABATH),
+            Triple(10, 12, QAEM), Triple(11, 18, ALI_MARTYRDOM), Triple(11, 27, FITR), Triple(11, 28, FITR_2),
+            Triple(12, 21, SADEGH)
+        ),
+        1408 to listOf(
+            Triple(2, 6, ADHA), Triple(2, 14, GHADIR), Triple(3, 3, TASUA), Triple(3, 4, ASHURA),
+            Triple(4, 13, ARBAEEN), Triple(4, 21, PROPHET_PASSING), Triple(4, 22, REZA), Triple(4, 31, ASKARI),
+            Triple(5, 9, PROPHET_BIRTH), Triple(7, 21, FATEMEH), Triple(8, 30, ALI_BIRTH), Triple(9, 14, MABATH),
+            Triple(10, 2, QAEM), Triple(11, 7, ALI_MARTYRDOM), Triple(11, 17, FITR), Triple(11, 18, FITR_2),
+            Triple(12, 11, SADEGH)
+        )
+    )
 
-        // --- 1404 (مصوب شورای فرهنگ عمومی کشور) ---
-        put(Triple(1404, 1, 2), "شهادت حضرت علی (ع) و عید نوروز")
-        put(Triple(1404, 1, 11), "عید سعید فطر")
-        put(Triple(1404, 1, 12), "روز جمهوری اسلامی ایران و تعطیل به مناسبت عید فطر")
-        put(Triple(1404, 2, 4), "شهادت امام جعفر صادق (ع)")
-        put(Triple(1404, 3, 16), "عید سعید قربان")
-        put(Triple(1404, 3, 24), "عید سعید غدیر خم")
-        put(Triple(1404, 4, 14), "تاسوعای حسینی")
-        put(Triple(1404, 4, 15), "عاشورای حسینی")
-        put(Triple(1404, 5, 23), "اربعین حسینی")
-        put(Triple(1404, 5, 31), "رحلت رسول اکرم (ص) و شهادت امام حسن مجتبی (ع)")
-        put(Triple(1404, 6, 2), "شهادت امام رضا (ع)")
-        put(Triple(1404, 6, 10), "شهادت امام حسن عسکری (ع)")
-        put(Triple(1404, 6, 19), "میلاد حضرت رسول اکرم (ص) و امام جعفر صادق (ع)")
-        put(Triple(1404, 9, 3), "شهادت حضرت فاطمه زهرا (س)")
-        put(Triple(1404, 10, 13), "ولادت حضرت امام علی (ع) و روز پدر")
-        put(Triple(1404, 10, 27), "مبعث حضرت رسول اکرم (ص)")
-        put(Triple(1404, 11, 15), "ولادت حضرت قائم (عج) و جشن نیمه شعبان")
-        put(Triple(1404, 12, 20), "شهادت حضرت علی (ع)")
+    private val religiousByDate: Map<Triple<Int, Int, Int>, List<String>> =
+        religiousHolidays.flatMap { (year, days) -> days.map { (m, d, title) -> Triple(year, m, d) to title } }
+            .groupBy({ it.first }, { it.second })
 
-        // --- 1405 ---
-        put(Triple(1405, 1, 1), "آغاز سال نو و عید سعید فطر")
-        put(Triple(1405, 1, 2), "عید نوروز و تعطیل به مناسبت عید فطر")
-        put(Triple(1405, 1, 24), "شهادت امام جعفر صادق (ع)")
-        put(Triple(1405, 3, 6), "عید سعید قربان")
-        put(Triple(1405, 3, 14), "رحلت امام خمینی (ره) و عید سعید غدیر خم")
-        put(Triple(1405, 4, 3), "تاسوعای حسینی")
-        put(Triple(1405, 4, 4), "عاشورای حسینی")
-        put(Triple(1405, 5, 13), "اربعین حسینی")
-        put(Triple(1405, 5, 21), "رحلت رسول اکرم (ص) و شهادت امام حسن مجتبی (ع)")
-        put(Triple(1405, 5, 23), "شهادت امام رضا (ع)")
-        put(Triple(1405, 5, 31), "شهادت امام حسن عسکری (ع)")
-        put(Triple(1405, 6, 9), "میلاد رسول اکرم (ص) و امام جعفر صادق (ع)")
-        put(Triple(1405, 8, 22), "شهادت حضرت فاطمه زهرا (س)")
-        put(Triple(1405, 10, 2), "ولادت امام علی (ع) و روز پدر")
-        put(Triple(1405, 10, 16), "مبعث حضرت رسول اکرم (ص)")
-        put(Triple(1405, 11, 4), "ولادت حضرت قائم (عج) و جشن نیمه شعبان")
-        put(Triple(1405, 12, 9), "شهادت حضرت علی (ع)")
-        put(Triple(1405, 12, 19), "عید سعید فطر")
-        put(Triple(1405, 12, 20), "تعطیل به مناسبت عید سعید فطر")
+    /** Whether religious holidays of [year] are known; outside this range only solar ones are shown. */
+    fun hasReligiousHolidays(year: Int): Boolean = year in religiousHolidays
 
-        // --- 1406 ---
-        put(Triple(1406, 1, 14), "شهادت امام جعفر صادق (ع)")
-        put(Triple(1406, 2, 27), "عید سعید قربان")
-        put(Triple(1406, 3, 4), "عید سعید غدیر خم")
-        put(Triple(1406, 3, 23), "تاسوعای حسینی")
-        put(Triple(1406, 3, 24), "عاشورای حسینی")
-        put(Triple(1406, 5, 2), "اربعین حسینی")
-        put(Triple(1406, 5, 10), "رحلت رسول اکرم (ص) و شهادت امام حسن مجتبی (ع)")
-        put(Triple(1406, 5, 12), "شهادت امام رضا (ع)")
-        put(Triple(1406, 5, 20), "شهادت امام حسن عسکری (ع)")
-        put(Triple(1406, 5, 29), "میلاد رسول اکرم (ص) و امام جعفر صادق (ع)")
-        put(Triple(1406, 8, 11), "شهادت حضرت فاطمه زهرا (س)")
-        put(Triple(1406, 9, 22), "ولادت امام علی (ع) و روز پدر")
-        put(Triple(1406, 10, 6), "مبعث رسول اکرم (ص)")
-        put(Triple(1406, 10, 24), "ولادت حضرت قائم (عج) و جشن نیمه شعبان")
-        put(Triple(1406, 11, 28), "شهادت حضرت علی (ع)")
-        put(Triple(1406, 12, 9), "عید سعید فطر")
-        put(Triple(1406, 12, 10), "تعطیل به مناسبت عید سعید فطر")
-
-        // --- 1407 ---
-        put(Triple(1407, 1, 3), "شهادت امام جعفر صادق (ع)")
-        put(Triple(1407, 2, 15), "عید سعید قربان")
-        put(Triple(1407, 2, 23), "عید سعید غدیر خم")
-        put(Triple(1407, 3, 12), "تاسوعای حسینی")
-        put(Triple(1407, 3, 13), "عاشورای حسینی")
-        put(Triple(1407, 4, 22), "اربعین حسینی")
-        put(Triple(1407, 4, 30), "رحلت رسول اکرم (ص) و شهادت امام حسن مجتبی (ع)")
-        put(Triple(1407, 5, 1), "شهادت امام رضا (ع)")
-        put(Triple(1407, 5, 9), "شهادت امام حسن عسکری (ع)")
-        put(Triple(1407, 5, 18), "میلاد رسول اکرم (ص) و امام جعفر صادق (ع)")
-        put(Triple(1407, 7, 30), "شهادت حضرت فاطمه زهرا (س)")
-        put(Triple(1407, 9, 11), "ولادت امام علی (ع) و روز پدر")
-        put(Triple(1407, 9, 25), "مبعث رسول اکرم (ص)")
-        put(Triple(1407, 10, 13), "ولادت حضرت قائم (عج) و جشن نیمه شعبان")
-        put(Triple(1407, 11, 17), "شهادت حضرت علی (ع)")
-        put(Triple(1407, 11, 27), "عید سعید فطر")
-        put(Triple(1407, 11, 28), "تعطیل به مناسبت عید سعید فطر")
-
-        // --- 1408 ---
-        put(Triple(1408, 1, 23), "شهادت امام جعفر صادق (ع)")
-        put(Triple(1408, 2, 4), "عید سعید قربان")
-        put(Triple(1408, 2, 12), "عید سعید غدیر خم")
-        put(Triple(1408, 3, 1), "تاسوعای حسینی")
-        put(Triple(1408, 3, 2), "عاشورای حسینی")
-        put(Triple(1408, 4, 11), "اربعین حسینی")
-        put(Triple(1408, 4, 19), "رحلت رسول اکرم (ص) و شهادت امام حسن مجتبی (ع)")
-        put(Triple(1408, 4, 21), "شهادت امام رضا (ع)")
-        put(Triple(1408, 4, 29), "شهادت امام حسن عسکری (ع)")
-        put(Triple(1408, 5, 7), "میلاد رسول اکرم (ص) و امام جعفر صادق (ع)")
-        put(Triple(1408, 7, 19), "شهادت حضرت فاطمه زهرا (س)")
-        put(Triple(1408, 8, 30), "ولادت امام علی (ع) و روز پدر")
-        put(Triple(1408, 9, 14), "مبعث رسول اکرم (ص)")
-        put(Triple(1408, 10, 2), "ولادت حضرت قائم (عج) و جشن نیمه شعبان")
-        put(Triple(1408, 11, 6), "شهادت حضرت علی (ع)")
-        put(Triple(1408, 11, 16), "عید سعید فطر")
-        put(Triple(1408, 11, 17), "تعطیل به مناسبت عید سعید فطر")
-    }
+    /** Whether the religious holidays of [year] are a forecast rather than the published calendar. */
+    fun isProvisional(year: Int): Boolean = year >= FIRST_PROVISIONAL_YEAR
 
     /**
      * Returns holiday information if the date is an official holiday, or null otherwise.
      */
     fun getHoliday(year: Int, month: Int, day: Int): HolidayInfo? {
-        // 1. Check specific lunar holiday for this year
-        val lunarHoliday = lunarHolidaysMap[Triple(year, month, day)]
-        if (lunarHoliday != null) {
-            return HolidayInfo(lunarHoliday, isOfficialHoliday = true)
-        }
-
-        // 2. Check fixed solar holiday
-        val solarHoliday = fixedSolarHolidays[Pair(month, day)]
-        if (solarHoliday != null) {
-            return HolidayInfo(solarHoliday, isOfficialHoliday = true)
-        }
-
-        // 3. Leap year 30th Esfand
-        if (month == 12 && day == 30 && JalaliCalendar.isLeapYear(year)) {
-            return HolidayInfo("روز پایان سال (کبیسه)", isOfficialHoliday = true)
-        }
-
-        return null
+        val religious = religiousByDate[Triple(year, month, day)].orEmpty()
+        val solar = fixedSolarHolidays[Pair(month, day)]
+        // Nowruz and the other solar days read first; a religious occasion on the same day follows.
+        val titles = (listOfNotNull(solar) + religious).distinct()
+        if (titles.isEmpty()) return null
+        return HolidayInfo(
+            title = titles.joinToString(" · "),
+            isOfficialHoliday = true,
+            description = PROVISIONAL_NOTE.takeIf { religious.isNotEmpty() && isProvisional(year) }
+        )
     }
 
     /**

@@ -43,7 +43,10 @@ data class TaskEntity(
     val updatedAt: Long = System.currentTimeMillis(),
     /** True while the row has local changes that have not been uploaded yet. */
     @ColumnInfo(defaultValue = "1")
-    val isDirty: Boolean = true
+    val isDirty: Boolean = true,
+    /** Free-form labels, comma separated like note tags (e.g. "پروژه آلفا, فوری"). */
+    @ColumnInfo(defaultValue = "")
+    val tags: String = ""
 ) {
     companion object {
         fun newSyncId(): String = UUID.randomUUID().toString()

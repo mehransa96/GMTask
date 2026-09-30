@@ -20,7 +20,8 @@ data class TaskFormFields(
     val recurrenceInterval: Int = 1,
     val daysOfWeek: Set<Int> = emptySet(),
     val hasEndDate: Boolean = false,
-    val recurrenceEndDateJalali: String? = null
+    val recurrenceEndDateJalali: String? = null,
+    val tags: String = ""
 )
 
 enum class TaskFormError(val messageFa: String) {
@@ -67,7 +68,8 @@ object TaskForm {
             recurrenceDaysOfWeek = if (fields.recurrence == TaskRecurrence.WEEKLY && fields.daysOfWeek.isNotEmpty()) {
                 fields.daysOfWeek.sorted().joinToString(",")
             } else null,
-            recurrenceEndDateJalali = if (recurring && fields.hasEndDate) fields.recurrenceEndDateJalali else null
+            recurrenceEndDateJalali = if (recurring && fields.hasEndDate) fields.recurrenceEndDateJalali else null,
+            tags = com.example.util.Tags.format(com.example.util.Tags.parse(fields.tags))
         )
     }
 }

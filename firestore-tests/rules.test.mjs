@@ -18,7 +18,7 @@ const task = (id, extra = {}) => ({
   priority: 'HIGH', dueDateJalali: '1403/07/01', dueTime: null, isCompleted: false, completedTimestamp: null,
   hasAlarm: true, recurrence: 'NONE', recurrenceInterval: 1, recurrenceDaysOfWeek: null,
   recurrenceEndDateJalali: null, recurrenceCount: null, recurrenceCurrentIndex: 1, parentSyncId: null,
-  createdAt: 1000, updatedAt: 2000, deleted: false, serverUpdatedAt: serverTimestamp(), ...extra,
+  createdAt: 1000, updatedAt: 2000, deleted: false, tags: '', serverUpdatedAt: serverTimestamp(), ...extra,
 });
 const note = (id, extra = {}) => ({
   syncId: id, schemaVersion: 1, title: '', dateJalali: '1403/07/01', content: 'متن', tags: '',
@@ -36,6 +36,9 @@ await check('owner merges a tombstone onto it', assertSucceeds(setDoc(doc(alice,
 await check('owner writes a fresh tombstone', assertSucceeds(setDoc(doc(alice, 'users/alice/tasks/t2'), tomb('t2'))));
 await check('owner writes a recurring child', assertSucceeds(setDoc(doc(alice, 'users/alice/tasks/t3'),
   task('t3', { recurrence: 'WEEKLY', recurrenceDaysOfWeek: '0,2', recurrenceCount: 5, parentSyncId: 't1', dueTime: '09:30', completedTimestamp: 5 }))));
+await check('owner writes a tagged task', assertSucceeds(setDoc(doc(alice, 'users/alice/tasks/t9'), task('t9', { tags: 'پروژه, فوری' }))));
+await check('task written before tags existed still accepted', assertSucceeds(setDoc(doc(alice, 'users/alice/tasks/t10'), (({ tags, ...rest }) => rest)(task('t10')))));
+await check('non-string tags rejected', assertFails(setDoc(doc(alice, 'users/alice/tasks/t11'), task('t11', { tags: 5 }))));
 await check('owner writes a note', assertSucceeds(setDoc(doc(alice, 'users/alice/notes/n1'), note('n1'))));
 await check('owner reads own task', assertSucceeds(getDoc(doc(alice, 'users/alice/tasks/t1'))));
 
