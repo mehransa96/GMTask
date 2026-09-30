@@ -1,5 +1,8 @@
 package com.example.ui.screens.notes
 
+import androidx.compose.ui.res.stringResource
+import com.example.R
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -162,7 +165,7 @@ internal fun NoteItemCard(
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.ContentCopy,
-                                contentDescription = "کپی",
+                                contentDescription = stringResource(R.string.secretary_advisor_tab_18),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(14.dp)
                             )
@@ -178,7 +181,7 @@ internal fun NoteItemCard(
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Delete,
-                                contentDescription = "حذف",
+                                contentDescription = stringResource(R.string.ai_memory_dialog_18),
                                 tint = MaterialTheme.colorScheme.error,
                                 modifier = Modifier.size(14.dp)
                             )

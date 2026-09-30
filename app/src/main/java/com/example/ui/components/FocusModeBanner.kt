@@ -91,7 +91,7 @@ fun FocusModeBanner(
                     ) {
                         Icon(
                             imageVector = Icons.Default.FilterCenterFocus,
-                            contentDescription = "حالت تمرکز",
+                            contentDescription = stringResource(R.string.focus_mode_banner_08),
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(22.dp)
                         )

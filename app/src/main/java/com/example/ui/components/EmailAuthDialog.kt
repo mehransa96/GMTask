@@ -111,7 +111,7 @@ fun EmailAuthDialog(
                         }) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "بازگشت"
+                                contentDescription = stringResource(R.string.email_auth_dialog_07)
                             )
                         }
                     } else {
@@ -140,7 +140,7 @@ fun EmailAuthDialog(
                     IconButton(onClick = onDismiss) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "بستن",
+                            contentDescription = stringResource(R.string.ai_memory_dialog_15),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -298,7 +298,7 @@ fun EmailAuthDialog(
                     trailingIcon = {
                         if (emailInput.isNotBlank()) {
                             IconButton(onClick = { emailInput = "" }) {
-                                Icon(Icons.Default.Clear, contentDescription = "پاک کردن", modifier = Modifier.size(18.dp))
+                                Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.email_auth_dialog_08), modifier = Modifier.size(18.dp))
                             }
                         }
                     },

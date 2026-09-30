@@ -249,7 +249,7 @@ private fun VoiceDialogHeader(onClose: () -> Unit) {
             }
         }
         IconButton(onClick = onClose) {
-            Icon(Icons.Default.Close, contentDescription = "بستن")
+            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.ai_memory_dialog_15))
         }
     }
 }

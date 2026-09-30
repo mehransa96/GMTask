@@ -104,7 +104,7 @@ internal fun VoiceDraftPreview(
                 Icon(Icons.Default.RecordVoiceOver, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "گفتار شما: «$spokenText»",
+                    text = stringResource(R.string.voice_result_content_08, spokenText),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 2,
@@ -129,20 +129,20 @@ internal fun VoiceDraftPreview(
                 val date = JalaliDate.parse(draft.dateJalali)
                 DraftChip(
                     text = date?.formatDetailed()?.let(PersianText::toPersianDigits) ?: draft.dateJalali,
-                    onClickLabel = "تغییر تاریخ",
+                    onClickLabel = stringResource(R.string.voice_result_content_09),
                     onTap = onPickDate,
                     leading = { Icon(Icons.Default.CalendarToday, contentDescription = null, modifier = Modifier.size(12.dp)) }
                 )
                 DraftChip(
                     text = draft.time?.let(PersianText::toPersianDigits) ?: "بدون ساعت",
-                    onClickLabel = "تغییر ساعت",
+                    onClickLabel = stringResource(R.string.voice_result_content_10),
                     onTap = onPickTime,
                     leading = { Icon(Icons.Default.Schedule, contentDescription = null, modifier = Modifier.size(12.dp)) }
                 )
                 if (draft.time != null) {
                     DraftChip(
                         text = if (draft.hasAlarm) "یادآور روشن" else "یادآور خاموش",
-                        onClickLabel = "تغییر یادآور",
+                        onClickLabel = stringResource(R.string.voice_result_content_11),
                         onTap = onToggleAlarm,
                         leading = {
                             Icon(
@@ -156,11 +156,11 @@ internal fun VoiceDraftPreview(
                 val (priorityTitle, priorityColor) = priorityStyle(draft.priority)
                 DraftChip(
                     text = priorityTitle,
-                    onClickLabel = "تغییر اولویت",
+                    onClickLabel = stringResource(R.string.voice_result_content_12),
                     onTap = onCyclePriority,
                     color = priorityColor
                 )
-                DraftChip(text = draft.category, onClickLabel = "تغییر دسته", onTap = onCycleCategory)
+                DraftChip(text = draft.category, onClickLabel = stringResource(R.string.voice_result_content_13), onTap = onCycleCategory)
             }
 
             if (reasoning.isNotBlank()) {
@@ -179,7 +179,7 @@ internal fun VoiceDraftPreview(
 
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedIconButton(onClick = onSpeakAgain, modifier = Modifier.size(44.dp)) {
-            Icon(Icons.Default.Refresh, contentDescription = "صحبت دوباره")
+            Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.voice_result_content_14))
         }
         if (onManualEdit != null) {
             OutlinedButton(onClick = onManualEdit, enabled = draft.canSave, modifier = Modifier.weight(1f)) {

@@ -113,8 +113,7 @@ fun VoiceChatTab(
     ) {
         Text(stringResource(R.string.voice_chat_tab_01), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text(
-            stringResource(R.string.voice_chat_tab_02) +
-                "این گفتگو فقط تا بستن همین صفحه نگه داشته می‌شود.",
+            stringResource(R.string.voice_chat_tab_02),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -166,7 +165,7 @@ fun VoiceChatTab(
                 shape = CircleShape,
                 modifier = Modifier.size(52.dp).testTag("voice_chat_mic_button")
             ) {
-                Icon(Icons.Default.Mic, contentDescription = "گفتن سؤال")
+                Icon(Icons.Default.Mic, contentDescription = stringResource(R.string.voice_chat_tab_04))
             }
             OutlinedTextField(
                 value = input,
@@ -180,7 +179,7 @@ fun VoiceChatTab(
                 enabled = !isThinking && input.isNotBlank(),
                 modifier = Modifier.testTag("voice_chat_send_button")
             ) {
-                Icon(Icons.Default.Send, contentDescription = "ارسال")
+                Icon(Icons.Default.Send, contentDescription = stringResource(R.string.voice_chat_tab_05))
             }
         }
     }

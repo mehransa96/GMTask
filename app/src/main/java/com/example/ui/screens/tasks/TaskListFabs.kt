@@ -48,12 +48,12 @@ internal fun TaskListFabs(expanded: Boolean, onVoiceInput: () -> Unit, onAddTask
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             modifier = Modifier.pressScaleEffect(pressedScale = 0.92f).testTag("fab_voice_task")
         ) {
-            Icon(imageVector = Icons.Default.Mic, contentDescription = "ثبت صوتی وظیفه با هوش مصنوعی")
+            Icon(imageVector = Icons.Default.Mic, contentDescription = stringResource(R.string.task_list_fabs_02))
         }
         ExtendedFloatingActionButton(
             onClick = onAddTask,
             expanded = expanded,
-            icon = { Icon(imageVector = Icons.Default.Add, contentDescription = "افزودن وظیفه") },
+            icon = { Icon(imageVector = Icons.Default.Add, contentDescription = stringResource(R.string.task_list_fabs_03)) },
             text = { Text(text = stringResource(R.string.add_task_bottom_sheet_01), fontWeight = FontWeight.Bold, fontSize = 14.sp) },
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -93,7 +93,7 @@ internal fun BatchActionBar(
             ) {
                 Icon(Icons.Default.DoneAll, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("تکمیل ($selectedCount)", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.task_list_fabs_04, selectedCount), fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
             OutlinedButton(
                 onClick = onMarkPending,

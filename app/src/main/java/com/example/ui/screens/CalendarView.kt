@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.example.R
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -176,8 +179,8 @@ fun CalendarView(
         ) { (isEmpty, _) ->
             if (isEmpty) {
                 EmptyTasksState(
-                    title = "برای این تاریخ وظیفه‌ای ثبت نشده است",
-                    subtitle = "با دکمه + وظیفه جدید برای این روز اضافه کنید"
+                    title = stringResource(R.string.calendar_view_01),
+                    subtitle = stringResource(R.string.calendar_view_02)
                 )
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {

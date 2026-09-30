@@ -135,7 +135,7 @@ fun BiometricScreenLock(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Default.Fingerprint,
-                            contentDescription = "قفل بیومتریک برنامه",
+                            contentDescription = stringResource(R.string.biometric_screen_lock_06),
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(56.dp)
                         )
