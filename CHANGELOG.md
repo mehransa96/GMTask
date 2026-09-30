@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 — 2026-09-30
 
 - Eight professional colour themes, each with light and dark versions, plus wallpaper colours on
   Android 12+; display mode system/light/dark; pure black for OLED screens. Pick them in
