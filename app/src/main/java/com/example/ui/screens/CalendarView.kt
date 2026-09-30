@@ -13,6 +13,14 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -83,6 +91,23 @@ fun CalendarView(
     var showVoiceDialog by rememberSaveable { mutableStateOf(false) }
     var showConverter by rememberSaveable { mutableStateOf(false) }
     var recurringTaskToDelete by remember { mutableStateOf<TaskEntity?>(null) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+
+    // Same as the task list: a deleted task can be brought back from the snackbar.
+    fun deleteWithUndo(task: TaskEntity) {
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        viewModel.deleteTask(task)
+        coroutineScope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar(
+                message = "«${task.title}» حذف شد",
+                actionLabel = "بازگردانی",
+                duration = SnackbarDuration.Short
+            )
+            if (result == SnackbarResult.ActionPerformed) viewModel.restoreTask(task)
+        }
+    }
 
     val monthHolidays = remember(visibleYear, visibleMonth) { PersianHolidays.getMonthHolidays(visibleYear, visibleMonth) }
     val taskSummary = remember(allTasks) { summarizeTasksByDay(allTasks) }
@@ -101,7 +126,8 @@ fun CalendarView(
         visibleMonth = moved.month
     }
 
-    Column(modifier = modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+    Box(modifier = modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Spacer(modifier = Modifier.height(4.dp))
         CalendarBrandHeader(onOpenConverter = { showConverter = true })
         Spacer(modifier = Modifier.height(4.dp))
@@ -188,10 +214,9 @@ fun CalendarView(
                     subtitle = stringResource(R.string.calendar_view_02)
                 )
             } else {
-                // Bottom padding keeps the last task clear of the "new task" button.
                 LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(bottom = 96.dp),
+                    contentPadding = PaddingValues(bottom = 24.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(selectedDateTasks, key = { it.id }) { task ->
@@ -200,22 +225,24 @@ fun CalendarView(
                             onToggleCompleted = { viewModel.toggleTaskCompletion(task, it) },
                             onClick = { onEditTask(task) },
                             onDelete = {
-                                if (task.recurrence != TaskRecurrence.NONE) recurringTaskToDelete = task else viewModel.deleteTask(task)
+                                if (task.recurrence != TaskRecurrence.NONE) recurringTaskToDelete = task else deleteWithUndo(task)
                             },
                             modifier = Modifier.animateItem()
                         )
                     }
-                    item { Spacer(modifier = Modifier.height(72.dp)) }
                 }
             }
         }
+    }
+
+    SnackbarHost(snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp))
     }
 
     recurringTaskToDelete?.let { target ->
         RecurringDeleteDialog(
             taskTitle = target.title,
             onDeleteOccurrence = {
-                viewModel.deleteTask(target)
+                deleteWithUndo(target)
                 recurringTaskToDelete = null
             },
             onDeleteSeries = {

@@ -62,15 +62,13 @@ internal fun NoteItemCard(
 ) {
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val accentColor = parseHexColor(note.tagColorHex)
-    val dateParts = note.dateJalali.split("/")
-    val jalaliDate = if (dateParts.size == 3) {
-        JalaliDate(
-            dateParts[0].toIntOrNull() ?: 1405,
-            dateParts[1].toIntOrNull() ?: 1,
-            dateParts[2].toIntOrNull() ?: 1
-        )
-    } else {
-        null
+    val jalaliDate = remember(note.dateJalali) { JalaliDate.parse(note.dateJalali) }
+    // "۸ مهر", plus the year when it is not this year.
+    val dateLabel = remember(jalaliDate, note.dateJalali) {
+        jalaliDate?.let {
+            val withYear = if (it.year != JalaliCalendar.now().year) " ${it.year}" else ""
+            com.example.calendar.PersianText.toPersianDigits("${it.day} ${it.getMonthName()}$withYear")
+        } ?: com.example.calendar.PersianText.toPersianDigits(note.dateJalali)
     }
 
     val dayOfWeekName = jalaliDate?.let {
@@ -86,9 +84,7 @@ internal fun NoteItemCard(
         }
     } ?: ""
 
-    val tagList = remember(note.tags) {
-        note.tags.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-    }
+    val tagList = remember(note.tags) { com.example.util.Tags.parse(note.tags) }
 
     val cardPadding = if (columnCount >= 3) 8.dp else if (columnCount == 2) 11.dp else 14.dp
     val maxBodyLines = if (columnCount >= 3) 4 else if (columnCount == 2) 5 else 7
@@ -143,11 +139,13 @@ internal fun NoteItemCard(
                             overflow = TextOverflow.Ellipsis
                         )
                     } else {
+                        // Untitled: a muted placeholder, so the date is not shown twice.
                         Text(
-                            text = if (jalaliDate != null) "${jalaliDate.day} ${jalaliDate.getMonthName()}" else note.dateJalali,
+                            text = "بدون عنوان",
                             fontSize = titleFontSize,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            fontWeight = FontWeight.Medium,
+                            fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                         )
                     }
                 }
@@ -217,7 +215,7 @@ internal fun NoteItemCard(
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
                     ) {
                         Text(
-                            text = if (jalaliDate != null) "${jalaliDate.day} ${jalaliDate.getMonthName()}" else note.dateJalali,
+                            text = dateLabel,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 10.sp,

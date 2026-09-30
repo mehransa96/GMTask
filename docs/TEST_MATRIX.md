@@ -48,6 +48,8 @@ Firestore emulator, or the Android emulator in the CI job `instrumented`, API 34
 | Tags: parsing, whole-tag match, counts; task list tag filter and search; migration 6→7; sync and backup round trip; rules accept string tags only | `TagsTest`, `TaskListStateBuilderTest`, `MigrationChainTest`, `rules.test.mjs`, `DesktopRepositoryTest`, `DesktopLogicTest` | JVM / Emulator | Runs |
 | Jalali ⇄ Gregorian converter (known dates, Persian digits, 11-year round trip, Persian errors); official holidays 1405/1406 match the published calendar, forecast years marked | `DateConverterTest`, `PersianHolidaysTest` | JVM | Runs |
 | Calendar converter and assistant chat on a device; task list has no AI widgets | `AppSmokeTest` | Emulator | Runs (CI job `instrumented`) |
+| Assistant reply formatting (Markdown subset, Persian digits outside code, plain-text copy); live greeting counts | `ChatMarkdownTest`, `SecretaryGreetingTest` | JVM | Runs |
+| Windows undo of task/note deletion (sync ids kept, tombstones cancelled, no duplicates) | `DesktopRepositoryTest` | JVM | Runs |
 | Windows installers (MSI, EXE, portable) | `windows-package` / release `windows` job | Windows runner | Runs |
 | Android ↔ Windows sync on real devices with a real Firebase project | — | Devices | **Gap** — needs the owner's Firebase project |
 | Release build / R8 | `release.yml` (`assembleRelease`) | CI | Runs on release dispatch |

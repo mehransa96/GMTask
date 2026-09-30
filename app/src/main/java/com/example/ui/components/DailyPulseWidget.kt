@@ -82,7 +82,7 @@ fun DailyPulseWidget(
 
     val headerSummary = remember(dailyPulse, isLoading) {
         if (isLoading) "در حال پردازش هوشمند وظایف امروز..."
-        else dailyPulse?.summaryText ?: "پیشرفت روزانه در وضعیت مطلوب قرار دارد"
+        else dailyPulse?.summaryText?.let(com.example.calendar.PersianText::toPersianDigits) ?: "پیشرفت روزانه در وضعیت مطلوب قرار دارد"
     }
 
     Surface(
@@ -239,7 +239,7 @@ fun DailyPulseWidget(
 
                     if (dailyPulse != null) {
                         Text(
-                            text = dailyPulse.summaryText,
+                            text = com.example.calendar.PersianText.toPersianDigits(dailyPulse.summaryText),
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             lineHeight = 18.sp
@@ -269,7 +269,11 @@ fun DailyPulseWidget(
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
-                                        text = stringResource(R.string.daily_pulse_widget_05, dailyPulse.completedCount, dailyPulse.totalCount),
+                                        text = stringResource(
+                                            R.string.daily_pulse_widget_05,
+                                            com.example.calendar.PersianText.toPersianDigits(dailyPulse.completedCount.toString()),
+                                            com.example.calendar.PersianText.toPersianDigits(dailyPulse.totalCount.toString())
+                                        ),
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = primaryAccent

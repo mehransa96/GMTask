@@ -219,7 +219,8 @@ fun TaskListView(
                         isFocusMode = isFocusMode,
                         isTwoColumn = isTwoColumn,
                         isMinimalMode = isMinimalMode,
-                        syncState = syncStatus.state,
+                        // Cloud not set up or signed out: a neutral icon that leads to settings, not a red error.
+                        syncState = syncStatus.state.takeIf { syncStatus.isCloudAvailable && syncStatus.isSignedIn },
                         onToggleFocusMode = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             viewModel.toggleFocusMode()

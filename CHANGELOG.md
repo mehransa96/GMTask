@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.5.0 — 2026-09-30
+
+Quality release after a product QA pass of both apps (`docs/QA_AUDIT_1.5.md`).
+
+- **Assistant:** replies are formatted (headings, lists, bold, code) instead of showing raw
+  Markdown; the greeting always reflects today's tasks; cleaner bubbles; Persian digits.
+- **Undo everywhere:** deleting a task from the phone's calendar, or a task or note on Windows,
+  can be undone.
+- **Calendar (phone):** no floating button over the task list; adding from the day header uses
+  the selected day. Forecast holidays say so on both apps; Windows shows holiday names in cells.
+- **Reports (phone):** the weekly chart shows planned and done tasks per day with a legend.
+- **Notes:** tag filter on Windows; consistent tag rules on both apps; untitled notes no longer
+  repeat the date.
+- **Details:** Persian digits in dates and summaries; a neutral cloud icon when sync is not set
+  up; tags on Windows task rows; settings top bar matches the page.
+
 ## 1.4.0 — 2026-09-30
 
 - **Assistant tab:** every AI feature now lives here, as one minimal chat with the secretary:

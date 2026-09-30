@@ -240,7 +240,6 @@ class MainActivity : FragmentActivity() {
                             biometricCapability = biometricCap
                         )
                     } else {
-                        val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
                         Scaffold(
                             bottomBar = {
                                 MainBottomBar(
@@ -249,29 +248,6 @@ class MainActivity : FragmentActivity() {
                                     onSelectTab = navController::navigateToTab
                                 )
                             },
-                            floatingActionButton = {
-                                AnimatedVisibility(
-                                    visible = currentRoute == AppRoute.CALENDAR,
-                                    enter = scaleIn() + fadeIn(),
-                                    exit = scaleOut() + fadeOut()
-                                ) {
-                                    ExtendedFloatingActionButton(
-                                        onClick = {
-                                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                                            openAddTask(null)
-                                        },
-                                        icon = { Icon(imageVector = Icons.Default.Add, contentDescription = null) },
-                                        text = { Text(text = stringResource(R.string.add_task_bottom_sheet_01), fontWeight = FontWeight.Bold, fontSize = 14.sp) },
-                                        containerColor = MaterialTheme.colorScheme.primary,
-                                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                                        elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),
-                                        modifier = Modifier
-                                            .pressScaleEffect(pressedScale = 0.94f)
-                                            .testTag("fab_add_task_calendar")
-                                    )
-                                }
-                            },
-                            floatingActionButtonPosition = FabPosition.End,
                             contentWindowInsets = WindowInsets.systemBars
                         ) { innerPadding ->
                             Box(

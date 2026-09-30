@@ -124,6 +124,9 @@ internal fun HolidayBanner(holiday: HolidayInfo?, isFriday: Boolean) {
                 Column {
                     Text(stringResource(R.string.selected_day_panel_01), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = HolidayColor)
                     Text(holiday.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                    holiday.description?.let {
+                        Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             } else {
                 Text(stringResource(R.string.selected_day_panel_02), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, color = HolidayColor)

@@ -173,7 +173,7 @@ internal fun NoteEditorDialog(
                     PRESET_TAG_SUGGESTIONS.forEach { sug ->
                         SuggestionChip(
                             onClick = {
-                                val currentList = tags.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+                                val currentList = com.example.util.Tags.parse(tags)
                                 if (!currentList.contains(sug)) {
                                     tags = if (tags.isBlank()) sug else "$tags, $sug"
                                 }
@@ -231,7 +231,7 @@ internal fun NoteEditorDialog(
                 onClick = {
                     if (content.isNotBlank()) {
                         haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                        onSave(selectedDate, title.trim(), content.trim(), tags.trim(), selectedColorHex)
+                        onSave(selectedDate, title.trim(), content.trim(), com.example.util.Tags.format(com.example.util.Tags.parse(tags)), selectedColorHex)
                     }
                 },
                 enabled = content.isNotBlank(),

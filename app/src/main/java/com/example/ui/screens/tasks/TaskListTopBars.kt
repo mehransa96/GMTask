@@ -135,7 +135,8 @@ internal fun TaskListTopBar(
     isFocusMode: Boolean,
     isTwoColumn: Boolean,
     isMinimalMode: Boolean,
-    syncState: SyncState,
+    /** null when cloud sync is not available or the user is signed out. */
+    syncState: SyncState?,
     onToggleFocusMode: () -> Unit,
     onSyncNow: () -> Unit,
     onToggleColumns: () -> Unit,
@@ -184,7 +185,7 @@ internal fun TaskListTopBar(
             }
         },
         actions = {
-            SyncButton(syncState = syncState, onSyncNow = onSyncNow)
+            SyncButton(syncState = syncState, onSyncNow = onSyncNow, onOpenSettings = onOpenSettings)
             // Layout toggles and the task manager live in a menu so the title has room on phones
             // (with five buttons the brand header wrapped and the date was cut off).
             var menuOpen by remember { mutableStateOf(false) }
@@ -273,7 +274,7 @@ private fun TopBarIconButton(
 }
 
 @Composable
-private fun SyncButton(syncState: SyncState, onSyncNow: () -> Unit) {
+private fun SyncButton(syncState: SyncState?, onSyncNow: () -> Unit, onOpenSettings: () -> Unit) {
     val isSyncing = syncState == SyncState.SYNCING
     val spin by rememberInfiniteTransition(label = "sync_spin").animateFloat(
         initialValue = 0f,
@@ -283,17 +284,18 @@ private fun SyncButton(syncState: SyncState, onSyncNow: () -> Unit) {
     )
     val colors = MaterialTheme.colorScheme
     val (container, tint, icon) = when (syncState) {
+        null -> Triple(colors.surfaceVariant.copy(alpha = 0.5f), colors.onSurfaceVariant.copy(alpha = 0.7f), Icons.Default.CloudOff)
         SyncState.SYNCING -> Triple(colors.primaryContainer.copy(alpha = 0.8f), colors.primary, Icons.Default.Sync)
         SyncState.SUCCESS -> Triple(AppTheme.status.successContainer, AppTheme.status.success, Icons.Default.CloudDone)
         SyncState.ERROR -> Triple(colors.errorContainer.copy(alpha = 0.8f), colors.error, Icons.Default.CloudOff)
         SyncState.IDLE -> Triple(colors.surfaceVariant.copy(alpha = 0.7f), colors.primary, Icons.Default.CloudSync)
     }
-    IconButton(onClick = onSyncNow, enabled = !isSyncing, modifier = Modifier.testTag("btn_quick_cloud_sync")) {
+    IconButton(onClick = if (syncState == null) onOpenSettings else onSyncNow, enabled = !isSyncing, modifier = Modifier.testTag("btn_quick_cloud_sync")) {
         Surface(shape = RoundedCornerShape(12.dp), color = container, modifier = Modifier.size(40.dp)) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = icon,
-                    contentDescription = stringResource(R.string.task_list_top_bars_09),
+                    contentDescription = if (syncState == null) "همگام‌سازی ابری فعال نیست؛ تنظیمات" else stringResource(R.string.task_list_top_bars_09),
                     tint = tint,
                     modifier = Modifier.size(20.dp).then(if (isSyncing) Modifier.rotate(spin) else Modifier)
                 )

@@ -10,6 +10,7 @@ import com.example.ai.DayPlanner
 import com.example.ai.LocalSecretary
 import com.example.ai.ChatRole
 import com.example.ai.GeminiAiAssistant
+import com.example.ai.SecretaryGreeting
 import com.example.ai.UniversalAiClient
 import com.example.calendar.JalaliDate
 import com.example.calendar.PersianText
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -87,40 +89,19 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
     // Secretary chat
     // ---------------------------------------------------------------------------------------------
 
-    fun initSecretaryGreetingIfNeeded() {
-        viewModelScope.launch {
-            if (aiChatDao.getAllMessagesSync().isNotEmpty()) return@launch
-            aiChatDao.insertMessage(assistantMessage(buildGreeting()))
-        }
-    }
+    /** The opening message of an empty chat, always computed from today's tasks (never stored). */
+    val secretaryGreeting: StateFlow<String> =
+        combine(repository.getAllTasks(), today) { tasks, day -> SecretaryGreeting.build(tasks, day) }.state("")
 
     /**
-     * Reads tasks straight from the repository: at start-up the StateFlows above have no
-     * collectors yet, so their values would still be empty and the greeting would wrongly say
-     * there is nothing planned today.
+     * Older versions stored a greeting as the first chat message, where it went stale the next
+     * day. A history made only of such assistant messages (no user message) is cleared; the live
+     * [secretaryGreeting] replaces it.
      */
-    private suspend fun buildGreeting(): String {
-        val todayDate = today.value
-        val todayStr = todayDate.formatNumeric(false)
-        val all = repository.getAllTasksSync()
-        val tasks = all.filter { it.dueDateJalali == todayStr }
-        val pending = tasks.count { !it.isCompleted }
-        val completed = tasks.count { it.isCompleted }
-        val overdue = all.count { !it.isCompleted && isBefore(it.dueDateJalali, todayDate) }
-        return buildString {
-            appendLine("سلام و درود! من دستیار و منشی هوشمند اختصاصی شما در **GMTask** هستم. 🤖✨")
-            appendLine("📅 امروز: **${todayDate.formatDetailed()}**")
-            appendLine()
-            if (tasks.isEmpty()) {
-                appendLine("📌 در حال حاضر برای امروز برنامه فعالی ثبت نشده است. مایلید جلسات، قرارهای کاری یا وظایف جدید را با هم زمان‌بندی کنیم؟")
-            } else {
-                appendLine("📊 **گزارش راهبردی و وضعیت روزانه شما:**")
-                appendLine("• وظایف در انتظار امروز: **$pending** مورد")
-                appendLine("• وظایف انجام‌شده: **$completed** مورد")
-                if (overdue > 0) appendLine("• وظایف معوقه نیازمند اقدام: **$overdue** مورد ⚠️")
-                appendLine()
-                appendLine("من برای تحلیل اولویت‌ها، تدوین جدول زمان‌بندی ساعت‌به‌ساعت، تقسیم کارهای سنگین و حفظ تمرکز حداکثری در خدمت شما هستم. از دکمه‌های سریع زیر یا پیام صوتی و متنی استفاده کنید!")
-            }
+    fun initSecretaryGreetingIfNeeded() {
+        viewModelScope.launch {
+            val stored = aiChatDao.getAllMessagesSync()
+            if (stored.isNotEmpty() && stored.none { it.role == ROLE_USER }) aiChatDao.clearAllMessages()
         }
     }
 
@@ -194,7 +175,6 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
     fun clearSecretaryChat() {
         viewModelScope.launch {
             aiChatDao.clearAllMessages()
-            aiChatDao.insertMessage(assistantMessage(buildGreeting()))
         }
     }
 

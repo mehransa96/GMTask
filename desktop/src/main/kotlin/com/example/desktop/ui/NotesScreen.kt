@@ -38,6 +38,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material3.FilterChip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -59,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import com.example.calendar.JalaliCalendar
 import com.example.calendar.JalaliDate
 import com.example.calendar.PersianText
+import com.example.util.Tags
 import com.example.data.NoteEntity
 import com.example.data.TaskCategories
 import com.example.desktop.AppState
@@ -69,10 +72,15 @@ private val NOTE_COLORS = listOf("#3B82F6", "#10B981", "#F59E0B", "#EF4444", "#8
 fun NotesScreen(state: AppState) {
     val notes by state.repository.notes.collectAsState()
     var query by remember { mutableStateOf("") }
+    var tag by remember { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf<NoteEntity?>(null) }
     val today = remember { JalaliCalendar.now() }
-    val visible = remember(notes, query) {
+    val tagCounts = remember(notes) { Tags.counts(notes.map { it.tags }) }
+    // A tag that no note carries any more (last one deleted or edited) stops filtering.
+    val activeTag = tag?.takeIf { t -> tagCounts.any { Tags.key(it.first) == Tags.key(t) } }
+    val visible = remember(notes, query, activeTag) {
         notes.filter { query.isBlank() || PersianText.matchesSearch("${it.title} ${it.content} ${it.tags}", query) }
+            .filter { n -> activeTag?.let { Tags.has(n.tags, it) } ?: true }
             .sortedByDescending { it.updatedAt }
     }
 
@@ -92,7 +100,23 @@ fun NotesScreen(state: AppState) {
                 singleLine = true, shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp)
             )
-            Spacer(Modifier.height(16.dp))
+            if (tagCounts.isNotEmpty()) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 28.dp, vertical = 10.dp)
+                ) {
+                    FilterChip(selected = activeTag == null, onClick = { tag = null }, label = { Text("همه برچسب‌ها") })
+                    tagCounts.forEach { (name, count) ->
+                        FilterChip(
+                            selected = activeTag == name,
+                            onClick = { tag = if (activeTag == name) null else name },
+                            label = { Text("#$name  ${fa(count)}") }
+                        )
+                    }
+                }
+            } else {
+                Spacer(Modifier.height(16.dp))
+            }
             if (visible.isEmpty()) {
                 EmptyState(Icons.Outlined.EditNote, "یادداشتی نیست", "ایده‌ها، صورت‌جلسه‌ها و فهرست‌هایتان را اینجا بنویسید.")
             } else {
@@ -111,7 +135,7 @@ fun NotesScreen(state: AppState) {
             NoteEditor(
                 note = n,
                 onSave = { edit -> state.io { state.repository.saveNoteEdits(n, edit) }; editing = null },
-                onDelete = { state.io { state.repository.deleteNote(n) }; editing = null },
+                onDelete = { state.deleteNoteWithUndo(n); editing = null },
                 onClose = { editing = null },
                 modifier = Modifier.width(440.dp).fillMaxHeight()
             )
@@ -140,7 +164,7 @@ private fun NoteCard(note: NoteEntity, selected: Boolean, onClick: () -> Unit) {
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 JalaliDate.parse(note.dateJalali)?.let { MetaChip(fa("${it.day} ${it.getMonthName()}")) }
-                note.tags.split(',').map { it.trim() }.filter { it.isNotEmpty() }.take(3).forEach { MetaChip("#$it") }
+                Tags.parse(note.tags).take(3).forEach { MetaChip("#$it", color = MaterialTheme.colorScheme.primary) }
             }
         }
     }
@@ -155,7 +179,7 @@ private fun NoteEditor(note: NoteEntity, onSave: (edit: (NoteEntity) -> NoteEnti
     var date by remember(note.id, note.syncId) { mutableStateOf(JalaliDate.parse(note.dateJalali) ?: JalaliCalendar.now()) }
     fun save() {
         if (content.isBlank() && title.isBlank()) return
-        val t = title.trim(); val c = content.trim(); val g = tags.trim(); val col = color; val d = date.formatNumeric(false)
+        val t = title.trim(); val c = content.trim(); val g = Tags.format(Tags.parse(tags)); val col = color; val d = date.formatNumeric(false)
         onSave { current -> current.copy(title = t, content = c, tags = g, tagColorHex = col, dateJalali = d) }
     }
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = modifier.onPreviewKeyEvent { e ->

@@ -174,7 +174,7 @@ fun TasksScreen(state: AppState) {
                                 selected = editing?.id == task.id,
                                 onToggle = { state.io { state.repository.setCompleted(task, !task.isCompleted) } },
                                 onOpen = { editing = task },
-                                onDelete = { state.io { state.repository.deleteTask(task) }; if (editing?.id == task.id) editing = null }
+                                onDelete = { state.deleteTasksWithUndo(listOf(task)); if (editing?.id == task.id) editing = null }
                             )
                         }
                     }
@@ -190,7 +190,7 @@ fun TasksScreen(state: AppState) {
                     TaskEditor(
                         task = t,
                         onSave = { edit -> val snapshot = t; state.io { state.repository.saveEdits(snapshot, edit) }; editing = null },
-                        onDelete = { state.io { state.repository.deleteTask(t) }; editing = null },
+                        onDelete = { state.deleteTasksWithUndo(listOf(t)); editing = null },
                         onClose = { editing = null },
                         modifier = Modifier.width(420.dp).fillMaxHeight()
                     )
@@ -274,6 +274,7 @@ fun TaskRow(
                         if (isOverdue(task, today)) MetaChip("عقب‌افتاده", color = scheme.error)
                         if (task.recurrence != TaskRecurrence.NONE) MetaChip(task.recurrence.titleFa, Icons.Outlined.Repeat)
                         if (task.hasAlarm) Icon(Icons.Outlined.AlarmOn, contentDescription = "یادآور", tint = scheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                        com.example.util.Tags.parse(task.tags).take(3).forEach { MetaChip("#$it", color = scheme.primary) }
                     }
                 }
             }

@@ -27,7 +27,8 @@ data class JalaliDate(
 
     fun getMonthName(): String = JalaliCalendar.monthName(month)
 
-    fun formatDetailed(): String = "${getDayOfWeekName()}، $day ${getMonthName()} $year"
+    /** "چهارشنبه، ۸ مهر ۱۴۰۵" (Persian digits: it is shown to users and read in Persian text). */
+    fun formatDetailed(): String = toPersianDigits("${getDayOfWeekName()}، $day ${getMonthName()} $year")
 
     fun getDayOfWeekName(): String = JalaliCalendar.weekdayName(dayOfWeek())
 

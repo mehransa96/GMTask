@@ -206,4 +206,32 @@ class DesktopRepositoryTest {
         assertEquals(listOf("old" to ""), legacy.allTasks().map { it.title to it.tags })
         legacy.close()
     }
+
+    @Test
+    fun undoingADeletionRestoresTheRowsAndCancelsTheirTombstones() {
+        val a = store.taskById(repo.saveTask(TaskEntity(title = "a", dueDateJalali = "1405/07/08", tags = "x")))!!
+        val b = store.taskById(repo.saveTask(TaskEntity(title = "b", dueDateJalali = "1405/07/09")))!!
+        repo.deleteTasks(listOf(a, b))
+        assertEquals(2, store.tombstones().size)
+
+        now += 10
+        repo.restoreTasks(listOf(a, b))
+        val restored = store.allTasks().sortedBy { it.title }
+        assertEquals(listOf("a" to a.syncId, "b" to b.syncId), restored.map { it.title to it.syncId })
+        assertEquals("x", restored.first().tags)
+        assertTrue(restored.all { it.isDirty })
+        assertTrue(store.tombstones().isEmpty())
+
+        // Restoring twice (double click) does not duplicate.
+        repo.restoreTasks(listOf(a))
+        assertEquals(2, store.allTasks().size)
+
+        val n = com.example.data.NoteEntity(title = "n", content = "c", dateJalali = "1405/07/08")
+        repo.saveNote(n)
+        val savedNote = store.allNotes().single { it.title == "n" }
+        repo.deleteNote(savedNote)
+        repo.restoreNote(savedNote)
+        assertEquals(listOf(savedNote.syncId), store.allNotes().filter { it.title == "n" }.map { it.syncId })
+        assertTrue(store.tombstones().isEmpty())
+    }
 }
