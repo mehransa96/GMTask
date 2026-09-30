@@ -1,0 +1,73 @@
+package com.example.security
+
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.lifecycle.Lifecycle
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.example.AppContainer
+import com.example.MainActivity
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * App lock on a device: while locked no app content is composed, the lock survives an activity
+ * recreation (rotation), and with a 0-minute timeout the app locks again after going to the
+ * background.
+ */
+@RunWith(AndroidJUnit4::class)
+class AppLockInstrumentedTest {
+    @get:Rule
+    val compose = createEmptyComposeRule()
+
+    private val container = AppContainer.from(InstrumentationRegistry.getInstrumentation().targetContext)
+    private val lock = container.appLock
+    private val timeoutMs = 15_000L
+
+    private val lockScreen = hasTestTag("btn_biometric_unlock")
+    private val appContent = hasTestTag("fab_add_task") or hasTestTag("auth_welcome_dialog")
+
+    private fun visible(m: androidx.compose.ui.test.SemanticsMatcher) =
+        compose.onAllNodes(m).fetchSemanticsNodes().isNotEmpty()
+
+    private fun waitVisible(m: androidx.compose.ui.test.SemanticsMatcher) = compose.waitUntil(timeoutMs) { visible(m) }
+
+    @Before
+    fun enableLock() = runBlocking {
+        container.preferences.setBiometricLockEnabled(true)
+        container.preferences.setAutoLockTimeoutMinutes(0)
+        lock.lockNow()
+    }
+
+    @After
+    fun disableLock() = runBlocking {
+        container.preferences.setBiometricLockEnabled(false)
+        lock.unlock()
+    }
+
+    @Test
+    fun lockedAppShowsNoContentSurvivesRecreationAndRelocksAfterBackground() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            waitVisible(lockScreen)
+            assertTrue("app content composed while locked", !visible(appContent))
+
+            scenario.recreate()
+            waitVisible(lockScreen)
+            assertTrue("rotation revealed app content", !visible(appContent))
+
+            lock.unlock()
+            waitVisible(appContent)
+
+            scenario.moveToState(Lifecycle.State.CREATED) // onStop: backgrounded
+            scenario.moveToState(Lifecycle.State.RESUMED) // onStart: 0-minute timeout -> lock
+            waitVisible(lockScreen)
+            assertTrue(!visible(appContent))
+        }
+    }
+}
