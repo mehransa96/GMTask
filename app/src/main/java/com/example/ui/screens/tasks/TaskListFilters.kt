@@ -50,6 +50,8 @@ import com.example.ui.TaskStatusFilter
 import com.example.ui.theme.CategoryGeneral
 import com.example.ui.theme.PrimaryBlue
 import com.example.ui.util.pressScaleEffect
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 @Immutable
 internal data class CategoryChipItem(val name: String, val icon: ImageVector, val color: Color)
@@ -75,7 +77,7 @@ internal fun TaskSearchField(
     OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
-        placeholder = { Text("جستجو در وظایف...", fontSize = 13.sp) },
+        placeholder = { Text(stringResource(R.string.task_list_filters_01), fontSize = 13.sp) },
         leadingIcon = {
             Icon(
                 Icons.Default.Search,

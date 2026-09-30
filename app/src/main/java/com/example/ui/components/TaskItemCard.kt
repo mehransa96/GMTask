@@ -37,6 +37,8 @@ import com.example.data.TaskPriority
 import com.example.data.TaskRecurrence
 import com.example.ui.theme.*
 import com.example.ui.util.pressScaleEffect
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 /** Current minute of the day, updated on each minute boundary so deadline chips stay live. */
 @Composable
@@ -161,7 +163,7 @@ fun TaskItemCard(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "حذف وظیفه",
+                            text = stringResource(R.string.task_item_card_01),
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp
@@ -557,7 +559,7 @@ fun TaskItemCard(
                                             modifier = Modifier.size(12.dp)
                                         )
                                         Text(
-                                            text = "انجام شد",
+                                            text = stringResource(R.string.notification_action_done),
                                             color = LowEmerald,
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold

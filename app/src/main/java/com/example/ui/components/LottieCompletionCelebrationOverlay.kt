@@ -27,6 +27,7 @@ import androidx.compose.ui.zIndex
 import com.airbnb.lottie.compose.*
 import com.example.R
 import kotlinx.coroutines.delay
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun LottieCompletionCelebrationOverlay(
@@ -169,7 +170,7 @@ fun LottieCompletionCelebrationOverlay(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Text(
-                        text = "عالی بود! همه وظایف انجام شد 🎉",
+                        text = stringResource(R.string.lottie_completion_celebration_overlay_01),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -179,7 +180,7 @@ fun LottieCompletionCelebrationOverlay(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
-                        text = "شما تمام کارهای امروز را با موفقیت به پایان رساندید. زمان فوق‌العاده‌ای برای استراحت و جشن گرفتن بهره‌وری امروز است!",
+                        text = stringResource(R.string.lottie_completion_celebration_overlay_02),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -202,7 +203,7 @@ fun LottieCompletionCelebrationOverlay(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "متشکرم، ادامه می‌دهم",
+                            text = stringResource(R.string.lottie_completion_celebration_overlay_03),
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp
                         )

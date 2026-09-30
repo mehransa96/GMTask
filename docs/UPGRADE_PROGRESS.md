@@ -47,14 +47,23 @@ rounds are in `ENGINEERING_AUDIT.md`; decisions in `ARCHITECTURE_DECISIONS.md`; 
 | Emulator job needs disk: runner toolchains removed, 4 GB AVD data partition | CI log (`Not enough space to create userdata partition`) |
 | Version 1.0.0 (versionCode 4), `CHANGELOG.md` | — |
 
+### Slice 4 (M7 device coverage, M5 strings)
+
+| Item | Evidence |
+|---|---|
+| Reminder scheduling verified on a device: schedule, cancel on complete/delete, reschedule on reopen, alarm toggle, no past reminders, notification worker posts only for live tasks | `ReminderInstrumentedTest` (emulator) |
+| Widget list follows priority edits and the account wipe | `WidgetFactoryInstrumentedTest` (emulator) |
+| App lock verified: no content composed while locked, survives recreation, relocks after background with a 0-minute timeout; without a device credential the app is not locked out | `AppLockInstrumentedTest` (emulator, temporary PIN) |
+| 294 static `Text("…")` strings from 51 screens moved to `strings.xml` | typecheck + emulator smoke test (23/23) |
+
 ## Active milestone
 
-M5 (UI/UX system): string resources screen by screen (system surfaces done); heatmap scale into theme tokens.
+M5 (UI/UX system): remaining strings (templated texts, labels, toasts, content descriptions); heatmap scale into theme tokens.
 
 ## Known blockers (environment / external)
 
 - **Google sign-in**: needs the Firebase project's web OAuth client id (from `google-services.json`) and a Credential Manager flow; the id is not in the repository.
-- **Device verification**: instrumented tests and the smoke test run on an emulator in CI; app-lock lifecycle, reminder delivery after reboot/timezone change and widget refresh are still not automated.
+- **Device verification**: 23 instrumented tests run on an emulator in CI (smoke, reminders, widget, app lock); reboot/timezone receivers and the biometric prompt UI are still not automated.
 - **Room schema file in the repo**: CI exports and verifies it (`MigrationChainTest`), but downloading the artifact is blocked by the agent network policy, so it is not committed yet.
 - **Release signing secrets**: `GMTASK_KEYSTORE_*` must be added in GitHub → Settings → Secrets (the Actions secrets API is blocked for the agent). Until then release APKs use the debug key.
 

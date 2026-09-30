@@ -27,6 +27,8 @@ import com.example.calendar.JalaliCalendar
 import com.example.sync.SyncState
 import com.example.sync.SyncStatus
 import java.util.Date
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 @Composable
 fun FirebaseCloudSyncCard(
@@ -130,13 +132,13 @@ fun FirebaseCloudSyncCard(
 
                     Column {
                         Text(
-                            text = "همگام‌سازی ابری فایربیس (چند دستگاهی)",
+                            text = stringResource(R.string.firebase_cloud_sync_card_01),
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "پشتیبان آنلاین و هماهنگی همزمان",
+                            text = stringResource(R.string.firebase_cloud_sync_card_02),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -177,7 +179,7 @@ fun FirebaseCloudSyncCard(
 
             // Explanation
             Text(
-                text = "وظایف و یادداشت‌ها در فضای اختصاصی حساب شما ذخیره می‌شوند و فقط خود شما به آن دسترسی دارید. با ورود به همین حساب در دستگاه‌های دیگر، اطلاعات به‌طور خودکار هماهنگ می‌شود. بدون اینترنت هم همه‌چیز کار می‌کند و تغییرات پس از اتصال ارسال می‌شوند.",
+                text = stringResource(R.string.firebase_cloud_sync_card_03),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 lineHeight = 20.sp
@@ -205,7 +207,7 @@ fun FirebaseCloudSyncCard(
                     Spacer(modifier = Modifier.width(10.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "حساب همگام‌سازی",
+                            text = stringResource(R.string.firebase_cloud_sync_card_04),
                             fontSize = 11.5.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -235,12 +237,12 @@ fun FirebaseCloudSyncCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "همگام‌سازی زنده و خودکار (Realtime)",
+                        text = stringResource(R.string.firebase_cloud_sync_card_05),
                         fontWeight = FontWeight.Medium,
                         fontSize = 13.5.sp
                     )
                     Text(
-                        text = "به‌روزرسانی آنی تغییرات هنگام افزودن یا انجام وظایف",
+                        text = stringResource(R.string.firebase_cloud_sync_card_06),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 11.sp
@@ -328,7 +330,7 @@ fun FirebaseCloudSyncCard(
                 ) {
                     Icon(Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("پشتیبان ابری", fontSize = 11.5.sp)
+                    Text(stringResource(R.string.firebase_cloud_sync_card_07), fontSize = 11.5.sp)
                 }
 
                 OutlinedButton(
@@ -341,7 +343,7 @@ fun FirebaseCloudSyncCard(
                 ) {
                     Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("بازیابی", fontSize = 11.5.sp)
+                    Text(stringResource(R.string.firebase_cloud_sync_card_08), fontSize = 11.5.sp)
                 }
             }
         }
@@ -352,10 +354,10 @@ fun FirebaseCloudSyncCard(
         AlertDialog(
             onDismissRequest = { showRestoreConfirmDialog = false },
             icon = { Icon(Icons.Default.CloudDownload, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-            title = { Text("بازیابی اطلاعات از فضای ابری", fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(R.string.firebase_cloud_sync_card_09), fontWeight = FontWeight.Bold) },
             text = {
                 Text(
-                    text = "با تایید این عملیات، تمامی وظایف و یادداشت‌های ذخیره‌شده در فضای ابری فایربیس دریافت شده و با اطلاعات جاری دستگاه ادغام خواهند شد. آیا ادامه می‌دهید؟",
+                    text = stringResource(R.string.firebase_cloud_sync_card_10),
                     style = MaterialTheme.typography.bodyMedium,
                     lineHeight = 22.sp
                 )
@@ -368,12 +370,12 @@ fun FirebaseCloudSyncCard(
                     },
                     modifier = Modifier.testTag("confirm_cloud_restore_button")
                 ) {
-                    Text("شروع بازیابی")
+                    Text(stringResource(R.string.firebase_cloud_sync_card_11))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showRestoreConfirmDialog = false }) {
-                    Text("انصراف")
+                    Text(stringResource(R.string.add_task_bottom_sheet_18))
                 }
             }
         )

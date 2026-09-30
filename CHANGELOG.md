@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Device tests for reminders (scheduling and notification worker), the home-screen widget and
+  the app lock now run on an Android emulator in CI (23 instrumented tests).
+- 294 on-screen texts moved from code to `strings.xml` (groundwork for translations).
+
 ## 1.0.0 — 2026-09-29
 
 First stable release. Everything below is verified by automated tests (JVM, Firestore emulator

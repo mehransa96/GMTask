@@ -56,6 +56,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import com.example.ui.screens.SecretaryTab
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 /**
  * Tab 3: Quick NLP & Voice Task Dictation (Existing upgraded parser).
@@ -149,7 +151,7 @@ internal fun NlpTaskDictationTab(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "تبدیل متن و گفتار به تسک هوشمند",
+                        text = stringResource(R.string.nlp_task_dictation_tab_01),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -158,7 +160,7 @@ internal fun NlpTaskDictationTab(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "کارهای خود را به زبان عامیانه بنویسید یا از پیشنهادهای آماده زیر استفاده کنید:",
+                    text = stringResource(R.string.nlp_task_dictation_tab_02),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -199,7 +201,7 @@ internal fun NlpTaskDictationTab(
                 OutlinedTextField(
                     value = userInput,
                     onValueChange = { userInput = it },
-                    placeholder = { Text("متن وظیفه را بنویسید یا دکمه میکروفون را لمس کنید...") },
+                    placeholder = { Text(stringResource(R.string.nlp_task_dictation_tab_03)) },
                     maxLines = 3,
                     trailingIcon = {
                         IconButton(
@@ -248,11 +250,11 @@ internal fun NlpTaskDictationTab(
                                 strokeWidth = 2.dp
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("در حال تحلیل...", fontSize = 13.sp)
+                            Text(stringResource(R.string.gemini_smart_task_input_bar_04), fontSize = 13.sp)
                         } else {
                             Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("تحلیل متن", fontSize = 13.sp)
+                            Text(stringResource(R.string.nlp_task_dictation_tab_04), fontSize = 13.sp)
                         }
                     }
 
@@ -262,7 +264,7 @@ internal fun NlpTaskDictationTab(
                     ) {
                         Icon(Icons.Default.Mic, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("دستور صوتی", fontSize = 13.sp)
+                        Text(stringResource(R.string.nlp_task_dictation_tab_05), fontSize = 13.sp)
                     }
                 }
             }
@@ -350,14 +352,14 @@ internal fun NlpTaskDictationTab(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "پیش‌نمایش تعاملی وظیفه",
+                                text = stringResource(R.string.nlp_task_dictation_tab_06),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
                         Text(
-                            text = "قابل ویرایش با لمس",
+                            text = stringResource(R.string.nlp_task_dictation_tab_07),
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -368,7 +370,7 @@ internal fun NlpTaskDictationTab(
                     OutlinedTextField(
                         value = editTitle,
                         onValueChange = { editTitle = it },
-                        label = { Text("عنوان وظیفه") },
+                        label = { Text(stringResource(R.string.voice_result_content_02)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -399,7 +401,7 @@ internal fun NlpTaskDictationTab(
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Column {
-                                    Text("تاریخ (لمس برای تغییر)", fontSize = 10.sp, color = MaterialTheme.colorScheme.primary)
+                                    Text(stringResource(R.string.nlp_task_dictation_tab_08), fontSize = 10.sp, color = MaterialTheme.colorScheme.primary)
                                     Text(
                                         text = editDateJalali.ifBlank { "انتخاب تاریخ" },
                                         style = MaterialTheme.typography.bodySmall,
@@ -442,7 +444,7 @@ internal fun NlpTaskDictationTab(
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Column {
-                                    Text("ساعت (لمس برای تغییر)", fontSize = 10.sp, color = MaterialTheme.colorScheme.secondary)
+                                    Text(stringResource(R.string.nlp_task_dictation_tab_09), fontSize = 10.sp, color = MaterialTheme.colorScheme.secondary)
                                     Text(
                                         text = editDueTime ?: "بدون ساعت",
                                         style = MaterialTheme.typography.bodySmall,
@@ -455,7 +457,7 @@ internal fun NlpTaskDictationTab(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    Text("اولویت استخراج‌شده (لمس برای تغییر)", style = MaterialTheme.typography.labelSmall)
+                    Text(stringResource(R.string.nlp_task_dictation_tab_10), style = MaterialTheme.typography.labelSmall)
                     Spacer(modifier = Modifier.height(4.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -510,7 +512,7 @@ internal fun NlpTaskDictationTab(
                     ) {
                         Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("تایید و ذخیره در وظایف")
+                        Text(stringResource(R.string.nlp_task_dictation_tab_11))
                     }
                 }
             }
@@ -521,11 +523,11 @@ internal fun NlpTaskDictationTab(
             Snackbar(
                 action = {
                     TextButton(onClick = { isSavedSnackbar = false }) {
-                        Text("باشه")
+                        Text(stringResource(R.string.nlp_task_dictation_tab_12))
                     }
                 }
             ) {
-                Text("وظیفه با موفقیت ذخیره و در برنامه‌ریزی درج گردید.")
+                Text(stringResource(R.string.nlp_task_dictation_tab_13))
             }
         }
     }

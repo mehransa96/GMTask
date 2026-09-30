@@ -25,6 +25,8 @@ import com.example.auth.FirebaseAuthManager
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 @Composable
 fun FirebaseAuthCard(
@@ -131,7 +133,7 @@ fun FirebaseAuthCard(
                                     modifier = Modifier.padding(2.dp)
                                 ) {
                                     Text(
-                                        text = "متصل",
+                                        text = stringResource(R.string.firebase_auth_card_01),
                                         color = AppTheme.status.success,
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
@@ -166,7 +168,7 @@ fun FirebaseAuthCard(
                     ) {
                         Icon(Icons.Default.Logout, contentDescription = null, modifier = Modifier.size(14.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("خروج", fontSize = 11.5.sp)
+                        Text(stringResource(R.string.firebase_auth_card_02), fontSize = 11.5.sp)
                     }
                 } else {
                     Button(
@@ -182,7 +184,7 @@ fun FirebaseAuthCard(
                     ) {
                         Icon(Icons.Default.Login, contentDescription = null, modifier = Modifier.size(15.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("ورود با ایمیل", fontSize = 11.5.sp)
+                        Text(stringResource(R.string.firebase_auth_card_03), fontSize = 11.5.sp)
                     }
                 }
             }
@@ -220,7 +222,7 @@ fun FirebaseAuthCard(
                         } else {
                             Icon(Icons.Default.LockReset, contentDescription = null, modifier = Modifier.size(15.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("تغییر کلمه عبور", fontSize = 11.5.sp)
+                            Text(stringResource(R.string.firebase_auth_card_04), fontSize = 11.5.sp)
                         }
                     }
                 }
@@ -243,7 +245,7 @@ fun FirebaseAuthCard(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "با ورود به حساب ایمیل فایربیس، وظایف و یادداشت‌های شما با امنیت بالا در فضای ابری ذخیره شده و روی تمام دستگاه‌های شما در دسترس خواهند بود.",
+                            text = stringResource(R.string.firebase_auth_card_05),
                             style = MaterialTheme.typography.bodySmall,
                             fontSize = 11.sp,
                             lineHeight = 16.sp,
@@ -268,7 +270,7 @@ fun FirebaseAuthCard(
                     ) {
                         Icon(Icons.Default.PersonAdd, contentDescription = null, modifier = Modifier.size(15.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("ثبت‌نام کاربر جدید", fontSize = 11.5.sp)
+                        Text(stringResource(R.string.firebase_auth_card_06), fontSize = 11.5.sp)
                     }
 
                     Button(
@@ -281,7 +283,7 @@ fun FirebaseAuthCard(
                     ) {
                         Icon(Icons.Default.Login, contentDescription = null, modifier = Modifier.size(15.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("ورود با ایمیل", fontSize = 11.5.sp)
+                        Text(stringResource(R.string.firebase_auth_card_03), fontSize = 11.5.sp)
                     }
                 }
             }

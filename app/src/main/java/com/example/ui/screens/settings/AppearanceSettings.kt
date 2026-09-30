@@ -15,6 +15,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.calendar.PersianText
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 @Composable
 internal fun AppearanceSettingsSection(
@@ -46,7 +48,7 @@ internal fun AppearanceSettingsSection(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text("اندازه قلم", fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.appearance_settings_01), fontWeight = FontWeight.SemiBold)
             Text(percent, fontWeight = FontWeight.Bold)
         }
         Slider(

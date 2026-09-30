@@ -62,6 +62,8 @@ import com.example.calendar.PersianHolidays
 import com.example.sync.SyncState
 import com.example.ui.components.GMTaskBrandHeader
 import com.example.ui.theme.LowEmerald
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 /** Top bar shown while tasks are multi-selected. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -150,13 +152,13 @@ internal fun TaskListTopBar(
             if (isFocusMode) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = "حالت تمرکز عمیق",
+                        text = stringResource(R.string.focus_mode_banner_01),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = "فقط اولویت بالا • موعد امروز",
+                        text = stringResource(R.string.task_list_top_bars_01),
                         style = MaterialTheme.typography.labelSmall,
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)

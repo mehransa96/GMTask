@@ -37,6 +37,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.auth.FirebaseAuthManager
 import kotlinx.coroutines.launch
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 enum class EmailAuthTab {
     LOGIN,
@@ -186,7 +188,7 @@ fun EmailAuthDialog(
                                 successMessage = null
                                 currentTab = EmailAuthTab.LOGIN
                             },
-                            text = { Text("ورود به حساب", fontWeight = FontWeight.SemiBold) }
+                            text = { Text(stringResource(R.string.auth_welcome_dialog_05), fontWeight = FontWeight.SemiBold) }
                         )
                         Tab(
                             selected = currentTab == EmailAuthTab.SIGNUP,
@@ -195,7 +197,7 @@ fun EmailAuthDialog(
                                 successMessage = null
                                 currentTab = EmailAuthTab.SIGNUP
                             },
-                            text = { Text("ثبت‌نام جدید", fontWeight = FontWeight.SemiBold) }
+                            text = { Text(stringResource(R.string.auth_welcome_dialog_06), fontWeight = FontWeight.SemiBold) }
                         )
                     }
                 }
@@ -265,7 +267,7 @@ fun EmailAuthDialog(
                     OutlinedTextField(
                         value = nameInput,
                         onValueChange = { nameInput = it; errorMessage = null },
-                        label = { Text("نام و نام خانوادگی (اختیاری)") },
+                        label = { Text(stringResource(R.string.email_auth_dialog_01)) },
                         leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
@@ -290,7 +292,7 @@ fun EmailAuthDialog(
                         emailInput = it
                         errorMessage = null
                     },
-                    label = { Text("نشانی ایمیل") },
+                    label = { Text(stringResource(R.string.email_auth_dialog_02)) },
                     placeholder = { Text("example@gmail.com") },
                     leadingIcon = { Icon(Icons.Default.Email, contentDescription = null) },
                     trailingIcon = {
@@ -324,8 +326,8 @@ fun EmailAuthDialog(
                             passwordInput = it
                             errorMessage = null
                         },
-                        label = { Text("کلمه عبور") },
-                        placeholder = { Text("حداقل ۶ نویسه") },
+                        label = { Text(stringResource(R.string.auth_welcome_dialog_08)) },
+                        placeholder = { Text(stringResource(R.string.email_auth_dialog_03)) },
                         leadingIcon = { Icon(Icons.Default.VpnKey, contentDescription = null) },
                         trailingIcon = {
                             IconButton(onClick = { isPasswordVisible = !isPasswordVisible }) {
@@ -360,7 +362,7 @@ fun EmailAuthDialog(
                                 confirmPasswordInput = it
                                 errorMessage = null
                             },
-                            label = { Text("تکرار کلمه عبور") },
+                            label = { Text(stringResource(R.string.email_auth_dialog_04)) },
                             leadingIcon = { Icon(Icons.Default.LockClock, contentDescription = null) },
                             trailingIcon = {
                                 IconButton(onClick = { isConfirmPasswordVisible = !isConfirmPasswordVisible }) {
@@ -404,7 +406,7 @@ fun EmailAuthDialog(
                                 contentPadding = PaddingValues(0.dp)
                             ) {
                                 Text(
-                                    text = "فراموشی کلمه عبور؟",
+                                    text = stringResource(R.string.email_auth_dialog_05),
                                     fontSize = 12.sp,
                                     color = MaterialTheme.colorScheme.primary
                                 )
@@ -545,7 +547,7 @@ fun EmailAuthDialog(
                     ) {
                         Icon(Icons.Default.PersonOutline, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("ادامه به عنوان کاربر مهمان (آفلاین)", fontSize = 12.sp)
+                        Text(stringResource(R.string.email_auth_dialog_06), fontSize = 12.sp)
                     }
                 }
             }

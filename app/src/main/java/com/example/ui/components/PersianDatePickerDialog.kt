@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.calendar.JalaliCalendar
 import com.example.calendar.JalaliDate
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 @Composable
 fun PersianDatePickerDialog(
@@ -52,7 +54,7 @@ fun PersianDatePickerDialog(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "انتخاب تاریخ شمسی",
+                    text = stringResource(R.string.persian_date_picker_dialog_01),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
@@ -203,7 +205,7 @@ fun PersianDatePickerDialog(
                 } else if (isSelectedDayFriday) {
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "☕ جمعه (تعطیلی هفتگی)",
+                        text = stringResource(R.string.persian_date_picker_dialog_02),
                         style = MaterialTheme.typography.bodySmall,
                         color = holidayColor,
                         fontWeight = FontWeight.Medium
@@ -217,7 +219,7 @@ fun PersianDatePickerDialog(
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text("انصراف")
+                        Text(stringResource(R.string.add_task_bottom_sheet_18))
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
@@ -225,7 +227,7 @@ fun PersianDatePickerDialog(
                             onDateSelected(JalaliDate(selectedYear, selectedMonth, selectedDay))
                         }
                     ) {
-                        Text("تایید")
+                        Text(stringResource(R.string.persian_date_picker_dialog_03))
                     }
                 }
             }

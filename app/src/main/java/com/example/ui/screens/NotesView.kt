@@ -46,6 +46,8 @@ import com.example.ui.components.CreatorTagBadge
 import com.example.ui.components.EmptyNotesState
 import com.example.ui.components.PersianDatePickerDialog
 import com.example.ui.util.*
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 val NOTE_PRESET_COLORS = listOf(
     "#3B82F6", // Blue
@@ -182,7 +184,7 @@ fun NotesView(
                     }
                     Column {
                         Text(
-                            text = "GMTask یادداشت‌ها",
+                            text = stringResource(R.string.notes_view_01),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 15.sp,
@@ -289,7 +291,7 @@ fun NotesView(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("note_search_input"),
-                placeholder = { Text("جستجو در عنوان، متن، تگ یا تاریخ...", fontSize = 13.sp) },
+                placeholder = { Text(stringResource(R.string.notes_view_02), fontSize = 13.sp) },
                 leadingIcon = {
                     Icon(Icons.Default.Search, contentDescription = "جستجو", modifier = Modifier.size(20.dp))
                 },
@@ -452,7 +454,7 @@ fun NotesView(
                                         appendLine()
                                         append(note.content)
                                     }
-                                    val clip = ClipData.newPlainText("یادداشت GMTask", fullText)
+                                    val clip = ClipData.newPlainText(context.getString(R.string.notes_view_03), fullText)
                                     clipboard.setPrimaryClip(clip)
                                     Toast.makeText(context, "یادداشت در کلیپ‌بورد کپی شد", Toast.LENGTH_SHORT).show()
                                 }
@@ -529,7 +531,7 @@ fun NotesView(
     noteToDelete?.let { note ->
         AlertDialog(
             onDismissRequest = { noteToDelete = null },
-            title = { Text("حذف یادداشت", fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(R.string.notes_view_04), fontWeight = FontWeight.Bold) },
             text = { Text("آیا از حذف یادداشت «${note.title.ifBlank { note.content.take(25) }}» اطمینان دارید؟") },
             confirmButton = {
                 TextButton(
@@ -540,12 +542,12 @@ fun NotesView(
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text("حذف")
+                    Text(stringResource(R.string.task_edit_dialog_10))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { noteToDelete = null }) {
-                    Text("انصراف")
+                    Text(stringResource(R.string.add_task_bottom_sheet_18))
                 }
             }
         )

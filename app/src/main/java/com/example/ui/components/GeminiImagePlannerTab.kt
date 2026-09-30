@@ -36,6 +36,8 @@ import com.example.util.ImageSampling
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 private const val MAX_INPUT_IMAGE_DIMENSION = 2048
 
@@ -107,7 +109,7 @@ fun GeminiImagePlannerTab(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "خلق و ویرایش تصاویر هدف‌گذاری با Gemini 3.1 Flash Image",
+                        text = stringResource(R.string.gemini_image_planner_tab_01),
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
                         color = MaterialTheme.colorScheme.onSurface
@@ -115,7 +117,7 @@ fun GeminiImagePlannerTab(
                 }
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "با استفاده از پرامپت متنی، دیاگرام‌های برنامه‌ریزی، پوسترهای انگیزشی، یا تصاویر مربوط به اهداف روزانه خود را خلق یا ویرایش کنید.",
+                    text = stringResource(R.string.gemini_image_planner_tab_02),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     lineHeight = 18.sp
@@ -132,7 +134,7 @@ fun GeminiImagePlannerTab(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "تصویر پایه جهت ویرایش (اختیاری):",
+                text = stringResource(R.string.gemini_image_planner_tab_03),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -167,7 +169,7 @@ fun GeminiImagePlannerTab(
                         .size(60.dp)
                         .clip(RoundedCornerShape(8.dp))
                 )
-                Text("تصویر پایه بارگذاری شد. در پرامپت زیر تغییرات مورد نظر را بنویسید.", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.gemini_image_planner_tab_04), fontSize = 11.sp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
                 IconButton(onClick = { selectedInputImage = null }) {
                     Icon(Icons.Default.Close, contentDescription = "حذف تصویر", tint = MaterialTheme.colorScheme.error)
                 }
@@ -177,7 +179,7 @@ fun GeminiImagePlannerTab(
         Spacer(modifier = Modifier.height(14.dp))
 
         Text(
-            text = "پرامپت‌های آماده و ایده بخش:",
+            text = stringResource(R.string.gemini_image_planner_tab_05),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold
         )
@@ -202,7 +204,7 @@ fun GeminiImagePlannerTab(
             value = promptInput,
             onValueChange = { promptInput = it },
             label = { Text(if (selectedInputImage != null) "دستور ویرایش تصویر" else "توصیف تصویر مورد نظر") },
-            placeholder = { Text("مثلاً: نقشه ذهنی برنامه‌ریزی سالانه با آیکون‌های رنگی...") },
+            placeholder = { Text(stringResource(R.string.gemini_image_planner_tab_06)) },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(110.dp)
@@ -249,7 +251,7 @@ fun GeminiImagePlannerTab(
                     strokeWidth = 2.dp
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("در حال پردازش با Gemini 3.1 Flash Image...")
+                Text(stringResource(R.string.gemini_image_planner_tab_07))
             } else {
                 Icon(Icons.Default.AutoAwesome, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
@@ -278,7 +280,7 @@ fun GeminiImagePlannerTab(
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Text(
-                        text = "خروجی هوش مصنوعی:",
+                        text = stringResource(R.string.gemini_image_planner_tab_08),
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp,
                         modifier = Modifier.padding(bottom = 8.dp)

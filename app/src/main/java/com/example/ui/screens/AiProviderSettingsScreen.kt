@@ -41,6 +41,8 @@ import com.example.ui.components.CreatorTagBadge
 import com.example.ui.theme.LowEmerald
 import com.example.ui.theme.MediumAmber
 import com.example.ui.theme.UrgentRed
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -131,14 +133,14 @@ fun AiProviderSettingsScreen(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
-                                text = "تنظیمات هوش مصنوعی GMTask",
+                                text = stringResource(R.string.ai_provider_settings_screen_01),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
                             CreatorTagBadge()
                         }
                         Text(
-                            text = "مدیریت امن کلیدهای API و اندپوینت‌ها در DataStore",
+                            text = stringResource(R.string.ai_provider_settings_screen_02),
                             style = MaterialTheme.typography.bodySmall,
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -203,13 +205,13 @@ fun AiProviderSettingsScreen(
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            text = "ذخیره‌سازی کاملاً محلی و امن (DataStore)",
+                            text = stringResource(R.string.ai_provider_settings_screen_03),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "تمام کلیدهای اختصاصی API و آدرس‌های سفارشی شما به صورت رمزنگاری‌شده در فضای ذخیره‌سازی محلی گوشی (DataStore) نگهداری می‌شوند و هرگز به هیچ سرور واسطه‌ای ارسال نخواهند شد.",
+                            text = stringResource(R.string.ai_provider_settings_screen_04),
                             style = MaterialTheme.typography.bodySmall,
                             fontSize = 11.sp,
                             lineHeight = 16.sp,
@@ -222,7 +224,7 @@ fun AiProviderSettingsScreen(
             // 1. Dropdown Selector for Provider
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "انتخاب ارائه‌دهنده هوش مصنوعی (AI Provider):",
+                    text = stringResource(R.string.ai_settings_dialog_03),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -282,7 +284,7 @@ fun AiProviderSettingsScreen(
                                                 color = LowEmerald.copy(alpha = 0.2f)
                                             ) {
                                                 Text(
-                                                    text = "فعال فعلی",
+                                                    text = stringResource(R.string.ai_provider_settings_screen_05),
                                                     fontSize = 10.sp,
                                                     color = LowEmerald,
                                                     fontWeight = FontWeight.Bold,
@@ -355,7 +357,7 @@ fun AiProviderSettingsScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "کلید اختصاصی API (API Key):",
+                        text = stringResource(R.string.ai_provider_settings_screen_06),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -370,7 +372,7 @@ fun AiProviderSettingsScreen(
                         ) {
                             Icon(imageVector = Icons.Outlined.Delete, contentDescription = null, modifier = Modifier.size(14.dp), tint = UrgentRed)
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("پاک کردن کلید", fontSize = 11.sp, color = UrgentRed)
+                            Text(stringResource(R.string.ai_provider_settings_screen_07), fontSize = 11.sp, color = UrgentRed)
                         }
                     }
                 }
@@ -425,7 +427,7 @@ fun AiProviderSettingsScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "آدرس سرور پایه (Base URL):",
+                        text = stringResource(R.string.ai_provider_settings_screen_08),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -440,7 +442,7 @@ fun AiProviderSettingsScreen(
                         ) {
                             Icon(imageVector = Icons.Outlined.Restore, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("بازنشانی به پیش‌فرض", fontSize = 11.sp)
+                            Text(stringResource(R.string.ai_provider_settings_screen_09), fontSize = 11.sp)
                         }
                     }
                 }
@@ -472,7 +474,7 @@ fun AiProviderSettingsScreen(
             // 4. Model Name Input Field & Quick Chips
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "نام مدل (Model Name):",
+                    text = stringResource(R.string.ai_provider_settings_screen_10),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -538,12 +540,12 @@ fun AiProviderSettingsScreen(
                     ) {
                         Column {
                             Text(
-                                text = "تست اتصال زنده",
+                                text = stringResource(R.string.ai_provider_settings_screen_11),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "ارسال پیام پینگ به مدل برای اطمینان از صحت کلید",
+                                text = stringResource(R.string.ai_provider_settings_screen_12),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontSize = 10.5.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -580,11 +582,11 @@ fun AiProviderSettingsScreen(
                                     strokeWidth = 2.dp
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("در حال بررسی...", fontSize = 12.sp)
+                                Text(stringResource(R.string.ai_settings_dialog_08), fontSize = 12.sp)
                             } else {
                                 Icon(imageVector = Icons.Default.Wifi, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("آزمایش اتصال", fontSize = 12.sp)
+                                Text(stringResource(R.string.ai_provider_settings_screen_13), fontSize = 12.sp)
                             }
                         }
                     }
@@ -653,7 +655,7 @@ fun AiProviderSettingsScreen(
                         .weight(1f)
                         .testTag("btn_save_provider_only")
                 ) {
-                    Text("ذخیره تنظیمات", fontSize = 12.sp)
+                    Text(stringResource(R.string.ai_provider_settings_screen_14), fontSize = 12.sp)
                 }
 
                 // Primary Button: Save and Activate this Provider in DataStore
