@@ -8,6 +8,8 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.ui.theme.ThemeMode
+import com.example.ui.theme.ThemePreset
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -35,6 +37,12 @@ class UserPreferencesRepository(private val context: Context) {
     }
 
     val darkTheme: Flow<Boolean> = pref(KEY_DARK_THEME, false)
+
+    /** Light/dark choice; users of the old dark switch keep their setting (see [ThemeMode.resolve]). */
+    val themeMode: Flow<ThemeMode> =
+        data.map { ThemeMode.resolve(it[KEY_THEME_MODE], it[KEY_DARK_THEME]) }.distinctUntilChanged()
+    val themePreset: Flow<ThemePreset> = data.map { ThemePreset.fromId(it[KEY_THEME_PRESET]) }.distinctUntilChanged()
+    val pureBlack: Flow<Boolean> = pref(KEY_PURE_BLACK, false)
     val twoColumnLayout: Flow<Boolean> = pref(KEY_TWO_COLUMN, false)
     val minimalMode: Flow<Boolean> = pref(KEY_MINIMAL_MODE, false)
     val fontScale: Flow<Float> = pref(KEY_FONT_SCALE, 1.0f)
@@ -48,7 +56,15 @@ class UserPreferencesRepository(private val context: Context) {
     val recentVoiceCommands: Flow<List<RecentVoiceCommand>> =
         data.map { RecentVoiceCommands.decode(it[KEY_RECENT_VOICE_COMMANDS]) }.distinctUntilChanged()
 
-    suspend fun setDarkTheme(enabled: Boolean) = set(KEY_DARK_THEME, enabled)
+    suspend fun setDarkTheme(enabled: Boolean) = setThemeMode(if (enabled) ThemeMode.DARK else ThemeMode.LIGHT)
+    suspend fun setThemeMode(mode: ThemeMode) {
+        context.settingsDataStore.edit {
+            it[KEY_THEME_MODE] = mode.id
+            it[KEY_DARK_THEME] = mode == ThemeMode.DARK // kept for older builds after a downgrade
+        }
+    }
+    suspend fun setThemePreset(preset: ThemePreset) = set(KEY_THEME_PRESET, preset.id)
+    suspend fun setPureBlack(enabled: Boolean) = set(KEY_PURE_BLACK, enabled)
     suspend fun setTwoColumnLayout(enabled: Boolean) = set(KEY_TWO_COLUMN, enabled)
     suspend fun setMinimalMode(enabled: Boolean) = set(KEY_MINIMAL_MODE, enabled)
     suspend fun setFontScale(scale: Float) = set(KEY_FONT_SCALE, scale.coerceIn(MIN_FONT_SCALE, MAX_FONT_SCALE))
@@ -87,6 +103,9 @@ class UserPreferencesRepository(private val context: Context) {
         const val MAX_FONT_SCALE = 1.6f
 
         private val KEY_DARK_THEME = booleanPreferencesKey("pref_dark_theme")
+        private val KEY_THEME_MODE = stringPreferencesKey("pref_theme_mode")
+        private val KEY_THEME_PRESET = stringPreferencesKey("pref_theme_preset")
+        private val KEY_PURE_BLACK = booleanPreferencesKey("pref_pure_black")
         private val KEY_TWO_COLUMN = booleanPreferencesKey("pref_two_column")
         private val KEY_MINIMAL_MODE = booleanPreferencesKey("pref_minimal_mode")
         private val KEY_FONT_SCALE = floatPreferencesKey("pref_font_scale")

@@ -20,21 +20,12 @@ import com.example.R
 
 @Composable
 internal fun AppearanceSettingsSection(
-    isDarkTheme: Boolean,
     isTwoColumn: Boolean,
     fontScale: Float,
-    onDarkThemeChange: (Boolean) -> Unit,
     onTwoColumnChange: (Boolean) -> Unit,
     onFontScaleChange: (Float) -> Unit
 ) {
     SettingsSection(title = stringResource(R.string.appearance_settings_02)) {
-        SettingsSwitchRow(
-            title = stringResource(R.string.appearance_settings_03),
-            description = stringResource(R.string.appearance_settings_04),
-            checked = isDarkTheme,
-            onCheckedChange = onDarkThemeChange
-        )
-        HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
         SettingsSwitchRow(
             title = stringResource(R.string.appearance_settings_05),
             description = stringResource(R.string.appearance_settings_06),

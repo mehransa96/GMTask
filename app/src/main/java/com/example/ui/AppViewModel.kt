@@ -1,5 +1,8 @@
 package com.example.ui
 
+import com.example.ui.theme.ThemeMode
+import com.example.ui.theme.ThemePreset
+
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -29,7 +32,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** Set by a notification/widget intent; cleared by [consumeLaunchAction] once shown. */
     val launchAction: StateFlow<LaunchAction?> = _launchAction.asStateFlow()
 
-    val isDarkTheme: StateFlow<Boolean> = preferences.darkTheme
+    val themeMode: StateFlow<ThemeMode> = preferences.themeMode
+        .stateIn(viewModelScope, SharingStarted.Eagerly, ThemeMode.SYSTEM)
+    val themePreset: StateFlow<ThemePreset> = preferences.themePreset
+        .stateIn(viewModelScope, SharingStarted.Eagerly, ThemePreset.DEFAULT)
+    val pureBlack: StateFlow<Boolean> = preferences.pureBlack
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     val isSecureScreenEnabled: StateFlow<Boolean> = preferences.secureScreen
