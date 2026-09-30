@@ -73,7 +73,7 @@ internal fun SelectedDayHeader(
                 color = if (isHoliday) HolidayColor else MaterialTheme.colorScheme.primary
             )
             Text(
-                text = "${PersianText.toPersianDigits(taskCount.toString())} وظیفه برای این روز",
+                text = stringResource(R.string.selected_day_panel_05, PersianText.toPersianDigits(taskCount.toString())),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -82,7 +82,7 @@ internal fun SelectedDayHeader(
             ActionIcon(Icons.Default.Mic, "ثبت صوتی وظیفه برای این تاریخ", onVoiceAdd, Modifier.testTag("btn_calendar_voice_add"))
             ActionIcon(if (hasNote) Icons.Default.EditNote else Icons.Default.NoteAdd, "یادداشت روزانه", onToggleNote)
             FilledIconButton(onClick = onAddTask, modifier = Modifier.pressScaleEffect(0.92f)) {
-                Icon(Icons.Default.Add, contentDescription = "افزودن وظیفه برای این روز", modifier = Modifier.size(20.dp))
+                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.selected_day_panel_06), modifier = Modifier.size(20.dp))
             }
         }
     }
@@ -169,10 +169,10 @@ internal fun DailyNoteSection(
         Surface(
             shape = RoundedCornerShape(12.dp),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-            modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "ویرایش یادداشت", onClick = onStartEditing)
+            modifier = Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.selected_day_panel_07), onClick = onStartEditing)
         ) {
             Text(
-                text = "📝 یادداشت: $savedNote",
+                text = stringResource(R.string.selected_day_panel_08, savedNote),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(10.dp)

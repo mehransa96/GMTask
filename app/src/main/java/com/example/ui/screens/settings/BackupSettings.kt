@@ -44,7 +44,7 @@ import com.example.R
 
 @Composable
 internal fun BackupSettingsSection(onExport: () -> Unit, onImport: () -> Unit) {
-    SettingsSection(title = "پشتیبان‌گیری و بازیابی محلی") {
+    SettingsSection(title = stringResource(R.string.backup_settings_14)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.CloudSync, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
             Spacer(modifier = Modifier.width(8.dp))

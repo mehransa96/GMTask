@@ -115,7 +115,7 @@ fun TaskCrudScreen(
                     haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                     showAddDialog = true
                 },
-                icon = { Icon(Icons.Default.Add, contentDescription = "افزودن وظیفه جدید") },
+                icon = { Icon(Icons.Default.Add, contentDescription = stringResource(R.string.task_crud_screen_06)) },
                 text = { Text(stringResource(R.string.add_task_bottom_sheet_01), fontWeight = FontWeight.Bold) },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -196,7 +196,7 @@ fun TaskCrudScreen(
                                             onClick = onBack,
                                             modifier = Modifier.testTag("back_button")
                                         ) {
-                                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "بازگشت")
+                                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.email_auth_dialog_07))
                                         }
                                     }
                                     Text(
@@ -214,7 +214,7 @@ fun TaskCrudScreen(
                                     ) {
                                         Icon(
                                             imageVector = if (showStatsCard) Icons.Filled.Insights else Icons.Outlined.Insights,
-                                            contentDescription = "آمار",
+                                            contentDescription = stringResource(R.string.task_crud_screen_07),
                                             tint = if (showStatsCard) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
@@ -224,7 +224,7 @@ fun TaskCrudScreen(
                                             onClick = { showSortMenu = true },
                                             modifier = Modifier.testTag("sort_menu_button")
                                         ) {
-                                            Icon(Icons.Default.Sort, contentDescription = "مرتب‌سازی")
+                                            Icon(Icons.Default.Sort, contentDescription = stringResource(R.string.task_crud_screen_08))
                                         }
                                         DropdownMenu(
                                             expanded = showSortMenu,
@@ -268,7 +268,7 @@ fun TaskCrudScreen(
                                             onClick = { viewModel.setSearchQuery("") },
                                             modifier = Modifier.testTag("clear_search_button")
                                         ) {
-                                            Icon(Icons.Default.Clear, contentDescription = "پاک کردن جستجو")
+                                            Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.notes_view_10))
                                         }
                                     }
                                 },
@@ -304,7 +304,7 @@ fun TaskCrudScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "پیشرفت کارها (${state.statistics.completedCount} از ${state.statistics.totalCount})",
+                                        text = stringResource(R.string.task_crud_screen_09, state.statistics.completedCount, state.statistics.totalCount),
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 13.sp,
                                         color = MaterialTheme.colorScheme.onSurface
@@ -336,18 +336,18 @@ fun TaskCrudScreen(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     StatPill(
-                                        label = "در انتظار",
+                                        label = stringResource(R.string.task_crud_screen_10),
                                         count = state.statistics.pendingCount,
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                     StatPill(
-                                        label = "امروز",
+                                        label = stringResource(R.string.task_crud_screen_11),
                                         count = state.statistics.todayPendingCount,
                                         color = HighOrange
                                     )
                                     if (state.statistics.overdueCount > 0) {
                                         StatPill(
-                                            label = "معوقه",
+                                            label = stringResource(R.string.task_crud_screen_12),
                                             count = state.statistics.overdueCount,
                                             color = UrgentRed
                                         )
@@ -460,7 +460,7 @@ fun TaskCrudScreen(
                             ) {
                                 Icon(
                                     Icons.Default.Send,
-                                    contentDescription = "ثبت سریع",
+                                    contentDescription = stringResource(R.string.task_crud_screen_13),
                                     tint = if (quickAddText.isNotBlank()) MaterialTheme.colorScheme.primary else Color.Gray
                                 )
                             }

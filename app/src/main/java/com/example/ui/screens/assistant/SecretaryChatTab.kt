@@ -266,7 +266,7 @@ internal fun SecretaryChatTab(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Mic,
-                        contentDescription = "بیان صوتی به منشی",
+                        contentDescription = stringResource(R.string.secretary_chat_tab_07),
                         tint = MaterialTheme.colorScheme.primary
                     )
                 }
@@ -313,7 +313,7 @@ internal fun SecretaryChatTab(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.Send,
-                                contentDescription = "ارسال پیام",
+                                contentDescription = stringResource(R.string.secretary_chat_tab_08),
                                 tint = if (isSendActive) Color.White else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
                                 modifier = Modifier.size(18.dp)
                             )
@@ -403,7 +403,7 @@ private fun ChatMessageBubble(
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.ContentCopy,
-                                    contentDescription = "کپی پاسخ",
+                                    contentDescription = stringResource(R.string.secretary_chat_tab_09),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                                     modifier = Modifier.size(15.dp)
                                 )

@@ -1,5 +1,8 @@
 package com.example.ui.screens.assistant
 
+import androidx.compose.ui.res.stringResource
+import com.example.R
+
 import android.app.TimePickerDialog
 import android.widget.Toast
 import androidx.compose.animation.*
@@ -118,20 +121,20 @@ internal fun ExecutiveBriefingCard(
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 StatBadge(
-                    label = "در انتظار",
+                    label = stringResource(R.string.task_crud_screen_10),
                     count = briefing.pendingCount,
                     containerColor = MaterialTheme.colorScheme.surface,
                     modifier = Modifier.weight(1f)
                 )
                 StatBadge(
-                    label = "فوری/مهم",
+                    label = stringResource(R.string.executive_briefing_card_01),
                     count = briefing.highPriorityCount,
                     containerColor = if (briefing.highPriorityCount > 0) UrgentRed.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surface,
                     textColor = if (briefing.highPriorityCount > 0) UrgentRed else MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
                 StatBadge(
-                    label = "تکمیل‌شده",
+                    label = stringResource(R.string.heatmap_cards_12),
                     count = briefing.completedCount,
                     containerColor = if (briefing.completedCount > 0) LowEmerald.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surface,
                     textColor = if (briefing.completedCount > 0) LowEmerald else MaterialTheme.colorScheme.onSurface,
@@ -139,7 +142,7 @@ internal fun ExecutiveBriefingCard(
                 )
                 if (briefing.overdueCount > 0) {
                     StatBadge(
-                        label = "معوقه",
+                        label = stringResource(R.string.task_crud_screen_12),
                         count = briefing.overdueCount,
                         containerColor = HighOrange.copy(alpha = 0.15f),
                         textColor = HighOrange,

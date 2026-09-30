@@ -190,7 +190,7 @@ fun TaskEditDialog(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Mic,
-                                contentDescription = "تکمیل صوتی با هوش مصنوعی",
+                                contentDescription = stringResource(R.string.task_edit_dialog_12),
                                 tint = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -213,7 +213,7 @@ fun TaskEditDialog(
                                 description = if (description.isBlank()) spoken else "$description $spoken"
                             },
                             promptFa = "توضیحات وظیفه را بیان کنید...",
-                            contentDescription = "ثبت صوتی توضیحات با میکروفون",
+                            contentDescription = stringResource(R.string.task_edit_dialog_13),
                             tint = MaterialTheme.colorScheme.secondary,
                             testTag = "task_desc_voice_btn"
                         )
@@ -236,7 +236,7 @@ fun TaskEditDialog(
                 ) {
                     Icon(
                         imageVector = Icons.Default.CalendarToday,
-                        contentDescription = "تاریخ",
+                        contentDescription = stringResource(R.string.task_edit_dialog_14),
                         tint = MaterialTheme.colorScheme.primary
                     )
                     Spacer(modifier = Modifier.width(12.dp))
@@ -269,7 +269,7 @@ fun TaskEditDialog(
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Default.Schedule,
-                            contentDescription = "زمان",
+                            contentDescription = stringResource(R.string.task_edit_dialog_15),
                             tint = MaterialTheme.colorScheme.primary
                         )
                     },
@@ -279,7 +279,7 @@ fun TaskEditDialog(
                                 IconButton(onClick = { dueTime = "" }) {
                                     Icon(
                                         imageVector = Icons.Default.Close,
-                                        contentDescription = "حذف ساعت",
+                                        contentDescription = stringResource(R.string.task_edit_dialog_16),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(18.dp)
                                     )
@@ -303,7 +303,7 @@ fun TaskEditDialog(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.AccessTime,
-                                    contentDescription = "انتخاب ساعت از ساعت عقربه‌ای",
+                                    contentDescription = stringResource(R.string.task_edit_dialog_17),
                                     tint = MaterialTheme.colorScheme.primary
                                 )
                             }
@@ -476,7 +476,7 @@ fun TaskEditDialog(
                                     TaskRecurrence.NONE -> ""
                                 }
                                 Text(
-                                    text = "فاصله تکرار (هر چند $unitText؟):",
+                                    text = stringResource(R.string.task_edit_dialog_18, unitText),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -491,7 +491,7 @@ fun TaskEditDialog(
                                             onClick = { recurrenceInterval = intervalOption },
                                             label = {
                                                 Text(
-                                                    "هر $intervalOption $unitText",
+                                                    stringResource(R.string.task_edit_dialog_19, intervalOption, unitText),
                                                     fontSize = 11.sp,
                                                     fontWeight = if (recurrenceInterval == intervalOption) FontWeight.Bold else FontWeight.Normal
                                                 )
@@ -681,7 +681,7 @@ fun TaskEditDialog(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.DeleteOutline,
-                                contentDescription = "حذف وظیفه",
+                                contentDescription = stringResource(R.string.minimal_task_list_04),
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))

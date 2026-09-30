@@ -145,7 +145,7 @@ fun NotesView(
                     .pressScaleEffect(pressedScale = 0.92f)
                     .testTag("add_note_fab")
             ) {
-                Icon(Icons.Default.Add, contentDescription = "افزودن یادداشت جدید")
+                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.notes_view_05))
             }
         },
         modifier = modifier.fillMaxSize()
@@ -228,7 +228,7 @@ fun NotesView(
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.Default.ViewAgenda,
-                                    contentDescription = "تک ستونه",
+                                    contentDescription = stringResource(R.string.notes_view_06),
                                     tint = if (noteColumnCount == 1) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(15.dp)
                                 )
@@ -251,7 +251,7 @@ fun NotesView(
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.Default.GridView,
-                                    contentDescription = "دو ستونه",
+                                    contentDescription = stringResource(R.string.notes_view_07),
                                     tint = if (noteColumnCount == 2) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(15.dp)
                                 )
@@ -274,7 +274,7 @@ fun NotesView(
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.Default.ViewCompact,
-                                    contentDescription = "سه ستونه",
+                                    contentDescription = stringResource(R.string.notes_view_08),
                                     tint = if (noteColumnCount == 3) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(15.dp)
                                 )
@@ -293,12 +293,12 @@ fun NotesView(
                     .testTag("note_search_input"),
                 placeholder = { Text(stringResource(R.string.notes_view_02), fontSize = 13.sp) },
                 leadingIcon = {
-                    Icon(Icons.Default.Search, contentDescription = "جستجو", modifier = Modifier.size(20.dp))
+                    Icon(Icons.Default.Search, contentDescription = stringResource(R.string.notes_view_09), modifier = Modifier.size(20.dp))
                 },
                 trailingIcon = {
                     if (noteSearchQuery.isNotEmpty()) {
                         IconButton(onClick = { viewModel.setNoteSearchQuery("") }) {
-                            Icon(Icons.Default.Clear, contentDescription = "پاک کردن جستجو", modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.notes_view_10), modifier = Modifier.size(18.dp))
                         }
                     }
                 },
@@ -332,7 +332,7 @@ fun NotesView(
                     },
                     label = {
                         Text(
-                            text = "همه (${allNotes.size})",
+                            text = stringResource(R.string.notes_view_11, allNotes.size),
                             fontSize = 11.5.sp,
                             fontWeight = if (noteSelectedTag == null) FontWeight.Bold else FontWeight.Normal
                         )

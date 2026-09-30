@@ -62,7 +62,7 @@ internal fun MonthHolidaysCard(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Icon(Icons.Default.Celebration, contentDescription = null, tint = HolidayColor, modifier = Modifier.size(16.dp))
                     Text(
-                        text = "تعطیلات رسمی ${JalaliCalendar.monthName(month)}",
+                        text = stringResource(R.string.month_holidays_02, JalaliCalendar.monthName(month)),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold
                     )

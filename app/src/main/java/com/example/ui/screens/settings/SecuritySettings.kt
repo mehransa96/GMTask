@@ -53,9 +53,9 @@ internal fun SecuritySettingsSection(
     onLockNow: () -> Unit,
     onTestAuthentication: () -> Unit
 ) {
-    SettingsSection(title = "امنیت و حریم خصوصی") {
+    SettingsSection(title = stringResource(R.string.security_settings_04)) {
         SettingsSwitchRow(
-            title = "قفل برنامه با اثر انگشت یا رمز دستگاه",
+            title = stringResource(R.string.security_settings_05),
             description = when (capability) {
                 BiometricCapability.AVAILABLE -> "احراز هویت هنگام باز کردن برنامه"
                 BiometricCapability.NONE_ENROLLED -> "برای استفاده، ابتدا قفل صفحه یا اثر انگشت را در تنظیمات گوشی تعریف کنید"
@@ -86,8 +86,8 @@ internal fun SecuritySettingsSection(
 
         // Screenshot protection is independent of the lock, so it is always available.
         SettingsSwitchRow(
-            title = "حفظ حریم خصوصی صفحه",
-            description = "جلوگیری از اسکرین‌شات و پنهان کردن محتوا در فهرست برنامه‌های اخیر",
+            title = stringResource(R.string.security_settings_06),
+            description = stringResource(R.string.security_settings_07),
             checked = isSecureScreenEnabled,
             onCheckedChange = onSecureScreenChange
         )

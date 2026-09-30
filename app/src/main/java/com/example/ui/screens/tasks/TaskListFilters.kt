@@ -89,13 +89,13 @@ internal fun TaskSearchField(
         trailingIcon = {
             if (query.isNotEmpty()) {
                 IconButton(onClick = { onQueryChange("") }) {
-                    Icon(Icons.Default.Clear, contentDescription = "پاک کردن جستجو", modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.notes_view_10), modifier = Modifier.size(16.dp))
                 }
             } else {
                 IconButton(onClick = onVoiceInput, modifier = Modifier.testTag("search_mic_btn")) {
                     Icon(
                         Icons.Default.Mic,
-                        contentDescription = "ثبت صوتی وظیفه",
+                        contentDescription = stringResource(R.string.task_list_filters_02),
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(18.dp)
                     )

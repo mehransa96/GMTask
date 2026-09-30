@@ -127,7 +127,7 @@ fun AiSettingsDialog(
                     }
 
                     IconButton(onClick = onDismiss) {
-                        Icon(imageVector = Icons.Default.Close, contentDescription = "بستن")
+                        Icon(imageVector = Icons.Default.Close, contentDescription = stringResource(R.string.ai_memory_dialog_15))
                     }
                 }
 
@@ -237,7 +237,7 @@ fun AiSettingsDialog(
                             IconButton(onClick = { isPasswordVisible = !isPasswordVisible }) {
                                 Icon(
                                     imageVector = if (isPasswordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                    contentDescription = "نمایش کلید"
+                                    contentDescription = stringResource(R.string.ai_settings_dialog_11)
                                 )
                             }
                         },

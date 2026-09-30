@@ -268,7 +268,7 @@ fun FirebaseCloudSyncCard(
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
-                    text = "آخرین همگام‌سازی: $lastSyncFormatted",
+                    text = stringResource(R.string.firebase_cloud_sync_card_12, lastSyncFormatted),
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
