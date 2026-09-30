@@ -19,7 +19,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -97,6 +96,23 @@ class ReminderInstrumentedTest {
         val nm = context.getSystemService(NotificationManager::class.java)
         val task = insert(TaskEntity(title = "اعلان آزمون", dueDateJalali = tomorrow(), dueTime = "09:30", hasAlarm = true))
         val notificationId = task.syncId.hashCode()
+        fun posted() = nm.activeNotifications.any { it.id == notificationId }
+
+        // notify()/cancel() are applied asynchronously by the system server, so the posted
+        // state is awaited (bounded) instead of read immediately.
+        fun awaitPosted(expected: Boolean) {
+            val deadline = System.currentTimeMillis() + 5_000
+            while (posted() != expected && System.currentTimeMillis() < deadline) Thread.sleep(50)
+            assertEquals("notification posted", expected, posted())
+        }
+        // "Stays silent" must hold for a while, not just at one instant, to catch a late post.
+        fun assertStaysUnposted() {
+            val until = System.currentTimeMillis() + 1_500
+            while (System.currentTimeMillis() < until) {
+                assertFalse("worker posted a notification it should not have", posted())
+                Thread.sleep(50)
+            }
+        }
 
         fun runWorker(): ListenableWorker.Result = runBlocking {
             TestListenableWorkerBuilder<NotificationWorker>(context)
@@ -106,15 +122,16 @@ class ReminderInstrumentedTest {
         }
 
         assertEquals(ListenableWorker.Result.success(), runWorker())
-        assertTrue(nm.activeNotifications.any { it.id == notificationId })
+        awaitPosted(true)
         nm.cancel(notificationId)
+        awaitPosted(false)
 
         // Completed or deleted in the meantime: the worker re-reads the task and stays silent.
         runBlocking { repo.setTaskCompleted(task, true) }
         assertEquals(ListenableWorker.Result.success(), runWorker())
-        assertFalse(nm.activeNotifications.any { it.id == notificationId })
+        assertStaysUnposted()
         runBlocking { repo.deleteTask(repo.getTaskById(task.id)!!) }
         assertEquals(ListenableWorker.Result.success(), runWorker())
-        assertFalse(nm.activeNotifications.any { it.id == notificationId })
+        assertStaysUnposted()
     }
 }

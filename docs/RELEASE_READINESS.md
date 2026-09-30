@@ -27,4 +27,4 @@ Classification: **Verified** (evidence exists) · **Limitation** (known, non-blo
 | Design tokens | Limitation | colours are tokenised in the theme; 13 feature literals remain (heatmap scale, brand gradient) |
 | Google sign-in | Open (blocked on web client id) | removed from UI until implemented |
 | Creator attribution | Owner decision | "Created by Mehran Sabzali" kept as branding (ADR-010) |
-| Versioning | Verified | versionCode 4 / 1.0.0, `CHANGELOG.md` |
+| Versioning | Verified | versionCode 5 / 1.0.1, `CHANGELOG.md` |
