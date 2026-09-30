@@ -608,4 +608,37 @@
     <string name="task_list_top_bars_15">نمای شبکه‌ای دو ستونه</string>
     <string name="task_list_top_bars_16">خروج از نمای مینیمال</string>
     <string name="task_list_top_bars_17">نمای مینیمال</string>
+
+    <!-- ViewModel messages (snackbars, errors, confirmations). -->
+    <string name="task_crud_view_model_01">خطا در بارگذاری وظایف</string>
+    <string name="task_crud_view_model_02">عنوان وظیفه نمی‌تواند خالی باشد.</string>
+    <string name="task_crud_view_model_03">وظیفه «%1$s» با موفقیت افزوده شد.</string>
+    <string name="task_crud_view_model_04">خطا در افزودن وظیفه</string>
+    <string name="task_crud_view_model_05">عنوان وظیفه نمی‌تواند خالی باشد.</string>
+    <string name="task_crud_view_model_06">وظیفه «%1$s» با موفقیت به‌روزرسانی شد.</string>
+    <string name="task_crud_view_model_07">خطا در ویرایش وظیفه</string>
+    <string name="task_crud_view_model_08">تکرار بعدی این وظیفه برای %1$s ثبت شد.</string>
+    <string name="task_crud_view_model_09">اولویت وظیفه به %1$s تغییر یافت.</string>
+    <string name="task_crud_view_model_10">زمان وظیفه به‌روزرسانی شد.</string>
+    <string name="task_crud_view_model_11">%1$s وظیفه تغییر وضعیت داده شد.</string>
+    <string name="task_crud_view_model_12">وظیفه «%1$s» حذف شد.</string>
+    <string name="task_crud_view_model_13">بازگردانی</string>
+    <string name="task_crud_view_model_14">%1$s وظیفه حذف شد.</string>
+    <string name="task_crud_view_model_15">%1$s وظیفه انجام‌شده پاکسازی شد.</string>
+    <string name="task_crud_view_model_16">همه وظایف پاکسازی شدند.</string>
+    <string name="task_crud_view_model_17">وظیفه «%1$s» بازیابی شد.</string>
+    <string name="task_view_model_01">" ساعت %1$s"</string>
+    <string name="task_view_model_02">تسک «%1$s» با اولویت %2$s برای %3$s%4$s با هوش مصنوعی ایجاد شد ✨</string>
+    <string name="task_view_model_03">تسک «%1$s» ایجاد شد.</string>
+    <string name="task_view_model_04">تکرار بعدی این وظیفه برای تاریخ %1$s ثبت شد 🔁</string>
+    <string name="settings_view_model_01">پشتیبان‌گیری ابری با موفقیت انجام شد.</string>
+    <string name="settings_view_model_02">خطا در ارتباط با سرور ابری</string>
+    <string name="settings_view_model_03">اطلاعات با موفقیت از فضای ابری بازیابی شد.</string>
+    <string name="settings_view_model_04">خطا در بازیابی اطلاعات</string>
+    <string name="settings_view_model_05">هیچ وظیفه یا یادداشتی در این پشتیبان یافت نشد.</string>
+    <string name="settings_view_model_06">فایل پشتیبان خراب است یا فرمت JSON معتبری ندارد.</string>
+    <string name="settings_view_model_07">این فایل برای پشتیبان GMTask بیش از حد بزرگ است.</string>
+    <string name="settings_view_model_08">خواندن فایل انتخاب‌شده ممکن نشد.</string>
+    <string name="settings_view_model_09">فایل انتخاب‌شده خالی است.</string>
+    <string name="settings_view_model_10">هیچ وظیفه یا یادداشتی در فایل برای وارد کردن یافت نشد.</string>
 </resources>

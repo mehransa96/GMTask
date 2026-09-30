@@ -1,5 +1,8 @@
 package com.example.ui
 
+import androidx.annotation.StringRes
+import com.example.R
+
 import com.example.util.UserMessages
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -87,6 +90,10 @@ class TaskCrudViewModel @JvmOverloads constructor(
     application: Application,
     private val repository: TaskRepository = AppContainer.from(application).taskRepository
 ) : AndroidViewModel(application) {
+
+    /** User-facing copy comes from resources (translations, no literals in logic). */
+    private fun text(@StringRes id: Int, vararg args: Any): String =
+        getApplication<Application>().getString(id, *args)
 
     // ---------------------------------------------------------------------------------------------
     // UI Event Channel for single-shot events (e.g. snackbars, toasts, undo actions)
@@ -228,7 +235,7 @@ class TaskCrudViewModel @JvmOverloads constructor(
             isOperationInProgress = args[9] as Boolean
         ) as TaskUiState
     }.catch { throwable ->
-        emit(TaskUiState.Error(UserMessages.of(throwable, "خطا در بارگذاری وظایف")))
+        emit(TaskUiState.Error(UserMessages.of(throwable, text(R.string.task_crud_view_model_01))))
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
@@ -245,7 +252,7 @@ class TaskCrudViewModel @JvmOverloads constructor(
     fun insertTask(task: TaskEntity, onResult: ((Long) -> Unit)? = null) {
         val cleanTitle = task.title.trim()
         if (cleanTitle.isBlank()) {
-            emitEvent(TaskUiEvent.Error("عنوان وظیفه نمی‌تواند خالی باشد."))
+            emitEvent(TaskUiEvent.Error(text(R.string.task_crud_view_model_02)))
             return
         }
 
@@ -260,10 +267,10 @@ class TaskCrudViewModel @JvmOverloads constructor(
                 val newId = repository.insertTask(preparedTask)
                 onResult?.invoke(newId)
                 emitEvent(TaskUiEvent.TaskCreated(newId, preparedTask.title))
-                emitEvent(TaskUiEvent.ShowSnackbar("وظیفه «${preparedTask.title}» با موفقیت افزوده شد."))
+                emitEvent(TaskUiEvent.ShowSnackbar(text(R.string.task_crud_view_model_03, preparedTask.title)))
             } catch (e: Exception) {
                 android.util.Log.w("TaskCrudViewModel", "insert failed", e)
-                emitEvent(TaskUiEvent.Error("خطا در افزودن وظیفه"))
+                emitEvent(TaskUiEvent.Error(text(R.string.task_crud_view_model_04)))
             } finally {
                 _isOperationInProgress.value = false
             }
@@ -352,7 +359,7 @@ class TaskCrudViewModel @JvmOverloads constructor(
     fun updateTask(task: TaskEntity, onResult: ((Boolean) -> Unit)? = null) {
         val cleanTitle = task.title.trim()
         if (cleanTitle.isBlank()) {
-            emitEvent(TaskUiEvent.Error("عنوان وظیفه نمی‌تواند خالی باشد."))
+            emitEvent(TaskUiEvent.Error(text(R.string.task_crud_view_model_05)))
             onResult?.invoke(false)
             return
         }
@@ -370,10 +377,10 @@ class TaskCrudViewModel @JvmOverloads constructor(
                 }
                 onResult?.invoke(true)
                 emitEvent(TaskUiEvent.TaskUpdated(task.id, task.title))
-                emitEvent(TaskUiEvent.ShowSnackbar("وظیفه «${task.title}» با موفقیت به‌روزرسانی شد."))
+                emitEvent(TaskUiEvent.ShowSnackbar(text(R.string.task_crud_view_model_06, task.title)))
             } catch (e: Exception) {
                 android.util.Log.w("TaskCrudViewModel", "update failed", e)
-                emitEvent(TaskUiEvent.Error("خطا در ویرایش وظیفه"))
+                emitEvent(TaskUiEvent.Error(text(R.string.task_crud_view_model_07)))
                 onResult?.invoke(false)
             } finally {
                 _isOperationInProgress.value = false
@@ -390,7 +397,7 @@ class TaskCrudViewModel @JvmOverloads constructor(
             val nextOccurrence = repository.setTaskCompleted(task, nextState)
             if (nextOccurrence != null) {
                 val label = JalaliDate.toPersianDigits(nextOccurrence.dueDateJalali)
-                emitEvent(TaskUiEvent.ShowSnackbar("تکرار بعدی این وظیفه برای $label ثبت شد."))
+                emitEvent(TaskUiEvent.ShowSnackbar(text(R.string.task_crud_view_model_08, label)))
             }
             emitEvent(TaskUiEvent.TaskCompleted(task.copy(isCompleted = nextState), nextState))
         }
@@ -418,7 +425,7 @@ class TaskCrudViewModel @JvmOverloads constructor(
             if (existing != null) {
                 val updated = existing.copy(priority = priority)
                 repository.updateTask(updated)
-                emitEvent(TaskUiEvent.ShowSnackbar("اولویت وظیفه به ${priority.titleFa} تغییر یافت."))
+                emitEvent(TaskUiEvent.ShowSnackbar(text(R.string.task_crud_view_model_09, priority.titleFa)))
             }
         }
     }
@@ -432,7 +439,7 @@ class TaskCrudViewModel @JvmOverloads constructor(
             if (existing != null) {
                 val updated = existing.copy(dueDateJalali = dueDateJalali, dueTime = dueTime)
                 repository.updateTask(updated)
-                emitEvent(TaskUiEvent.ShowSnackbar("زمان وظیفه به‌روزرسانی شد."))
+                emitEvent(TaskUiEvent.ShowSnackbar(text(R.string.task_crud_view_model_10)))
             }
         }
     }
@@ -444,7 +451,7 @@ class TaskCrudViewModel @JvmOverloads constructor(
         if (tasks.isEmpty()) return
         viewModelScope.launch(Dispatchers.IO) {
             repository.setTasksCompleted(tasks.filter { it.isCompleted != isCompleted }, isCompleted)
-            emitEvent(TaskUiEvent.ShowSnackbar("${tasks.size} وظیفه تغییر وضعیت داده شد."))
+            emitEvent(TaskUiEvent.ShowSnackbar(text(R.string.task_crud_view_model_11, tasks.size)))
         }
     }
 
@@ -461,8 +468,8 @@ class TaskCrudViewModel @JvmOverloads constructor(
             emitEvent(TaskUiEvent.TaskDeleted(task))
             emitEvent(
                 TaskUiEvent.ShowSnackbar(
-                    message = "وظیفه «${task.title}» حذف شد.",
-                    actionLabel = "بازگردانی",
+                    message = text(R.string.task_crud_view_model_12, task.title),
+                    actionLabel = text(R.string.task_crud_view_model_13),
                     onAction = { undoLastDeletedTask() }
                 )
             )
@@ -490,7 +497,7 @@ class TaskCrudViewModel @JvmOverloads constructor(
         if (tasks.isEmpty()) return
         viewModelScope.launch(Dispatchers.IO) {
             repository.deleteTasks(tasks)
-            emitEvent(TaskUiEvent.ShowSnackbar("${tasks.size} وظیفه حذف شد."))
+            emitEvent(TaskUiEvent.ShowSnackbar(text(R.string.task_crud_view_model_14, tasks.size)))
         }
     }
 
@@ -501,7 +508,7 @@ class TaskCrudViewModel @JvmOverloads constructor(
         viewModelScope.launch(Dispatchers.IO) {
             val count = repository.deleteCompletedTasks()
             if (count > 0) {
-                emitEvent(TaskUiEvent.ShowSnackbar("$count وظیفه انجام‌شده پاکسازی شد."))
+                emitEvent(TaskUiEvent.ShowSnackbar(text(R.string.task_crud_view_model_15, count)))
             }
         }
     }
@@ -512,7 +519,7 @@ class TaskCrudViewModel @JvmOverloads constructor(
     fun deleteAllTasks() {
         viewModelScope.launch(Dispatchers.IO) {
             repository.deleteAllTasks()
-            emitEvent(TaskUiEvent.ShowSnackbar("همه وظایف پاکسازی شدند."))
+            emitEvent(TaskUiEvent.ShowSnackbar(text(R.string.task_crud_view_model_16)))
         }
     }
 
@@ -524,7 +531,7 @@ class TaskCrudViewModel @JvmOverloads constructor(
         viewModelScope.launch(Dispatchers.IO) {
             val restoredId = repository.insertTask(taskToRestore.copy(id = 0))
             lastDeletedTask = null
-            emitEvent(TaskUiEvent.ShowSnackbar("وظیفه «${taskToRestore.title}» بازیابی شد."))
+            emitEvent(TaskUiEvent.ShowSnackbar(text(R.string.task_crud_view_model_17, taskToRestore.title)))
             emitEvent(TaskUiEvent.TaskCreated(restoredId, taskToRestore.title))
         }
     }
