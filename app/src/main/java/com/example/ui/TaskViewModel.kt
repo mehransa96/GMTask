@@ -124,6 +124,8 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setStatusFilter(filter: TaskStatusFilter) = updateQuery { it.copy(status = filter) }
 
+    fun setTagFilter(tag: String?) = updateQuery { it.copy(tag = tag) }
+
     fun setTaskSortOrder(sortOrder: TaskSortOrder) = updateQuery(resetPaging = false) { it.copy(sortOrder = sortOrder) }
 
     fun toggleCategorySorting() = updateQuery(resetPaging = false) {

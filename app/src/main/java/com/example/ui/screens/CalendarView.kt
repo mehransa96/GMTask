@@ -43,6 +43,8 @@ import com.example.ui.components.TaskItemCard
 import com.example.ui.components.VoiceToTaskDialog
 import com.example.ui.screens.calendar.CalendarBrandHeader
 import com.example.ui.screens.calendar.DailyNoteSection
+import com.example.ui.screens.calendar.DateConverterDialog
+import com.example.ui.screens.calendar.summarizeTasksByDay
 import com.example.ui.screens.calendar.HolidayBanner
 import com.example.ui.screens.calendar.MonthGrid
 import com.example.ui.screens.calendar.MonthHolidaysCard
@@ -79,10 +81,11 @@ fun CalendarView(
     // Draft is keyed on the date only, so a sync update of the note does not wipe typing.
     var noteDraft by rememberSaveable(selectedDate.formatNumeric(false)) { mutableStateOf(dailyNote?.content.orEmpty()) }
     var showVoiceDialog by rememberSaveable { mutableStateOf(false) }
+    var showConverter by rememberSaveable { mutableStateOf(false) }
     var recurringTaskToDelete by remember { mutableStateOf<TaskEntity?>(null) }
 
     val monthHolidays = remember(visibleYear, visibleMonth) { PersianHolidays.getMonthHolidays(visibleYear, visibleMonth) }
-    val taskDates = remember(allTasks) { allTasks.mapTo(HashSet()) { it.dueDateJalali } }
+    val taskSummary = remember(allTasks) { summarizeTasksByDay(allTasks) }
     val selectedHoliday = remember(selectedDate) { PersianHolidays.getHoliday(selectedDate.year, selectedDate.month, selectedDate.day) }
     val isSelectedFriday = remember(selectedDate) { PersianHolidays.isFriday(selectedDate.year, selectedDate.month, selectedDate.day) }
 
@@ -100,7 +103,7 @@ fun CalendarView(
 
     Column(modifier = modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Spacer(modifier = Modifier.height(4.dp))
-        CalendarBrandHeader()
+        CalendarBrandHeader(onOpenConverter = { showConverter = true })
         Spacer(modifier = Modifier.height(4.dp))
 
         MonthSelector(
@@ -125,7 +128,7 @@ fun CalendarView(
             month = visibleMonth,
             selectedDate = selectedDate,
             today = today,
-            taskDates = taskDates,
+            taskSummary = taskSummary,
             onSelectDate = ::selectDate
         )
 
@@ -220,6 +223,20 @@ fun CalendarView(
                 recurringTaskToDelete = null
             },
             onDismiss = { recurringTaskToDelete = null }
+        )
+    }
+
+    if (showConverter) {
+        DateConverterDialog(
+            initial = selectedDate,
+            today = today,
+            onShowInCalendar = { date ->
+                visibleYear = date.year
+                visibleMonth = date.month
+                selectDate(date)
+                showConverter = false
+            },
+            onDismiss = { showConverter = false }
         )
     }
 

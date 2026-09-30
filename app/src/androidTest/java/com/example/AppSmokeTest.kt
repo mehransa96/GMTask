@@ -5,6 +5,7 @@ import android.os.Build
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -12,10 +13,10 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
 import com.example.ui.MainTab
-import com.example.ui.screens.SecretaryTab
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -71,15 +72,46 @@ class AppSmokeTest {
     }
 
     @Test
-    fun everyAssistantTabOpens() {
+    fun assistantIsASingleChatWithTaskMode() {
         passWelcomeIfShown()
         compose.onNode(tab(MainTab.AI_PLANNER)).performClick()
-        for (t in SecretaryTab.entries) {
-            val label = hasText(t.titleFa)
-            waitFor(label)
-            compose.onAllNodes(label)[0].performClick()
-            compose.waitForIdle()
-        }
+        waitFor(hasTestTag("input_secretary_chat"))
+        waitFor(hasTestTag("chat_starter"))
+        compose.onNodeWithTag("chat_mode_task").performClick()
+        compose.onNodeWithTag("chat_mode_chat").performClick()
+        // Provider settings open from the header and close again.
+        compose.onNodeWithTag("btn_ai_settings_dialog").performClick()
+        compose.waitForIdle()
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        waitFor(hasTestTag("input_secretary_chat"))
+    }
+
+    @Test
+    fun taskListHasNoAssistantWidgets() {
+        passWelcomeIfShown()
+        waitFor(hasTestTag("fab_add_task"))
+        compose.onAllNodes(hasTestTag("fab_voice_task")).assertCountEquals(0)
+        compose.onAllNodes(hasTestTag("search_mic_btn")).assertCountEquals(0)
+    }
+
+    @Test
+    fun calendarConvertsDatesBothWays() {
+        passWelcomeIfShown()
+        compose.onNode(tab(MainTab.CALENDAR)).performClick()
+        waitFor(hasTestTag("btn_open_date_converter"))
+        compose.onNodeWithTag("calendar_gregorian_span").assertExists()
+        compose.onNodeWithTag("btn_open_date_converter").performClick()
+        waitFor(hasTestTag("converter_year"))
+        // Jalali 1405/1/1 is 21 March 2026.
+        compose.onNodeWithTag("converter_year").performTextReplacement("1405")
+        compose.onNodeWithTag("converter_month").performTextReplacement("1")
+        compose.onNodeWithTag("converter_day").performTextReplacement("1")
+        waitFor(hasText("۲۱ مارس ۲۰۲۶"))
+        // Switching direction keeps the day: the fields now hold 2026/3/21.
+        compose.onNodeWithTag("converter_mode_g2j").performClick()
+        waitFor(hasText("۱۴۰۵/۰۱/۰۱", substring = true))
+        compose.onNodeWithTag("btn_converter_show").performClick()
+        compose.waitUntil(timeoutMs) { compose.onAllNodesWithTag("date_converter_dialog").fetchSemanticsNodes().isEmpty() }
     }
 
     @Test

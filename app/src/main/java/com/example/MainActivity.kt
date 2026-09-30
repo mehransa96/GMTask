@@ -109,6 +109,8 @@ class MainActivity : FragmentActivity() {
             var editingTask by remember { mutableStateOf<TaskEntity?>(null) }
             var addTaskDate by rememberSaveable { mutableStateOf<String?>(null) }
             var authErrorMessage by remember { mutableStateOf<String?>(null) }
+            val taskListState by viewModel.taskListState.collectAsState()
+            val taskTagSuggestions = remember(taskListState.tagCounts) { taskListState.tagCounts.map { it.first } }
             var welcomeDismissed by rememberSaveable { mutableStateOf(false) }
             val showAuthWelcomeDialog = !isFirstLaunchAuthDone && !welcomeDismissed
 
@@ -291,6 +293,7 @@ class MainActivity : FragmentActivity() {
                                 addTaskDate?.let { date ->
                                     AddTaskBottomSheet(
                                         initialDate = JalaliDate.parse(date) ?: JalaliCalendar.now(),
+                                        tagSuggestions = taskTagSuggestions,
                                         onSave = { newTask ->
                                             viewModel.saveTask(newTask)
                                             addTaskDate = null
@@ -302,6 +305,7 @@ class MainActivity : FragmentActivity() {
                                 editingTask?.let { task ->
                                     TaskEditDialog(
                                         task = task,
+                                        tagSuggestions = taskTagSuggestions,
                                         onSave = { updated ->
                                             viewModel.saveTask(updated)
                                             closeEditor()

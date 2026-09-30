@@ -76,7 +76,6 @@ fun AppNavHost(
                 onAddNewTask = { onAddTask(null) },
                 onOpenSettings = { navController.navigate(AppRoute.SETTINGS) { launchSingleTop = true } },
                 onOpenTaskCrudManager = { navController.navigate(AppRoute.TASK_MANAGER) { launchSingleTop = true } },
-                onOpenAiAssistant = { navController.navigateToTab(MainTab.AI_PLANNER) }
             )
         }
         composable(AppRoute.CALENDAR) {

@@ -27,6 +27,10 @@ object MigrationSql {
         "ALTER TABLE daily_notes ADD COLUMN isDirty INTEGER NOT NULL DEFAULT 1"
     )
 
+    val V6_TO_V7 = listOf(
+        "ALTER TABLE tasks ADD COLUMN tags TEXT NOT NULL DEFAULT ''"
+    )
+
     const val V5_TO_V6_SELECT_TASKS = "SELECT id, title, dueDateJalali, createdAt, completedTimestamp FROM tasks"
     const val V5_TO_V6_SELECT_NOTES = "SELECT id, dateJalali, content FROM daily_notes"
 

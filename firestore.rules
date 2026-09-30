@@ -40,7 +40,7 @@ service cloud.firestore {
           'title', 'description', 'category', 'categoryColor', 'priority',
           'dueDateJalali', 'dueTime', 'isCompleted', 'completedTimestamp', 'hasAlarm',
           'recurrence', 'recurrenceInterval', 'recurrenceDaysOfWeek', 'recurrenceEndDateJalali',
-          'recurrenceCount', 'recurrenceCurrentIndex', 'parentSyncId', 'createdAt'
+          'recurrenceCount', 'recurrenceCurrentIndex', 'parentSyncId', 'createdAt', 'tags'
         ])
         // A live task needs a title and a date; a tombstone may carry the old fields (merge).
         && (d.deleted == true || (d.title is string && d.dueDateJalali is string))
@@ -50,7 +50,7 @@ service cloud.firestore {
         && optBool(d, 'hasAlarm') && optString(d, 'recurrence') && optInt(d, 'recurrenceInterval')
         && optString(d, 'recurrenceDaysOfWeek') && optString(d, 'recurrenceEndDateJalali')
         && optInt(d, 'recurrenceCount') && optInt(d, 'recurrenceCurrentIndex')
-        && optString(d, 'parentSyncId') && optInt(d, 'createdAt');
+        && optString(d, 'parentSyncId') && optInt(d, 'createdAt') && optString(d, 'tags');
     }
 
     function validNote() {

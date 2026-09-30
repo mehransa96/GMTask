@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.4.0 — 2026-09-30
+
+- **Assistant tab:** every AI feature now lives here, as one minimal chat with the secretary:
+  conversation, a «ساخت وظیفه» mode that turns a sentence into a task, voice input and today's
+  summary with suggested starters. The model, memory and provider settings are in the header.
+  The extra tabs (advisor, time blocks, dictation, image planner, voice chat) were removed.
+- **Tasks tab:** no AI widgets any more (smart input bar, daily pulse, voice button); the
+  productivity heatmap moved to the weekly report.
+- **Tags:** tasks have tags (`#پروژه`), set in the add and edit forms with suggestions; the
+  task list and the notes screen filter by tag, and search finds tags. Tags sync between
+  Android and Windows, and go into backups. **Owner action:** re-publish `firestore.rules`
+  (a new `tags` field is allowed).
+- **Calendar:** a two-way Jalali ⇄ Gregorian converter (weekday, holiday, days from today,
+  "show in calendar"); every day shows its Gregorian date and its open-task count; the month
+  title shows the Gregorian months it spans. Official holidays were checked against the
+  published calendars: four 1405 dates corrected (Imam Sadegh 25 Farvardin, Imam Reza 22 Mordad,
+  Imam Hassan Askari 30 Mordad, the Prophet's birthday 8 Shahrivar), 1406 rebuilt from the
+  published calendar, 1407–1408 forecast and marked as such; days with two occasions show both;
+  30 Esfand of leap years is no longer shown as a holiday.
+- **Windows:** tags (editor, sidebar filter, search), the date converter and Gregorian dates on
+  the calendar.
+
 ## 1.3.0 — 2026-09-30
 
 Quality release after a full product QA pass of both apps (`docs/QA_AUDIT_1.3.md`).

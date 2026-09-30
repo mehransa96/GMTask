@@ -61,7 +61,9 @@ import com.example.R
 fun ProductivityHeatmap(
     allTasks: List<TaskEntity>,
     onTaskClick: ((TaskEntity) -> Unit)? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** False when placed inside a screen that already scrolls (the report). */
+    scrollable: Boolean = true
 ) {
     var filter by rememberSaveable { mutableStateOf(HeatmapFilter.ALL) }
     // Selection is stored as a cell key so it survives recomposition with new task lists.
@@ -72,7 +74,7 @@ fun ProductivityHeatmap(
         ?.let(summary::cell)
 
     Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        modifier = (if (scrollable) modifier.fillMaxSize().verticalScroll(rememberScrollState()) else modifier.fillMaxWidth()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         val insights = summary.insights
