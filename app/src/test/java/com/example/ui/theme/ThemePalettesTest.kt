@@ -19,7 +19,7 @@ class ThemePalettesTest {
         val out = mutableListOf<String>()
         fun need(scheme: String, what: String, fg: Long, bg: Long, min: Double) {
             val c = ColorMath.contrast(fg, bg)
-            if (c < min) out += "$scheme: $what %.2f < %.1f".format(c, min)
+            if (c < min) out += "$scheme: $what %.2f < %.2f".format(c, min)
         }
         for ((name, s) in schemes()) {
             val text = 4.5
@@ -48,6 +48,17 @@ class ThemePalettesTest {
                 need(name, "tertiary accent on $sn", s.tertiary, bg, 3.0)
                 need(name, "error on $sn", s.error, bg, text)
             }
+            // Selected chips and segments are drawn on these containers: they must visibly differ
+            // from the page by colour (Lab difference > 7, about 3x the just-noticeable 2.3), since
+            // pastel tints barely change luminance.
+            fun distinct(what: String, a: Long, bg: Long) {
+                val d = ColorMath.deltaE(a, bg)
+                if (d < 7.0) out += "$name: $what deltaE %.1f < 7".format(d)
+            }
+            distinct("primaryContainer vs background", s.primaryContainer, s.background)
+            distinct("primaryContainer vs surface", s.primaryContainer, s.surface)
+            distinct("secondaryContainer vs background", s.secondaryContainer, s.background)
+            distinct("secondaryContainer vs surface", s.secondaryContainer, s.surface)
             need(name, "outline on surface", s.outline, s.surface, 3.0)
             need(name, "outline on background", s.outline, s.background, 3.0)
         }
