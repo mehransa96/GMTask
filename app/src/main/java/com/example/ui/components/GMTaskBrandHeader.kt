@@ -125,10 +125,12 @@ fun GMTaskBrandHeader(
         Text(
             text = "Created by Mehran Sabzali",
             style = MaterialTheme.typography.labelSmall,
-            fontSize = 9.sp,
+            fontSize = 10.sp,
             fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+            color = MaterialTheme.colorScheme.primary,
             letterSpacing = 0.15.sp,
+            maxLines = 1,
+            softWrap = false,
             modifier = Modifier
                 .padding(top = 1.dp)
                 .testTag("brand_created_by_subtitle")
@@ -145,8 +147,9 @@ fun GMTaskBrandHeader(
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.labelSmall,
-                        fontSize = 10.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1
                     )
                 }
 

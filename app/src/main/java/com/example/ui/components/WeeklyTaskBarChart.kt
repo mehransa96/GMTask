@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import com.example.calendar.PersianText
+
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -95,7 +97,7 @@ fun WeeklyTaskBarChart(
                             .pressScaleEffect(pressedScale = 0.93f)
                     ) {
                         Text(
-                            text = "${day.completedCount}/${day.totalCount}",
+                            text = PersianText.toPersianDigits("${day.completedCount}/${day.totalCount}"),
                             fontSize = 10.sp,
                             fontWeight = if (day.completedCount > 0) FontWeight.Bold else FontWeight.Normal,
                             color = if (isAllDone) LowEmerald else MaterialTheme.colorScheme.onSurfaceVariant
