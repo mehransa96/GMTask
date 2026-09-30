@@ -35,6 +35,8 @@ import com.example.data.TaskPriority
 import com.example.ui.theme.*
 import com.example.ui.util.pressScaleEffect
 import java.util.Locale
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 /**
  * Modal Bottom Sheet for quickly creating a new task,
@@ -120,13 +122,13 @@ fun AddTaskBottomSheet(
                     }
                     Column {
                         Text(
-                            text = "وظیفه جدید",
+                            text = stringResource(R.string.add_task_bottom_sheet_01),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "عنوان و تاریخ سررسید را وارد نمایید",
+                            text = stringResource(R.string.add_task_bottom_sheet_02),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -158,14 +160,14 @@ fun AddTaskBottomSheet(
                         titleError = false
                     }
                 },
-                label = { Text("عنوان وظیفه *") },
-                placeholder = { Text("مثلاً: جلسه بازبینی معماری نرم‌افزار...") },
+                label = { Text(stringResource(R.string.add_task_bottom_sheet_03)) },
+                placeholder = { Text(stringResource(R.string.add_task_bottom_sheet_04)) },
                 singleLine = true,
                 isError = titleError,
                 supportingText = {
                     if (titleError) {
                         Text(
-                            text = "لطفاً عنوان وظیفه را وارد کنید",
+                            text = stringResource(R.string.add_task_bottom_sheet_05),
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodySmall
                         )
@@ -220,7 +222,7 @@ fun AddTaskBottomSheet(
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            text = "تاریخ سررسید",
+                            text = stringResource(R.string.add_task_bottom_sheet_06),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -239,7 +241,7 @@ fun AddTaskBottomSheet(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "تقویم کامل",
+                            text = stringResource(R.string.add_task_bottom_sheet_07),
                             style = MaterialTheme.typography.labelMedium
                         )
                     }
@@ -278,7 +280,7 @@ fun AddTaskBottomSheet(
                             haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                             selectedDate = tomorrow
                         },
-                        label = { Text("فردا") },
+                        label = { Text(stringResource(R.string.add_task_bottom_sheet_08)) },
                         leadingIcon = if (isTomorrowSelected) {
                             { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(14.dp)) }
                         } else null,
@@ -295,7 +297,7 @@ fun AddTaskBottomSheet(
                             haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                             selectedDate = dayAfter
                         },
-                        label = { Text("پس‌فردا") },
+                        label = { Text(stringResource(R.string.add_task_bottom_sheet_09)) },
                         leadingIcon = if (isDayAfterSelected) {
                             { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(14.dp)) }
                         } else null,
@@ -310,7 +312,7 @@ fun AddTaskBottomSheet(
                             haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                             selectedDate = nextWeek
                         },
-                        label = { Text("هفته بعد") },
+                        label = { Text(stringResource(R.string.add_task_bottom_sheet_10)) },
                         leadingIcon = if (isNextWeekSelected) {
                             { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(14.dp)) }
                         } else null,
@@ -406,7 +408,7 @@ fun AddTaskBottomSheet(
                         )
                         Column {
                             Text(
-                                text = "ساعت وظیفه (اختیاری)",
+                                text = stringResource(R.string.add_task_bottom_sheet_11),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -492,7 +494,7 @@ fun AddTaskBottomSheet(
                                             color = MaterialTheme.colorScheme.onSurface
                                         )
                                         Text(
-                                            text = "برای تغییر ساعت، کلیک کنید",
+                                            text = stringResource(R.string.add_task_bottom_sheet_12),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -516,7 +518,7 @@ fun AddTaskBottomSheet(
                                     }
                                 ) {
                                     Text(
-                                        text = "تغییر ساعت",
+                                        text = stringResource(R.string.add_task_bottom_sheet_13),
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.Bold
                                     )
@@ -568,7 +570,7 @@ fun AddTaskBottomSheet(
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
-                        text = "اولویت وظیفه",
+                        text = stringResource(R.string.add_task_bottom_sheet_14),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -636,7 +638,7 @@ fun AddTaskBottomSheet(
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
-                        text = "دسته‌بندی",
+                        text = stringResource(R.string.add_task_bottom_sheet_15),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -683,8 +685,8 @@ fun AddTaskBottomSheet(
             OutlinedTextField(
                 value = description,
                 onValueChange = { description = it },
-                label = { Text("یادداشت / توضیحات تکمیلی (اختیاری)") },
-                placeholder = { Text("جزئیات، نکات کلیدی، پیوندها...") },
+                label = { Text(stringResource(R.string.add_task_bottom_sheet_16)) },
+                placeholder = { Text(stringResource(R.string.add_task_bottom_sheet_17)) },
                 minLines = 2,
                 maxLines = 4,
                 leadingIcon = {
@@ -720,7 +722,7 @@ fun AddTaskBottomSheet(
                         .testTag("btn_cancel_task")
                 ) {
                     Text(
-                        text = "انصراف",
+                        text = stringResource(R.string.add_task_bottom_sheet_18),
                         style = MaterialTheme.typography.labelLarge
                     )
                 }
@@ -765,7 +767,7 @@ fun AddTaskBottomSheet(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "ایجاد وظیفه",
+                        text = stringResource(R.string.add_task_bottom_sheet_19),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold
                     )

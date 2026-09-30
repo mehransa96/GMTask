@@ -57,6 +57,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import com.example.ui.screens.SecretaryTab
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 /**
  * Tab 2: Smart Daily Time Blocking (Morning, Afternoon, Evening Energy Flow).
@@ -106,7 +108,7 @@ internal fun SecretaryTimeBlocksTab(
                                 modifier = Modifier.size(22.dp)
                             )
                             Text(
-                                text = "تنظیم و چیدمان خودکار برنامه امروز با هوش مصنوعی",
+                                text = stringResource(R.string.secretary_time_blocks_tab_01),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
@@ -115,7 +117,7 @@ internal fun SecretaryTimeBlocksTab(
                     }
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "منشی هوشمند وظایف امروز شما را بر مبنای ساعات اوج انرژی بیولوژیکی (کارهای دشوار و فوری در صبح، اجرایی در ظهر، جمع‌بندی در عصر) ساعت‌بندی و زمان‌بندی می‌کند.",
+                        text = stringResource(R.string.secretary_time_blocks_tab_02),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 11.sp,
@@ -135,7 +137,7 @@ internal fun SecretaryTimeBlocksTab(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("زمان‌بندی هوشمند وظایف امروز", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.secretary_time_blocks_tab_03), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -159,7 +161,7 @@ internal fun SecretaryTimeBlocksTab(
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        text = "منشی تسک‌های امروز شما را بر مبنای بازه‌های زمانی و اوج انرژی تفکیک کرده است تا بازدهی حداکثری داشته باشید.",
+                        text = stringResource(R.string.secretary_time_blocks_tab_04),
                         style = MaterialTheme.typography.bodySmall,
                         fontSize = 12.sp
                     )
@@ -233,7 +235,7 @@ private fun TimeBlockCard(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "هیچ وظیفه‌ای برای این بازه ثبت نشده است. فرصتی برای کارهای جاری یا تنفس کوتاه.",
+                        text = stringResource(R.string.secretary_time_blocks_tab_05),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                         fontSize = 11.sp,

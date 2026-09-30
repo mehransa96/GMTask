@@ -30,6 +30,8 @@ import com.example.ai.AiErrors
 import com.example.ai.ChatTurns
 import com.example.ui.AssistantViewModel
 import java.util.Locale
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 /**
  * Voice conversation with the assistant.
@@ -109,9 +111,9 @@ fun VoiceChatTab(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("گفتگوی صوتی با دستیار", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.voice_chat_tab_01), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text(
-            "سؤال را بگویید یا بنویسید. پاسخ را ارائه‌دهندهٔ هوش مصنوعی انتخاب‌شده در تنظیمات می‌سازد؛ " +
+            stringResource(R.string.voice_chat_tab_02) +
                 "این گفتگو فقط تا بستن همین صفحه نگه داشته می‌شود.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -169,7 +171,7 @@ fun VoiceChatTab(
             OutlinedTextField(
                 value = input,
                 onValueChange = { input = it },
-                placeholder = { Text("مثلاً: امروز از کجا شروع کنم؟") },
+                placeholder = { Text(stringResource(R.string.voice_chat_tab_03)) },
                 singleLine = true,
                 modifier = Modifier.weight(1f).testTag("voice_chat_text_input")
             )

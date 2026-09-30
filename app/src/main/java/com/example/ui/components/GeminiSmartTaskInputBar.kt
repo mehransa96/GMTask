@@ -37,6 +37,8 @@ import com.example.data.TaskPriority
 import com.example.ui.theme.*
 import com.example.ui.util.pressScaleEffect
 import kotlinx.coroutines.delay
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 /**
  * A premier, state-of-the-art Smart Input Bar powered by Google Gemini AI.
@@ -130,7 +132,7 @@ fun GeminiSmartTaskInputBar(
                     }
 
                     Text(
-                        text = "دستیار هوشمند Gemini AI",
+                        text = stringResource(R.string.gemini_smart_task_input_bar_01),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
@@ -143,7 +145,7 @@ fun GeminiSmartTaskInputBar(
                     border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
                 ) {
                     Text(
-                        text = "تشخیص هوشمند اولویت و زمان",
+                        text = stringResource(R.string.gemini_smart_task_input_bar_02),
                         style = MaterialTheme.typography.labelSmall,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Medium,
@@ -181,7 +183,7 @@ fun GeminiSmartTaskInputBar(
                         onValueChange = { inputText = it },
                         placeholder = {
                             Text(
-                                text = "تسک را بنویسید (مثلاً: فردا ساعت ۵ عصر جلسه فوری کاری)...",
+                                text = stringResource(R.string.gemini_smart_task_input_bar_03),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontSize = 13.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
@@ -284,14 +286,14 @@ fun GeminiSmartTaskInputBar(
                                     modifier = Modifier.size(16.dp),
                                     color = MaterialTheme.colorScheme.primary
                                 )
-                                Text("در حال تحلیل...", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.gemini_smart_task_input_bar_04), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             }
                         } else {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Text("ثبت هوشمند", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.gemini_smart_task_input_bar_05), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.Send,
                                     contentDescription = "ثبت",
@@ -310,7 +312,7 @@ fun GeminiSmartTaskInputBar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "مثال‌های آماده برای تحلیل خودکار:",
+                    text = stringResource(R.string.gemini_smart_task_input_bar_06),
                     style = MaterialTheme.typography.labelSmall,
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -408,7 +410,7 @@ fun GeminiSmartTaskInputBar(
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Text(
-                                        text = "تسک با تحلیل هوشمند ثبت شد!",
+                                        text = stringResource(R.string.gemini_smart_task_input_bar_07),
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 12.5.sp,
                                         color = LowEmerald
@@ -499,7 +501,7 @@ fun GeminiSmartTaskInputBar(
                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                                         modifier = Modifier.heightIn(min = 28.dp)
                                     ) {
-                                        Text("ویرایش", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                        Text(stringResource(R.string.gemini_smart_task_input_bar_08), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }

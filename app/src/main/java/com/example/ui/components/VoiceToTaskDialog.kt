@@ -63,6 +63,8 @@ import com.example.ui.components.voice.VoiceListeningContent
 import com.example.ui.components.voice.VoiceSession
 import com.example.ui.components.voice.VoiceState
 import com.example.ui.components.voice.VoiceTaskDraft
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 /**
  * Speak a task, review what was understood, and save it.
@@ -238,9 +240,9 @@ private fun VoiceDialogHeader(onClose: () -> Unit) {
             }
             Spacer(modifier = Modifier.width(10.dp))
             Column {
-                Text("ثبت وظیفه با صدا", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.voice_to_task_dialog_01), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(
-                    text = "صحبت کنید، جزئیات را بررسی و ثبت کنید",
+                    text = stringResource(R.string.voice_to_task_dialog_02),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

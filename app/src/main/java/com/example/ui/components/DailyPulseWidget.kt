@@ -31,6 +31,8 @@ import com.example.ui.theme.HighOrange
 import com.example.ui.theme.LowEmerald
 import com.example.ui.theme.UrgentRed
 import com.example.ui.util.pressScaleEffect
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 @Composable
 fun DailyPulseWidget(
@@ -147,7 +149,7 @@ fun DailyPulseWidget(
                     Column(modifier = Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = "توصیه هوشمند",
+                                text = stringResource(R.string.daily_pulse_widget_01),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = primaryAccent
@@ -286,7 +288,7 @@ fun DailyPulseWidget(
                             ) {
                                 Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(12.dp))
                                 Spacer(modifier = Modifier.width(3.dp))
-                                Text("تحلیل مجدد", fontSize = 11.sp)
+                                Text(stringResource(R.string.daily_pulse_widget_02), fontSize = 11.sp)
                             }
                         }
                     }

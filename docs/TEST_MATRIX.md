@@ -29,9 +29,12 @@ Firestore emulator, or the Android emulator in the CI job `instrumented`, API 34
 | Task list state / reports / heatmap | `TaskListStateBuilderTest`, `ReportStatsTest`, `HeatmapCalculatorTest` | JVM | Runs |
 | App start, every screen and assistant tab, create task, create note | `AppSmokeTest` | Android emulator | Runs |
 | ViewModel construction by the default factory | `ViewModelFactoryTest` | JVM | Runs |
-| Other Compose flows (edit/complete/undo, recurrence, reminders UI, backup UI, app lock) | — | Device | **Gap** — not automated yet |
+| Reminder scheduling (schedule, cancel on complete/delete, reschedule on reopen, alarm toggle, past reminders) and notification worker | `ReminderInstrumentedTest` (real WorkManager) | Android emulator | Runs |
+| Widget content (today's high-priority tasks follow edits and account wipe) | `WidgetFactoryInstrumentedTest` | Android emulator | Runs |
+| App lock (locked shell composes no content, survives recreation, relocks after background; never locks out a device without credentials) | `AppLockInstrumentedTest` (temporary device PIN) | Android emulator | Runs |
+| Other Compose flows (edit/complete/undo, recurrence, reminders UI, backup UI) | — | Device | **Gap** — not automated yet |
 | Accessibility (semantics, touch targets, font scale) | — | Device | **Gap** — manual review + custom actions added |
-| Reminder delivery after reboot / timezone change, widget refresh | — | Device | **Gap** |
+| Reminder rescheduling after reboot / timezone change (broadcast receivers), biometric prompt itself | — | Device | **Gap** |
 | Release build / R8 | `release.yml` (`assembleRelease`) | CI | Runs on release dispatch |
 
 Commands: `./gradlew :app:testDebugUnitTest`; `./gradlew :app:connectedDebugAndroidTest` (device);

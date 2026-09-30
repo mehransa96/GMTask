@@ -44,6 +44,8 @@ import com.example.ui.theme.LowEmerald
 import com.example.ui.theme.MediumAmber
 import com.example.ui.theme.PrimaryBlue
 import com.example.ui.theme.UrgentRed
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 private fun fa(n: Int) = PersianText.toPersianDigits(n.toString())
 
@@ -69,9 +71,9 @@ internal fun PeakPerformanceHeader(insights: PeakInsights, modifier: Modifier = 
                         }
                     }
                     Column {
-                        Text("ساعات اوج فعالیت", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.heatmap_cards_01), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Text(
-                            text = "بر اساس تاریخ و ساعت وظایف شما",
+                            text = stringResource(R.string.heatmap_cards_02),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
                             fontSize = 10.sp
@@ -160,7 +162,7 @@ internal fun HeatmapEmptyCard(unplacedCount: Int, modifier: Modifier = Modifier)
         ) {
             Icon(Icons.Default.Insights, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("هنوز داده‌ای برای تحلیل نیست", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.heatmap_cards_03), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Text(
                     text = buildString {
                         append("برای وظایف خود ساعتی بین ۸ صبح تا ۱۰ شب تعیین کنید تا الگوی هفتگی شما اینجا نمایش داده شود.")
@@ -254,14 +256,14 @@ internal fun CellInspectorCard(
 
             if (cell.tasks.isEmpty()) {
                 Text(
-                    text = "وظیفه‌ای در این بازه نیست. می‌توانید کارهای نیازمند تمرکز عمیق را در این بازه قرار دهید.",
+                    text = stringResource(R.string.heatmap_cards_04),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 11.sp
                 )
             } else {
                 Text(
-                    text = "وظایف این بازه:",
+                    text = stringResource(R.string.heatmap_cards_05),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -353,7 +355,7 @@ internal fun SchedulingTipCard(insights: PeakInsights, modifier: Modifier = Modi
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("پیشنهاد زمان‌بندی", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.heatmap_cards_06), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Text(
                     text = schedulingTip(insights),
                     style = MaterialTheme.typography.bodySmall,

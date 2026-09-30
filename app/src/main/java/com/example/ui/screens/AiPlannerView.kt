@@ -60,6 +60,8 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 enum class SecretaryTab(val titleFa: String) {
     CHAT("گفتگو"),
@@ -165,7 +167,7 @@ fun AiPlannerView(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Text(
-                                    text = "منشی و دستیار هوشمند GMTask",
+                                    text = stringResource(R.string.ai_planner_view_01),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -184,7 +186,7 @@ fun AiPlannerView(
                                 CreatorTagBadge()
                             }
                             Text(
-                                text = "دستیار اجرایی، برنامه‌ریزی استراتژیک و مدیریت هوشمند وظایف",
+                                text = stringResource(R.string.ai_planner_view_02),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontSize = 10.sp
@@ -295,7 +297,7 @@ fun AiPlannerView(
                             horizontalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Text(
-                                text = "تنظیمات ارائه‌دهنده",
+                                text = stringResource(R.string.ai_planner_view_03),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontSize = 10.sp,
                                 color = MaterialTheme.colorScheme.primary
@@ -556,19 +558,19 @@ fun AiPlannerView(
         AlertDialog(
             onDismissRequest = { showClearConfirmDialog = false },
             icon = { Icon(Icons.Default.RestartAlt, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-            title = { Text("شروع مجدد گفتگوی منشی") },
-            text = { Text("آیا مایلید سابقه این گفتگو پاک شده و پیام خوش‌آمدگویی و آمار جدید منشی بارگذاری شود؟") },
+            title = { Text(stringResource(R.string.ai_planner_view_04)) },
+            text = { Text(stringResource(R.string.ai_planner_view_05)) },
             confirmButton = {
                 Button(onClick = {
                     assistantViewModel.clearSecretaryChat()
                     showClearConfirmDialog = false
                 }) {
-                    Text("شروع مجدد")
+                    Text(stringResource(R.string.ai_planner_view_06))
                 }
             },
             dismissButton = {
                 OutlinedButton(onClick = { showClearConfirmDialog = false }) {
-                    Text("انصراف")
+                    Text(stringResource(R.string.add_task_bottom_sheet_18))
                 }
             }
         )

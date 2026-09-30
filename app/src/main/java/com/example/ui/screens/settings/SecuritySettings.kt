@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.security.BiometricCapability
 import com.example.ui.util.pressScaleEffect
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 private val AutoLockOptions = listOf(0 to "فوراً", 1 to "۱ دقیقه", 5 to "۵ دقیقه", 15 to "۱۵ دقیقه")
 
@@ -93,7 +95,7 @@ internal fun SecuritySettingsSection(
         if (isLockEnabled && capability == BiometricCapability.AVAILABLE) {
             HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
             Text(
-                text = "زمان قفل خودکار پس از خروج از برنامه:",
+                text = stringResource(R.string.security_settings_01),
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold
             )
@@ -119,7 +121,7 @@ internal fun SecuritySettingsSection(
                 ) {
                     Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("قفل فوری برنامه", fontSize = 12.sp)
+                    Text(stringResource(R.string.security_settings_02), fontSize = 12.sp)
                 }
                 OutlinedButton(
                     onClick = onTestAuthentication,
@@ -128,7 +130,7 @@ internal fun SecuritySettingsSection(
                 ) {
                     Icon(Icons.Default.Security, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("تست احراز هویت", fontSize = 12.sp)
+                    Text(stringResource(R.string.security_settings_03), fontSize = 12.sp)
                 }
             }
         }

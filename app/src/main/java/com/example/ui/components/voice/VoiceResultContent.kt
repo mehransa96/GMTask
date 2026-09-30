@@ -52,6 +52,8 @@ import com.example.ui.theme.HighOrange
 import com.example.ui.theme.LowEmerald
 import com.example.ui.theme.MediumAmber
 import com.example.ui.theme.UrgentRed
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 @Composable
 internal fun VoiceAnalyzingContent(spokenText: String) {
@@ -59,7 +61,7 @@ internal fun VoiceAnalyzingContent(spokenText: String) {
         CircularProgressIndicator(strokeWidth = 3.dp, modifier = Modifier.size(48.dp))
         Spacer(modifier = Modifier.height(18.dp))
         Text(
-            text = "در حال استخراج جزئیات وظیفه...",
+            text = stringResource(R.string.voice_result_content_01),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary
@@ -115,7 +117,7 @@ internal fun VoiceDraftPreview(
             OutlinedTextField(
                 value = draft.title,
                 onValueChange = onTitleChange,
-                label = { Text("عنوان وظیفه") },
+                label = { Text(stringResource(R.string.voice_result_content_02)) },
                 isError = draft.title.isBlank(),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
@@ -183,13 +185,13 @@ internal fun VoiceDraftPreview(
             OutlinedButton(onClick = onManualEdit, enabled = draft.canSave, modifier = Modifier.weight(1f)) {
                 Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("ویرایش کامل", fontSize = 13.sp)
+                Text(stringResource(R.string.voice_result_content_03), fontSize = 13.sp)
             }
         }
         Button(onClick = onSave, enabled = draft.canSave, modifier = Modifier.weight(1.3f)) {
             Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(6.dp))
-            Text("ثبت وظیفه", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text(stringResource(R.string.voice_result_content_04), fontWeight = FontWeight.Bold, fontSize = 13.sp)
         }
     }
 }
@@ -253,17 +255,17 @@ internal fun VoiceErrorContent(
             Button(onClick = onRetry, modifier = Modifier.weight(1f)) {
                 Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("تلاش دوباره")
+                Text(stringResource(R.string.voice_result_content_05))
             }
             if (isPermissionDenied) {
                 OutlinedButton(onClick = onOpenSettings, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("تنظیمات")
+                    Text(stringResource(R.string.voice_result_content_06))
                 }
             } else {
                 OutlinedButton(onClick = onUseSystemDialog, modifier = Modifier.weight(1f)) {
-                    Text("پنجره صوتی سیستم", fontSize = 12.sp)
+                    Text(stringResource(R.string.voice_result_content_07), fontSize = 12.sp)
                 }
             }
         }

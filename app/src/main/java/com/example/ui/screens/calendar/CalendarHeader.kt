@@ -33,6 +33,8 @@ import com.example.calendar.JalaliCalendar
 import com.example.calendar.PersianText
 import com.example.ui.components.CreatorTagBadge
 import com.example.ui.util.pressScaleEffect
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 @Composable
 internal fun CalendarBrandHeader() {
@@ -48,7 +50,7 @@ internal fun CalendarBrandHeader() {
                 }
             }
             Text(
-                text = "تقویم GMTask",
+                text = stringResource(R.string.calendar_header_01),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.ExtraBold,
                 modifier = Modifier.semantics { heading() }
@@ -115,7 +117,7 @@ internal fun MonthSelector(
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                         modifier = Modifier.heightIn(min = 32.dp).pressScaleEffect(0.94f)
                     ) {
-                        Text("امروز", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.widget_time_all_day), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }

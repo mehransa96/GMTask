@@ -36,6 +36,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.calendar.PersianText
 import com.example.ui.theme.UrgentRed
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 /** Day rows × time-slot columns. */
 @Composable
@@ -48,7 +50,7 @@ internal fun HeatmapMatrixGrid(
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box(modifier = Modifier.width(DAY_LABEL_WIDTH)) {
                 Text(
-                    text = "روز/ساعت",
+                    text = stringResource(R.string.heatmap_grid_01),
                     style = MaterialTheme.typography.labelSmall,
                     fontSize = 9.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
@@ -181,13 +183,13 @@ internal fun HeatmapLegend(modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "تراکم کار:",
+            text = stringResource(R.string.heatmap_grid_02),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 10.sp
         )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("کم", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp)
+            Text(stringResource(R.string.heatmap_grid_03), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp)
             for (level in 0..4) {
                 Surface(
                     shape = RoundedCornerShape(3.dp),
@@ -196,7 +198,7 @@ internal fun HeatmapLegend(modifier: Modifier = Modifier) {
                 ) {}
             }
             Text(
-                text = "اوج فعالیت",
+                text = stringResource(R.string.heatmap_grid_04),
                 style = MaterialTheme.typography.labelSmall,
                 color = UrgentRed,
                 fontWeight = FontWeight.Bold,

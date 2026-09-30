@@ -39,6 +39,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.util.pressScaleEffect
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 @Composable
 internal fun BackupSettingsSection(onExport: () -> Unit, onImport: () -> Unit) {
@@ -46,11 +48,11 @@ internal fun BackupSettingsSection(onExport: () -> Unit, onImport: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.CloudSync, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
             Spacer(modifier = Modifier.width(8.dp))
-            Text("مدیریت نسخه پشتیبان (JSON)", fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.backup_settings_01), fontWeight = FontWeight.Bold)
         }
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "می‌توانید از تمام وظایف خود فایل پشتیبان بگیرید تا در مکانی امن نگه دارید یا در صورت تعویض دستگاه، دوباره آن‌ها را بازیابی کنید.",
+            text = stringResource(R.string.backup_settings_02),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             lineHeight = 20.sp
@@ -60,12 +62,12 @@ internal fun BackupSettingsSection(onExport: () -> Unit, onImport: () -> Unit) {
             FilledTonalButton(onClick = onExport, modifier = Modifier.weight(1f).pressScaleEffect(0.95f)) {
                 Icon(Icons.Default.FileDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("خروجی JSON", fontSize = 13.sp)
+                Text(stringResource(R.string.backup_settings_03), fontSize = 13.sp)
             }
             Button(onClick = onImport, modifier = Modifier.weight(1f).pressScaleEffect(0.95f)) {
                 Icon(Icons.Default.FileUpload, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("بازیابی اطلاعات", fontSize = 13.sp)
+                Text(stringResource(R.string.backup_settings_04), fontSize = 13.sp)
             }
         }
     }
@@ -95,10 +97,10 @@ internal fun ExportOptionsDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Default.FileDownload, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-        title = { Text("خروجی نسخه پشتیبان") },
+        title = { Text(stringResource(R.string.backup_settings_05)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("نسخه پشتیبان از تمام وظایف آماده شد. روش ذخیره یا ارسال را انتخاب کنید:", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.backup_settings_06), style = MaterialTheme.typography.bodyMedium)
                 Spacer(modifier = Modifier.height(6.dp))
                 DialogOptionButton(Icons.Default.Save, "ذخیره در حافظه دستگاه", onSaveToFile)
                 DialogOptionButton(Icons.Default.Share, "اشتراک‌گذاری (تلگرام، درایو، ایمیل…)", onShare)
@@ -106,7 +108,7 @@ internal fun ExportOptionsDialog(
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("بستن") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ai_memory_dialog_07)) } }
     )
 }
 
@@ -115,17 +117,17 @@ internal fun ImportChoiceDialog(onPickFile: () -> Unit, onPasteText: () -> Unit,
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Default.FileUpload, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-        title = { Text("بازیابی اطلاعات از فایل پشتیبان") },
+        title = { Text(stringResource(R.string.backup_settings_07)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("نحوه بازیابی اطلاعات را انتخاب کنید:", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.backup_settings_08), style = MaterialTheme.typography.bodyMedium)
                 Spacer(modifier = Modifier.height(6.dp))
                 DialogOptionButton(Icons.Default.FolderOpen, "انتخاب فایل پشتیبان از حافظه", onPickFile, primary = true)
                 DialogOptionButton(Icons.Default.ContentPaste, "الصاق مستقیم متن پشتیبان", onPasteText)
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.add_task_bottom_sheet_18)) } }
     )
 }
 
@@ -138,11 +140,11 @@ internal fun PasteImportDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("الصاق متن پشتیبان") },
+        title = { Text(stringResource(R.string.backup_settings_09)) },
         text = {
             Column {
                 Text(
-                    text = "متن پشتیبان را در کادر زیر قرار دهید:",
+                    text = stringResource(R.string.backup_settings_10),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -155,8 +157,8 @@ internal fun PasteImportDialog(
                 )
             }
         },
-        confirmButton = { Button(onClick = onConfirm, enabled = text.isNotBlank()) { Text("بررسی و تایید") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } }
+        confirmButton = { Button(onClick = onConfirm, enabled = text.isNotBlank()) { Text(stringResource(R.string.backup_settings_11)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.add_task_bottom_sheet_18)) } }
     )
 }
 
@@ -172,7 +174,7 @@ internal fun ImportStrategyDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-        title = { Text("تایید بازیابی اطلاعات") },
+        title = { Text(stringResource(R.string.backup_settings_12)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val found = if (noteCount > 0) "$taskCount وظیفه و $noteCount یادداشت" else "$taskCount وظیفه"
@@ -182,7 +184,7 @@ internal fun ImportStrategyDialog(
                     style = MaterialTheme.typography.bodyLarge
                 )
                 Text(
-                    "وظایفی که از قبل وجود دارند به‌روز می‌شوند و تکراری ساخته نمی‌شوند. مایلید اطلاعات چگونه وارد شوند؟",
+                    stringResource(R.string.backup_settings_13),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Spacer(modifier = Modifier.height(6.dp))
@@ -199,6 +201,6 @@ internal fun ImportStrategyDialog(
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.add_task_bottom_sheet_18)) } }
     )
 }

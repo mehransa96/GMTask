@@ -21,6 +21,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 /**
  * Premium Brand Tag displaying the app creator identity.
@@ -169,7 +171,7 @@ fun GMTaskBrandHeader(
                         border = BorderStroke(0.5.dp, holidayColor.copy(alpha = 0.35f))
                     ) {
                         Text(
-                            text = "جمعه (تعطیل)",
+                            text = stringResource(R.string.g_m_task_brand_header_01),
                             fontSize = 8.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = holidayColor,

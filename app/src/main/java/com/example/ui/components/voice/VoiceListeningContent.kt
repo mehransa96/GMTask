@@ -57,6 +57,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.abs
 import kotlin.math.sin
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 /** Microphone, live transcript and the actions available while (or after) listening. */
 @Composable
@@ -165,18 +167,18 @@ internal fun VoiceListeningContent(
             ) {
                 Icon(Icons.Default.Bolt, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("ثبت سریع (پردازش روی دستگاه)", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text(stringResource(R.string.voice_listening_content_01), fontWeight = FontWeight.Bold, fontSize = 13.sp)
             }
             OutlinedButton(onClick = onAnalyze, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("بررسی و ویرایش پیش از ثبت", fontSize = 12.sp)
+                Text(stringResource(R.string.voice_listening_content_02), fontSize = 12.sp)
             }
         }
         TextButton(onClick = onUseSystemDialog, modifier = Modifier.align(Alignment.CenterHorizontally)) {
             Icon(Icons.Default.GraphicEq, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(modifier = Modifier.width(6.dp))
-            Text("استفاده از پنجره صوتی سیستم", fontSize = 12.sp)
+            Text(stringResource(R.string.voice_listening_content_03), fontSize = 12.sp)
         }
     }
 }
@@ -190,10 +192,10 @@ internal fun PermissionRequiredContent(onRequestPermission: () -> Unit, onOpenSe
             }
         }
         Spacer(modifier = Modifier.height(16.dp))
-        Text("دسترسی به میکروفون", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.voice_listening_content_04), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "برای تبدیل گفتار به وظیفه، برنامه به میکروفون نیاز دارد. صدا فقط برای تشخیص گفتار استفاده می‌شود و ذخیره نمی‌شود.",
+            text = stringResource(R.string.voice_listening_content_05),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -207,13 +209,13 @@ internal fun PermissionRequiredContent(onRequestPermission: () -> Unit, onOpenSe
         ) {
             Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(8.dp))
-            Text("اجازه دسترسی به میکروفون", fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.voice_listening_content_06), fontWeight = FontWeight.Bold)
         }
         Spacer(modifier = Modifier.height(8.dp))
         OutlinedButton(onClick = onOpenSettings, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(modifier = Modifier.width(8.dp))
-            Text("تنظیمات برنامه در اندروید", fontSize = 12.sp)
+            Text(stringResource(R.string.voice_listening_content_07), fontSize = 12.sp)
         }
     }
 }

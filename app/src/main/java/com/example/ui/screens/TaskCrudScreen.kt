@@ -42,6 +42,8 @@ import com.example.ui.theme.*
 import com.example.ui.util.pressScaleEffect
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 /**
  * Production-ready Compose UI layer screen that consumes [TaskCrudViewModel].
@@ -114,7 +116,7 @@ fun TaskCrudScreen(
                     showAddDialog = true
                 },
                 icon = { Icon(Icons.Default.Add, contentDescription = "افزودن وظیفه جدید") },
-                text = { Text("وظیفه جدید", fontWeight = FontWeight.Bold) },
+                text = { Text(stringResource(R.string.add_task_bottom_sheet_01), fontWeight = FontWeight.Bold) },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier
@@ -161,7 +163,7 @@ fun TaskCrudScreen(
                             onClick = { viewModel.resetFilters() },
                             modifier = Modifier.testTag("retry_button")
                         ) {
-                            Text("تلاش مجدد")
+                            Text(stringResource(R.string.task_crud_screen_01))
                         }
                     }
                 }
@@ -198,7 +200,7 @@ fun TaskCrudScreen(
                                         }
                                     }
                                     Text(
-                                        text = "مدیریت جامع وظایف",
+                                        text = stringResource(R.string.task_crud_screen_02),
                                         style = MaterialTheme.typography.titleLarge,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurface
@@ -258,7 +260,7 @@ fun TaskCrudScreen(
                             OutlinedTextField(
                                 value = state.searchQuery,
                                 onValueChange = { viewModel.setSearchQuery(it) },
-                                placeholder = { Text("جستجو در عنوان، شرح یا تاریخ وظیفه...") },
+                                placeholder = { Text(stringResource(R.string.task_crud_screen_03)) },
                                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                                 trailingIcon = {
                                     if (state.searchQuery.isNotEmpty()) {
@@ -431,7 +433,7 @@ fun TaskCrudScreen(
                             TextField(
                                 value = quickAddText,
                                 onValueChange = { quickAddText = it },
-                                placeholder = { Text("افزودن سریع وظیفه...", fontSize = 14.sp) },
+                                placeholder = { Text(stringResource(R.string.task_crud_screen_04), fontSize = 14.sp) },
                                 colors = TextFieldDefaults.colors(
                                     focusedContainerColor = Color.Transparent,
                                     unfocusedContainerColor = Color.Transparent,
@@ -498,7 +500,7 @@ fun TaskCrudScreen(
                                         onClick = { viewModel.resetFilters() },
                                         modifier = Modifier.testTag("reset_filters_button")
                                     ) {
-                                        Text("پاک کردن فیلترها")
+                                        Text(stringResource(R.string.task_crud_screen_05))
                                     }
                                 }
                             }

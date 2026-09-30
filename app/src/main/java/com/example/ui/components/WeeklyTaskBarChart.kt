@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.sp
 import com.example.ui.theme.LowEmerald
 import com.example.ui.theme.PrimaryBlue
 import com.example.ui.util.pressScaleEffect
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 data class DayProgressData(
     val dayName: String,
@@ -49,7 +51,7 @@ fun WeeklyTaskBarChart(
                 .padding(16.dp)
         ) {
             Text(
-                text = "نمودار انجام وظایف ۷ روز اخیر",
+                text = stringResource(R.string.weekly_task_bar_chart_01),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
