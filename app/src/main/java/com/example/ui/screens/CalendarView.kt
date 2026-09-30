@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.layout.PaddingValues
+
 import androidx.compose.ui.res.stringResource
 import com.example.R
 
@@ -183,7 +185,12 @@ fun CalendarView(
                     subtitle = stringResource(R.string.calendar_view_02)
                 )
             } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
+                // Bottom padding keeps the last task clear of the "new task" button.
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(bottom = 96.dp),
+                    modifier = Modifier.fillMaxSize()
+                ) {
                     items(selectedDateTasks, key = { it.id }) { task ->
                         TaskItemCard(
                             task = task,

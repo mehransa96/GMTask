@@ -1,5 +1,7 @@
 package com.example.ui.screens.tasks
 
+import com.example.calendar.PersianText
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -139,7 +141,7 @@ internal fun TaskStatusFilterRow(
                             },
                             label = "statusCount_${status.name}"
                         ) { count ->
-                            Text(text = "($count)", fontSize = 11.sp, fontWeight = weight)
+                            Text(text = "(${PersianText.toPersianDigits(count.toString())})", fontSize = 11.sp, fontWeight = weight)
                         }
                     }
                 },
@@ -197,7 +199,7 @@ internal fun CategoryFilterRow(
                 onClick = { onSelectCategory(category.name) },
                 label = {
                     Text(
-                        text = "${category.name} (${todayCounts[category.name] ?: 0})",
+                        text = "${category.name} (${PersianText.toPersianDigits((todayCounts[category.name] ?: 0).toString())})",
                         fontSize = 11.5.sp,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
                     )

@@ -276,6 +276,9 @@ class MainActivity : FragmentActivity() {
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .padding(innerPadding)
+                                    // Screens have their own Scaffolds/top bars; without this they
+                                    // padded for the status bar a second time (empty band on top).
+                                    .consumeWindowInsets(innerPadding)
                             ) {
                                 AppNavHost(
                                     navController = navController,

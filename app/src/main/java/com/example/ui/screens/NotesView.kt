@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.calendar.PersianText
+
 import com.example.ui.screens.notes.NoteEditorDialog
 import com.example.ui.screens.notes.NoteItemCard
 import android.content.ClipData
@@ -332,7 +334,7 @@ fun NotesView(
                     },
                     label = {
                         Text(
-                            text = stringResource(R.string.notes_view_11, allNotes.size),
+                            text = stringResource(R.string.notes_view_11, PersianText.toPersianDigits(allNotes.size.toString())),
                             fontSize = 11.5.sp,
                             fontWeight = if (noteSelectedTag == null) FontWeight.Bold else FontWeight.Normal
                         )
@@ -431,6 +433,7 @@ fun NotesView(
                         columns = columns,
                         horizontalArrangement = Arrangement.spacedBy(spacing),
                         verticalArrangement = Arrangement.spacedBy(spacing),
+                        contentPadding = PaddingValues(bottom = 96.dp), // clear of the add button
                         modifier = Modifier
                             .fillMaxSize()
                             .testTag("notes_grid_${colCount}_col")

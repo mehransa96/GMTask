@@ -658,4 +658,5 @@
     <string name="theme_preset_dynamic">رنگ والپیپر</string>
     <string name="theme_pure_black_title">مشکی خالص (AMOLED)</string>
     <string name="theme_pure_black_description">پس‌زمینه کاملاً مشکی در حالت تیره؛ مناسب صفحه‌های OLED و کم‌مصرف‌تر برای باتری</string>
+    <string name="task_list_more_options">گزینه‌های بیشتر</string>
 </resources>

@@ -1,5 +1,12 @@
 package com.example.ui.screens.tasks
 
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+
 import com.example.ui.theme.AppTheme
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -178,26 +185,42 @@ internal fun TaskListTopBar(
         },
         actions = {
             SyncButton(syncState = syncState, onSyncNow = onSyncNow)
-            TopBarIconButton(
-                icon = if (isTwoColumn) Icons.Outlined.ViewAgenda else Icons.Outlined.GridView,
-                contentDescription = if (isTwoColumn) stringResource(R.string.task_list_top_bars_14) else stringResource(R.string.task_list_top_bars_15),
-                onClick = onToggleColumns,
-                modifier = Modifier.testTag("btn_toggle_column_layout")
-            )
-            TopBarIconButton(
-                icon = if (isMinimalMode) Icons.Default.FormatListBulleted else Icons.Outlined.Checklist,
-                contentDescription = if (isMinimalMode) stringResource(R.string.task_list_top_bars_16) else stringResource(R.string.task_list_top_bars_17),
-                onClick = onToggleMinimalMode,
-                highlighted = isMinimalMode,
-                modifier = Modifier.testTag("btn_toggle_minimal_mode")
-            )
-            if (onOpenTaskCrudManager != null) {
+            // Layout toggles and the task manager live in a menu so the title has room on phones
+            // (with five buttons the brand header wrapped and the date was cut off).
+            var menuOpen by remember { mutableStateOf(false) }
+            Box {
                 TopBarIconButton(
-                    icon = Icons.Outlined.ChecklistRtl,
-                    contentDescription = stringResource(R.string.task_list_top_bars_07),
-                    onClick = onOpenTaskCrudManager,
-                    modifier = Modifier.testTag("btn_open_crud_manager")
+                    icon = Icons.Default.MoreVert,
+                    contentDescription = stringResource(R.string.task_list_more_options),
+                    onClick = { menuOpen = true },
+                    tintNeutral = true,
+                    modifier = Modifier.testTag("btn_task_list_more")
                 )
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(if (isTwoColumn) stringResource(R.string.task_list_top_bars_14) else stringResource(R.string.task_list_top_bars_15)) },
+                        leadingIcon = { Icon(if (isTwoColumn) Icons.Outlined.ViewAgenda else Icons.Outlined.GridView, contentDescription = null) },
+                        onClick = { menuOpen = false; onToggleColumns() },
+                        modifier = Modifier.testTag("btn_toggle_column_layout")
+                    )
+                    DropdownMenuItem(
+                        text = { Text(if (isMinimalMode) stringResource(R.string.task_list_top_bars_16) else stringResource(R.string.task_list_top_bars_17)) },
+                        leadingIcon = { Icon(if (isMinimalMode) Icons.Default.FormatListBulleted else Icons.Outlined.Checklist, contentDescription = null) },
+                        trailingIcon = if (isMinimalMode) {
+                            { Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+                        } else null,
+                        onClick = { menuOpen = false; onToggleMinimalMode() },
+                        modifier = Modifier.testTag("btn_toggle_minimal_mode")
+                    )
+                    if (onOpenTaskCrudManager != null) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.task_list_top_bars_07)) },
+                            leadingIcon = { Icon(Icons.Outlined.ChecklistRtl, contentDescription = null) },
+                            onClick = { menuOpen = false; onOpenTaskCrudManager() },
+                            modifier = Modifier.testTag("btn_open_crud_manager")
+                        )
+                    }
+                }
             }
             TopBarIconButton(
                 icon = Icons.Outlined.Settings,
