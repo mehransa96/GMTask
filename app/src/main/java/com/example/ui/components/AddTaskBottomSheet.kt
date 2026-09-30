@@ -143,7 +143,7 @@ fun AddTaskBottomSheet(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "بستن فرم وظیفه",
+                        contentDescription = stringResource(R.string.add_task_bottom_sheet_20),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -185,7 +185,7 @@ fun AddTaskBottomSheet(
                         IconButton(onClick = { title = "" }) {
                             Icon(
                                 imageVector = Icons.Default.Clear,
-                                contentDescription = "پاک کردن متن"
+                                contentDescription = stringResource(R.string.add_task_bottom_sheet_21)
                             )
                         }
                     }
@@ -263,7 +263,7 @@ fun AddTaskBottomSheet(
                             haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                             selectedDate = today
                         },
-                        label = { Text("امروز (${today.getDayOfWeekName()})") },
+                        label = { Text(stringResource(R.string.add_task_bottom_sheet_22, today.getDayOfWeekName())) },
                         leadingIcon = if (isTodaySelected) {
                             { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(14.dp)) }
                         } else null,
@@ -367,7 +367,7 @@ fun AddTaskBottomSheet(
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "شمسی: ${selectedDate.formatNumeric(false)}",
+                                    text = stringResource(R.string.add_task_bottom_sheet_23, selectedDate.formatNumeric(false)),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -376,7 +376,7 @@ fun AddTaskBottomSheet(
 
                         Icon(
                             imageVector = Icons.Default.ChevronRight,
-                            contentDescription = "انتخاب تاریخ",
+                            contentDescription = stringResource(R.string.add_task_bottom_sheet_24),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -488,7 +488,7 @@ fun AddTaskBottomSheet(
                                     }
                                     Column {
                                         Text(
-                                            text = "ساعت ${JalaliDate.toPersianDigits(selectedTime)}",
+                                            text = stringResource(R.string.add_task_bottom_sheet_25, JalaliDate.toPersianDigits(selectedTime)),
                                             style = MaterialTheme.typography.bodyMedium,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onSurface

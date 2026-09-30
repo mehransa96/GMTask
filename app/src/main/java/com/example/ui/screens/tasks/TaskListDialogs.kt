@@ -34,7 +34,7 @@ internal fun BatchDeleteConfirmDialog(count: Int, onConfirm: () -> Unit, onDismi
         title = { Text(text = stringResource(R.string.task_list_dialogs_01), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center) },
         text = {
             Text(
-                text = "آیا از حذف $count وظیفه انتخاب‌شده اطمینان دارید؟ این عملیات غیرقابل بازگشت است.",
+                text = stringResource(R.string.task_list_dialogs_05, count),
                 textAlign = TextAlign.Center
             )
         },
@@ -47,7 +47,7 @@ internal fun BatchDeleteConfirmDialog(count: Int, onConfirm: () -> Unit, onDismi
                 ),
                 modifier = Modifier.testTag("btn_confirm_batch_delete")
             ) {
-                Text("حذف $count وظیفه", fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.task_list_dialogs_06, count), fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
@@ -72,7 +72,7 @@ internal fun RecurringDeleteDialog(
         title = { Text(text = stringResource(R.string.task_list_dialogs_02), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center) },
         text = {
             Text(
-                text = "وظیفه «$taskTitle» دارای تکرار خودکار است.\nمایلید فقط همین نوبت حذف شود یا تمام وظایف این سری تکرار؟",
+                text = stringResource(R.string.task_list_dialogs_07, taskTitle),
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.bodyMedium
             )

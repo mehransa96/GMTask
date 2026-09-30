@@ -157,7 +157,7 @@ fun GMTaskBrandHeader(
                         border = BorderStroke(0.5.dp, holidayColor.copy(alpha = 0.35f))
                     ) {
                         Text(
-                            text = "تعطیل: $holidayTitle",
+                            text = stringResource(R.string.g_m_task_brand_header_02, holidayTitle),
                             fontSize = 8.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = holidayColor,

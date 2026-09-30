@@ -87,7 +87,7 @@ internal fun MonthSelector(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onPreviousMonth, modifier = Modifier.pressScaleEffect(0.92f).testTag("calendar_prev_month")) {
-                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "ماه قبل")
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = stringResource(R.string.persian_date_picker_dialog_04))
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -103,7 +103,7 @@ internal fun MonthSelector(
                         border = BorderStroke(0.8.dp, HolidayColor.copy(alpha = 0.28f))
                     ) {
                         Text(
-                            text = "${PersianText.toPersianDigits(holidayCount.toString())} تعطیلی",
+                            text = stringResource(R.string.calendar_header_02, PersianText.toPersianDigits(holidayCount.toString())),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = HolidayColor,
@@ -122,7 +122,7 @@ internal fun MonthSelector(
                 }
             }
             IconButton(onClick = onNextMonth, modifier = Modifier.pressScaleEffect(0.92f).testTag("calendar_next_month")) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "ماه بعد")
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.persian_date_picker_dialog_05))
             }
         }
     }

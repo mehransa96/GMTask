@@ -164,14 +164,14 @@ fun GeminiImagePlannerTab(
             ) {
                 Image(
                     bitmap = inputBmp.asImageBitmap(),
-                    contentDescription = "تصویر انتخابی",
+                    contentDescription = stringResource(R.string.gemini_image_planner_tab_09),
                     modifier = Modifier
                         .size(60.dp)
                         .clip(RoundedCornerShape(8.dp))
                 )
                 Text(stringResource(R.string.gemini_image_planner_tab_04), fontSize = 11.sp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
                 IconButton(onClick = { selectedInputImage = null }) {
-                    Icon(Icons.Default.Close, contentDescription = "حذف تصویر", tint = MaterialTheme.colorScheme.error)
+                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.gemini_image_planner_tab_10), tint = MaterialTheme.colorScheme.error)
                 }
             }
         }
@@ -287,7 +287,7 @@ fun GeminiImagePlannerTab(
                     )
                     Image(
                         bitmap = bitmap.asImageBitmap(),
-                        contentDescription = "تصویر تولیدشده با Gemini",
+                        contentDescription = stringResource(R.string.gemini_image_planner_tab_11),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(300.dp)

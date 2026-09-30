@@ -115,7 +115,7 @@ fun MinimalCheckbox(
             ) {
                 Icon(
                     imageVector = Icons.Default.Check,
-                    contentDescription = "انجام شد",
+                    contentDescription = stringResource(R.string.minimal_task_list_03),
                     tint = Color.White,
                     modifier = Modifier.size(size * 0.7f)
                 )
@@ -303,7 +303,7 @@ fun MinimalTaskItemRow(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.DeleteOutline,
-                    contentDescription = "حذف وظیفه",
+                    contentDescription = stringResource(R.string.minimal_task_list_04),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                     modifier = Modifier.size(18.dp)
                 )
@@ -376,7 +376,7 @@ fun MinimalQuickAddBar(
                             } else {
                                 Icon(
                                     imageVector = Icons.Default.AutoAwesome,
-                                    contentDescription = "ثبت با هوش مصنوعی",
+                                    contentDescription = stringResource(R.string.minimal_task_list_05),
                                     tint = if (text.isNotBlank()) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(18.dp)
                                 )
@@ -398,7 +398,7 @@ fun MinimalQuickAddBar(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Default.Add,
-                                contentDescription = "ثبت وظیفه",
+                                contentDescription = stringResource(R.string.minimal_task_list_06),
                                 tint = if (text.isNotBlank()) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -442,7 +442,7 @@ fun MinimalQuickAddBar(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "پاک کردن",
+                        contentDescription = stringResource(R.string.email_auth_dialog_08),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(16.dp)
                     )
@@ -513,7 +513,7 @@ fun MinimalListHeader(
                 )
             ) {
                 Text(
-                    text = "$completedTasks از $totalTasks انجام شد",
+                    text = stringResource(R.string.minimal_task_list_07, completedTasks, totalTasks),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = if (completedTasks == totalTasks && totalTasks > 0) LowEmerald else MaterialTheme.colorScheme.primary,

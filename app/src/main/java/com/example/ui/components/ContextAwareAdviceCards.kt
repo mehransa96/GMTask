@@ -1,5 +1,8 @@
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
+import com.example.R
+
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -311,7 +314,7 @@ fun ContextAwareAdviceSection(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = "${activeIndex + 1} از ${adviceList.size}",
+                        text = stringResource(R.string.context_aware_advice_cards_01, activeIndex + 1, adviceList.size),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 10.sp
@@ -325,7 +328,7 @@ fun ContextAwareAdviceSection(
                     ) {
                         Icon(
                             imageVector = Icons.Default.NavigateNext,
-                            contentDescription = "توصیه بعدی",
+                            contentDescription = stringResource(R.string.context_aware_advice_cards_02),
                             tint = currentAdvice.category.primaryColor,
                             modifier = Modifier.size(20.dp)
                         )
@@ -370,7 +373,7 @@ fun ContextAwareAdviceSection(
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
-                        text = "اقدام اجرایی: ${currentAdvice.actionableStep}",
+                        text = stringResource(R.string.context_aware_advice_cards_03, currentAdvice.actionableStep),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,

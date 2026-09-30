@@ -210,7 +210,7 @@ internal fun NlpTaskDictationTab(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Mic,
-                                contentDescription = "بیان صوتی وظیفه",
+                                contentDescription = stringResource(R.string.nlp_task_dictation_tab_14),
                                 tint = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -396,7 +396,7 @@ internal fun NlpTaskDictationTab(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.CalendarToday,
-                                    contentDescription = "انتخاب تاریخ",
+                                    contentDescription = stringResource(R.string.add_task_bottom_sheet_24),
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(18.dp)
                                 )
@@ -439,7 +439,7 @@ internal fun NlpTaskDictationTab(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Schedule,
-                                    contentDescription = "انتخاب ساعت",
+                                    contentDescription = stringResource(R.string.nlp_task_dictation_tab_15),
                                     tint = MaterialTheme.colorScheme.secondary,
                                     modifier = Modifier.size(18.dp)
                                 )
@@ -480,7 +480,7 @@ internal fun NlpTaskDictationTab(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "تحلیل هوش مصنوعی: ${sug.reasoning}",
+                            text = stringResource(R.string.nlp_task_dictation_tab_16, sug.reasoning),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(8.dp)

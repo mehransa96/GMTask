@@ -146,7 +146,7 @@ fun TaskItemCard(
                     ) {
                         Icon(
                             imageVector = if (task.isCompleted) Icons.Default.RemoveDone else Icons.Default.CheckCircle,
-                            contentDescription = "تکمیل وظیفه",
+                            contentDescription = stringResource(R.string.task_item_card_02),
                             tint = Color.White,
                             modifier = Modifier.size(24.dp)
                         )
@@ -170,7 +170,7 @@ fun TaskItemCard(
                         )
                         Icon(
                             imageVector = Icons.Default.DeleteSweep,
-                            contentDescription = "حذف وظیفه",
+                            contentDescription = stringResource(R.string.minimal_task_list_04),
                             tint = Color.White,
                             modifier = Modifier.size(24.dp)
                         )
@@ -320,7 +320,7 @@ fun TaskItemCard(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Delete,
-                                        contentDescription = "حذف",
+                                        contentDescription = stringResource(R.string.ai_memory_dialog_18),
                                         tint = MaterialTheme.colorScheme.error.copy(alpha = 0.6f),
                                         modifier = Modifier.size(16.dp)
                                     )
@@ -432,7 +432,7 @@ fun TaskItemCard(
                         if (task.hasAlarm) {
                             Icon(
                                 imageVector = Icons.Default.NotificationsActive,
-                                contentDescription = "اعلان",
+                                contentDescription = stringResource(R.string.task_item_card_03),
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(13.dp)
                             )
@@ -451,7 +451,7 @@ fun TaskItemCard(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Repeat,
-                                        contentDescription = "تکرار",
+                                        contentDescription = stringResource(R.string.task_item_card_04),
                                         tint = AccentTeal,
                                         modifier = Modifier.size(11.dp)
                                     )
@@ -624,7 +624,7 @@ fun TaskItemCard(
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Default.Schedule,
-                                                    contentDescription = "زمان گذشته از موعد",
+                                                    contentDescription = stringResource(R.string.task_item_card_05),
                                                     tint = UrgentRed,
                                                     modifier = Modifier.size(12.dp)
                                                 )
@@ -650,7 +650,7 @@ fun TaskItemCard(
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Default.Schedule,
-                                                    contentDescription = "نزدیک موعد ددلاین",
+                                                    contentDescription = stringResource(R.string.task_item_card_06),
                                                     tint = MediumAmber,
                                                     modifier = Modifier.size(12.dp)
                                                 )
@@ -693,7 +693,7 @@ fun TaskItemCard(
                             if (task.hasAlarm) {
                                 Icon(
                                     imageVector = Icons.Default.NotificationsActive,
-                                    contentDescription = "دارای اعلان",
+                                    contentDescription = stringResource(R.string.task_item_card_07),
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(14.dp)
                                 )
@@ -712,7 +712,7 @@ fun TaskItemCard(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Repeat,
-                                            contentDescription = "تکرار شونده",
+                                            contentDescription = stringResource(R.string.task_item_card_08),
                                             tint = AccentTeal,
                                             modifier = Modifier.size(12.dp)
                                         )
@@ -740,7 +740,7 @@ fun TaskItemCard(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Delete,
-                                contentDescription = "حذف وظیفه",
+                                contentDescription = stringResource(R.string.minimal_task_list_04),
                                 tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f),
                                 modifier = Modifier.size(20.dp)
                             )

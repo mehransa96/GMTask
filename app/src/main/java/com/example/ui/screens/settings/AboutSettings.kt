@@ -28,7 +28,7 @@ import com.example.R
 
 @Composable
 internal fun WidgetInfoSection() {
-    SettingsSection(title = "ویجت صفحه اصلی") {
+    SettingsSection(title = stringResource(R.string.about_settings_04)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.Widgets, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Spacer(modifier = Modifier.width(8.dp))
@@ -46,7 +46,7 @@ internal fun WidgetInfoSection() {
 
 @Composable
 internal fun AboutSection() {
-    SettingsSection(title = "درباره برنامه") {
+    SettingsSection(title = stringResource(R.string.about_settings_05)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,

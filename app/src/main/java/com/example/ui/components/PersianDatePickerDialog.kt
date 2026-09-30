@@ -80,7 +80,7 @@ fun PersianDatePickerDialog(
                             if (selectedDay > max) selectedDay = max
                         }
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "ماه قبل")
+                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = stringResource(R.string.persian_date_picker_dialog_04))
                     }
 
                     Text(
@@ -101,7 +101,7 @@ fun PersianDatePickerDialog(
                             if (selectedDay > max) selectedDay = max
                         }
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "ماه بعد")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.persian_date_picker_dialog_05))
                     }
                 }
 
@@ -197,7 +197,7 @@ fun PersianDatePickerDialog(
                 if (currentSelectedHoliday != null) {
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "🎉 تعطیل رسمی: ${currentSelectedHoliday.title}",
+                        text = stringResource(R.string.persian_date_picker_dialog_06, currentSelectedHoliday.title),
                         style = MaterialTheme.typography.bodySmall,
                         color = holidayColor,
                         fontWeight = FontWeight.SemiBold

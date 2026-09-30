@@ -76,8 +76,8 @@ fun SecretaryAdvisorTab(
 
     val frameworks = listOf(
         MentalFramework(
-            title = "قانون ۲ دقیقه (David Allen)",
-            subtitle = "شکستن مقاومت شروع و تولید شتاب اولیه",
+            title = stringResource(R.string.secretary_advisor_tab_10),
+            subtitle = stringResource(R.string.secretary_advisor_tab_11),
             icon = Icons.Default.Speed,
             color = LowEmerald,
             coreIdea = "اگر کاری کمتر از ۲ دقیقه طول می‌کشد، برنامه‌ریزی‌اش نکنید؛ همین حالا انجامش دهید. برای کارهای بزرگ، فقط ۲ دقیقه اول را متعهد شوید.",
@@ -88,8 +88,8 @@ fun SecretaryAdvisorTab(
             )
         ),
         MentalFramework(
-            title = "تفکر از اصول اولیه (First Principles)",
-            subtitle = "حل مسائل پیچیده کاری به سبک ایلان ماسک",
+            title = stringResource(R.string.secretary_advisor_tab_12),
+            subtitle = stringResource(R.string.secretary_advisor_tab_13),
             icon = Icons.Default.Lightbulb,
             color = PrimaryBlue,
             coreIdea = "مسائل را به بنیادی‌ترین حقایق غیرقابل‌انکار تجزیه کنید و از نو راهکار بسازید، به جای اینکه از روش‌های مرسوم و ناکارآمد بقیه کپی کنید.",
@@ -100,8 +100,8 @@ fun SecretaryAdvisorTab(
             )
         ),
         MentalFramework(
-            title = "قانون پارتو (اصل ۸۰/۲۰)",
-            subtitle = "حداکثر بازدهی با صرف حداقل انرژی بیهوده",
+            title = stringResource(R.string.secretary_advisor_tab_14),
+            subtitle = stringResource(R.string.secretary_advisor_tab_15),
             icon = Icons.Default.FilterList,
             color = MediumAmber,
             coreIdea = "۸۰ درصد نتایج کلیدی شما از ۲۰ درصد مهم‌ترین وظایفتان حاصل می‌شود. بقیه ۸۰ درصد وظایف تنها ۲۰ درصد ارزش ایجاد می‌کنند.",
@@ -112,8 +112,8 @@ fun SecretaryAdvisorTab(
             )
         ),
         MentalFramework(
-            title = "ریتم‌های بیولوژیکی و ریکاوری ذهن (Ultradian Rhythms)",
-            subtitle = "مدیریت انرژی پایدار به جای فرسودگی شغلی",
+            title = stringResource(R.string.secretary_advisor_tab_16),
+            subtitle = stringResource(R.string.secretary_advisor_tab_17),
             icon = Icons.Default.Spa,
             color = AccentPurple,
             coreIdea = "مغز انسان نمی‌تواند بیشتر از ۹۰ الی ۱۲۰ دقیقه تمرکز عمیق پیوسته داشته باشد. پس از هر بازه کار عمیق، یک ریکاوری واقعی ضروری است.",
@@ -328,7 +328,7 @@ fun SecretaryAdvisorTab(
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Outlined.ContentCopy,
-                                                    contentDescription = "کپی",
+                                                    contentDescription = stringResource(R.string.secretary_advisor_tab_18),
                                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                                     modifier = Modifier.size(16.dp)
                                                 )
@@ -342,7 +342,7 @@ fun SecretaryAdvisorTab(
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Default.Forum,
-                                                    contentDescription = "انتقال به گفتگو",
+                                                    contentDescription = stringResource(R.string.secretary_advisor_tab_19),
                                                     tint = MaterialTheme.colorScheme.primary,
                                                     modifier = Modifier.size(16.dp)
                                                 )
