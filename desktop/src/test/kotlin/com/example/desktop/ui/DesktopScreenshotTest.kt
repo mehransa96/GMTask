@@ -65,8 +65,11 @@ class DesktopScreenshotTest {
         val png = image.encodeToData(EncodedImageFormat.PNG)!!.bytes
         scene.close()
         val buffered = ImageIO.read(ByteArrayInputStream(png))
+        // A blank or failed render has one or two colours; any drawn text alone yields dozens of
+        // anti-aliased shades. Sample densely: a coarse grid missed the text on sparse screens
+        // (light_notes on Windows hit only 10 grid colours while rendering correctly).
         val distinct = HashSet<Int>().apply {
-            for (x in 0 until buffered.width step 48) for (y in 0 until buffered.height step 30) add(buffered.getRGB(x, y))
+            for (x in 0 until buffered.width step 2) for (y in 0 until buffered.height step 2) add(buffered.getRGB(x, y))
         }
         // Written before the check so a blank render can be inspected in the CI log.
         if (outDir != null) writeJpeg(buffered, name)
