@@ -1,5 +1,8 @@
 package com.example.ui
 
+import androidx.annotation.StringRes
+import com.example.R
+
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -44,6 +47,10 @@ import kotlinx.coroutines.launch
  */
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 class TaskViewModel(application: Application) : AndroidViewModel(application) {
+
+    /** User-facing copy comes from resources (translations, no literals in logic). */
+    private fun text(@StringRes id: Int, vararg args: Any): String =
+        getApplication<Application>().getString(id, *args)
 
     private val context = application.applicationContext
     private val container = AppContainer.from(application)
@@ -234,9 +241,9 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
                 )
                 val saved = newTask.copy(id = repository.insertTask(newTask))
                 _lastAiCreatedTask.value = saved
-                val timeLabel = saved.dueTime?.let { " ساعت ${JalaliDate.toPersianDigits(it)}" } ?: ""
+                val timeLabel = saved.dueTime?.let { text(R.string.task_view_model_01, JalaliDate.toPersianDigits(it)) } ?: ""
                 _aiCreationFeedback.value =
-                    "تسک «${saved.title}» با اولویت ${saved.priority.titleFa} برای ${JalaliDate.toPersianDigits(saved.dueDateJalali)}$timeLabel با هوش مصنوعی ایجاد شد ✨"
+                    text(R.string.task_view_model_02, saved.title, saved.priority.titleFa, JalaliDate.toPersianDigits(saved.dueDateJalali), timeLabel)
                 preferences.recordVoiceCommand(cleanInput, saved.category)
                 onSuccess?.invoke(saved)
             } catch (e: Exception) {
@@ -249,7 +256,7 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
                 )
                 val saved = fallback.copy(id = repository.insertTask(fallback))
                 _lastAiCreatedTask.value = saved
-                _aiCreationFeedback.value = "تسک «${saved.title}» ایجاد شد."
+                _aiCreationFeedback.value = text(R.string.task_view_model_03, saved.title)
                 onError?.invoke(AiErrors.userMessage(e))
             } finally {
                 _isAiTaskCreating.value = false
@@ -305,7 +312,7 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         celebrateCompletion()
         nextOccurrence?.let {
             _recurringNotification.value =
-                "تکرار بعدی این وظیفه برای تاریخ ${JalaliDate.toPersianDigits(it.dueDateJalali)} ثبت شد 🔁"
+                text(R.string.task_view_model_04, JalaliDate.toPersianDigits(it.dueDateJalali))
         }
         if (task.dueDateJalali == today.value.formatNumeric(false)) {
             val currentToday = todayTasks.value

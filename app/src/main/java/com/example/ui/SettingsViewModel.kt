@@ -1,5 +1,8 @@
 package com.example.ui
 
+import androidx.annotation.StringRes
+import com.example.R
+
 import com.example.util.UserMessages
 import android.app.Application
 import android.net.Uri
@@ -18,6 +21,10 @@ import kotlinx.coroutines.withContext
 
 /** Settings screen: appearance, security, cloud sync and JSON backup. */
 class SettingsViewModel(application: Application) : AndroidViewModel(application) {
+
+    /** User-facing copy comes from resources (translations, no literals in logic). */
+    private fun text(@StringRes id: Int, vararg args: Any): String =
+        getApplication<Application>().getString(id, *args)
     private val container = AppContainer.from(application)
     private val preferences = container.preferences
     private val repository = container.taskRepository
@@ -50,12 +57,12 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun backupToCloud(onComplete: (Boolean, String) -> Unit) = launch {
         val result = syncManager.backupToCloud()
-        onComplete(result.isSuccess, result.fold({ "پشتیبان‌گیری ابری با موفقیت انجام شد." }, { UserMessages.of(it, "خطا در ارتباط با سرور ابری") }))
+        onComplete(result.isSuccess, result.fold({ text(R.string.settings_view_model_01) }, { UserMessages.of(it, text(R.string.settings_view_model_02)) }))
     }
 
     fun restoreFromCloud(onComplete: (Boolean, String) -> Unit) = launch {
         val result = syncManager.restoreFromCloud()
-        onComplete(result.isSuccess, result.fold({ "اطلاعات با موفقیت از فضای ابری بازیابی شد." }, { UserMessages.of(it, "خطا در بازیابی اطلاعات") }))
+        onComplete(result.isSuccess, result.fold({ text(R.string.settings_view_model_03) }, { UserMessages.of(it, text(R.string.settings_view_model_04)) }))
     }
 
     suspend fun exportTasksToJson(): String =
@@ -72,12 +79,12 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         try {
             val backup = TaskBackupManager.parseBackup(json)
             if (backup.tasks.isEmpty() && backup.notes.isEmpty()) {
-                Result.failure(IllegalArgumentException("هیچ وظیفه یا یادداشتی در این پشتیبان یافت نشد."))
+                Result.failure(IllegalArgumentException(text(R.string.settings_view_model_05)))
             } else {
                 Result.success(PendingImport(json, backup.tasks.size, backup.notes.size))
             }
         } catch (e: IllegalArgumentException) {
-            Result.failure(IllegalArgumentException("فایل پشتیبان خراب است یا فرمت JSON معتبری ندارد.", e))
+            Result.failure(IllegalArgumentException(text(R.string.settings_view_model_06), e))
         }
     }
 
@@ -88,7 +95,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
      */
     suspend fun readBackupFile(uri: Uri): Result<PendingImport> {
         var tooLarge = false
-        val text = withContext(Dispatchers.IO) {
+        val content = withContext(Dispatchers.IO) {
             runCatching {
                 getApplication<Application>().contentResolver.openInputStream(uri)?.use { input ->
                     val bytes = BoundedRead.readAtMost(input, TaskBackupManager.MAX_BACKUP_BYTES)
@@ -97,10 +104,10 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             }.getOrNull()
         }
         return when {
-            tooLarge -> Result.failure(IllegalStateException("این فایل برای پشتیبان GMTask بیش از حد بزرگ است."))
-            text == null -> Result.failure(IllegalStateException("خواندن فایل انتخاب‌شده ممکن نشد."))
-            text.isBlank() -> Result.failure(IllegalStateException("فایل انتخاب‌شده خالی است."))
-            else -> previewBackup(text)
+            tooLarge -> Result.failure(IllegalStateException(text(R.string.settings_view_model_07)))
+            content == null -> Result.failure(IllegalStateException(text(R.string.settings_view_model_08)))
+            content.isBlank() -> Result.failure(IllegalStateException(text(R.string.settings_view_model_09)))
+            else -> previewBackup(content)
         }
     }
 
@@ -122,7 +129,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     suspend fun importTasksFromJson(jsonString: String, replaceExisting: Boolean): Result<ImportResult> = try {
         val backup = TaskBackupManager.parseBackup(jsonString)
         if (backup.tasks.isEmpty() && backup.notes.isEmpty()) {
-            Result.failure(IllegalArgumentException("هیچ وظیفه یا یادداشتی در فایل برای وارد کردن یافت نشد."))
+            Result.failure(IllegalArgumentException(text(R.string.settings_view_model_10)))
         } else {
             val tasks = repository.importTasks(backup.tasks, replaceExisting)
             val notes = if (backup.hasNotesSection) repository.importNotes(backup.notes, replaceExisting) else 0
