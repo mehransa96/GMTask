@@ -1,0 +1,249 @@
+package com.example.desktop.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.FileOpen
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import com.example.desktop.AppState
+import com.example.desktop.defaultDataDir
+import com.example.desktop.sync.FirebaseConfig
+import com.example.desktop.sync.SyncPhase
+import com.example.ui.theme.ThemeMode
+import com.example.ui.theme.ThemePalettes
+import com.example.ui.theme.ThemePreset
+import com.example.ui.theme.toColorScheme
+import java.awt.FileDialog
+import java.awt.Frame
+import java.io.File
+
+val PRESET_NAMES = mapOf(
+    ThemePreset.SAPPHIRE to "یاقوت کبود", ThemePreset.TURQUOISE to "فیروزه‌ای", ThemePreset.EMERALD to "زمرد",
+    ThemePreset.AMETHYST to "ارغوانی", ThemePreset.SUNSET to "غروب", ThemePreset.ROSE to "گل سرخ",
+    ThemePreset.DESERT to "کویر", ThemePreset.GRAPHITE to "گرافیت"
+)
+
+@Composable
+fun SettingsScreen(state: AppState) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        ScreenHeader("تنظیمات", "ظاهر برنامه، همگام‌سازی با گوشی و داده‌ها")
+        Column(Modifier.padding(start = 28.dp, end = 28.dp, bottom = 28.dp).widthIn(max = 980.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            AppearanceCard(state)
+            SyncCard(state)
+            SectionCard("داده‌ها") {
+                Text("محل ذخیره: " + defaultDataDir().absolutePath, style = MaterialTheme.typography.bodyMedium)
+                Text("داده‌ها روی همین کامپیوتر ذخیره می‌شوند و با زدن «همگام‌سازی» با گوشی یکی می‌شوند.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            SectionCard("میان‌برهای صفحه‌کلید") {
+                listOf(
+                    "Ctrl+N" to "وظیفه جدید", "Ctrl+F" to "جستجو", "F5 یا Ctrl+R" to "همگام‌سازی",
+                    "Ctrl+1 … Ctrl+5" to "رفتن به بخش‌ها", "Ctrl+S / Ctrl+Enter" to "ذخیره در ویرایشگر", "Esc" to "بستن ویرایشگر"
+                ).forEach { (k, v) ->
+                    Row(Modifier.padding(vertical = 3.dp)) {
+                        Text(k, style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(200.dp))
+                        Text(v, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppearanceCard(state: AppState) {
+    val dark = state.themeMode.isDark(androidx.compose.foundation.isSystemInDarkTheme())
+    SectionCard("پوسته و رنگ‌بندی") {
+        FieldLabel("حالت نمایش")
+        val modes = listOf(ThemeMode.SYSTEM to "سیستم", ThemeMode.LIGHT to "روشن", ThemeMode.DARK to "تیره")
+        SingleChoiceSegmentedButtonRow(Modifier.widthIn(max = 420.dp)) {
+            modes.forEachIndexed { i, (m, label) ->
+                SegmentedButton(selected = state.themeMode == m, onClick = { state.chooseMode(m) }, shape = SegmentedButtonDefaults.itemShape(i, modes.size)) { Text(label) }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        FieldLabel("رنگ‌بندی آماده")
+        ThemePalettes.fixed.chunked(4).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 12.dp)) {
+                row.forEach { p -> PresetTile(p, selected = state.themePreset == p, dark = dark, onClick = { state.choosePreset(p) }, modifier = Modifier.weight(1f)) }
+            }
+        }
+        if (dark) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("مشکی خالص (AMOLED)", style = MaterialTheme.typography.bodyLarge)
+                    Text("پس‌زمینه کاملاً مشکی در حالت تیره", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(checked = state.pureBlack, onCheckedChange = state::choosePureBlack)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PresetTile(preset: ThemePreset, selected: Boolean, dark: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    val palette = ThemePalettes.of(preset)
+    val s = remember(preset, dark) { (if (dark) palette.dark else palette.light).toColorScheme(dark) }
+    Column(
+        modifier = modifier
+            .border(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .padding(10.dp)
+    ) {
+        Box {
+            Column(Modifier.fillMaxWidth().height(84.dp).background(s.background, RoundedCornerShape(10.dp)).padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(Modifier.fillMaxWidth().height(10.dp).background(s.surfaceContainerHigh, RoundedCornerShape(5.dp)))
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().background(s.surfaceContainerLow, RoundedCornerShape(6.dp)).padding(6.dp)) {
+                    Box(Modifier.size(10.dp).background(s.primary, CircleShape))
+                    Spacer(Modifier.width(6.dp))
+                    Box(Modifier.weight(1f).height(5.dp).background(s.onSurfaceVariant.copy(alpha = 0.5f), RoundedCornerShape(3.dp)))
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.width(34.dp).height(14.dp).background(s.primary, RoundedCornerShape(7.dp)))
+                    Spacer(Modifier.weight(1f))
+                    Box(Modifier.size(11.dp).background(s.secondary, CircleShape))
+                    Spacer(Modifier.width(4.dp))
+                    Box(Modifier.size(11.dp).background(s.tertiary, CircleShape))
+                }
+            }
+            if (selected) {
+                Box(Modifier.padding(6.dp).size(22.dp).background(MaterialTheme.colorScheme.primary, CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Outlined.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(14.dp))
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(PRESET_NAMES[preset].orEmpty(), style = MaterialTheme.typography.labelLarge, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+@Composable
+private fun SyncCard(state: AppState) {
+    val status by state.sync.status.collectAsState()
+    var apiKey by remember { mutableStateOf(state.sync.config()?.apiKey.orEmpty()) }
+    var projectId by remember { mutableStateOf(state.sync.config()?.projectId.orEmpty()) }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var wipeOnSignOut by remember { mutableStateOf(false) }
+    var info by remember { mutableStateOf<String?>(null) }
+
+    SectionCard("همگام‌سازی با گوشی (Firebase)") {
+        Text(
+            "نسخه ویندوز و اندروید از طریق حساب ابری شما در Firebase همگام می‌شوند. با یک ایمیل در هر دو وارد شوید و هر وقت خواستید «همگام‌سازی» را بزنید.",
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(16.dp))
+        FieldLabel("۱. اتصال به پروژه Firebase")
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(onClick = {
+                pickFile()?.let { file ->
+                    runCatching { FirebaseConfig.fromGoogleServicesJson(file.readText()) }
+                        .onSuccess { cfg -> apiKey = cfg.apiKey; projectId = cfg.projectId; state.sync.saveConfig(cfg.apiKey, cfg.projectId); info = "تنظیمات از فایل خوانده شد." }
+                        .onFailure { info = "این فایل google-services.json معتبر نیست." }
+                }
+            }) {
+                Icon(Icons.Outlined.FileOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("خواندن از google-services.json")
+            }
+            Text("یا دستی وارد کنید:", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(apiKey, { apiKey = it }, label = { Text("Web API Key") }, singleLine = true, modifier = Modifier.weight(1f))
+            OutlinedTextField(projectId, { projectId = it }, label = { Text("Project ID") }, singleLine = true, modifier = Modifier.weight(1f))
+            Button(onClick = { state.sync.saveConfig(apiKey, projectId); info = "ذخیره شد." }, enabled = apiKey.isNotBlank() && projectId.isNotBlank()) { Text("ذخیره") }
+        }
+        Spacer(Modifier.height(20.dp))
+        FieldLabel("۲. حساب کاربری")
+        if (status.accountEmail != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("وارد شده با " + status.accountEmail, style = MaterialTheme.typography.bodyLarge)
+                    Text(syncStatusLine(status), style = MaterialTheme.typography.bodySmall, color = if (status.phase == SyncPhase.ERROR) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Button(onClick = { state.syncNow() }, enabled = status.phase != SyncPhase.SYNCING) { Text("همگام‌سازی اکنون") }
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = wipeOnSignOut, onCheckedChange = { wipeOnSignOut = it })
+                Text("هنگام خروج، داده‌های این کامپیوتر هم پاک شود", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                TextButton(onClick = { state.io { state.sync.signOut(wipeOnSignOut) } }) { Text("خروج از حساب", color = MaterialTheme.colorScheme.error) }
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(email, { email = it }, label = { Text("ایمیل") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.weight(1f))
+                OutlinedTextField(password, { password = it }, label = { Text("رمز عبور") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(enabled = status.configured && email.isNotBlank() && password.isNotBlank(), onClick = {
+                    state.io { state.sync.signIn(email, password, createAccount = false).onSuccess { state.sync.syncNow() } }
+                }) { Text("ورود و همگام‌سازی") }
+                OutlinedButton(enabled = status.configured && email.isNotBlank() && password.length >= 6, onClick = {
+                    state.io { state.sync.signIn(email, password, createAccount = true).onSuccess { state.sync.syncNow() } }
+                }) { Text("ساخت حساب جدید") }
+                TextButton(enabled = status.configured && email.isNotBlank(), onClick = {
+                    state.io { info = if (state.sync.sendPasswordReset(email).isSuccess) "لینک بازیابی رمز به ایمیل شما ارسال شد." else "ارسال ایمیل بازیابی ممکن نشد." }
+                }) { Text("فراموشی رمز") }
+            }
+            if (status.phase == SyncPhase.ERROR && status.message.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text(status.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        info?.let {
+            Spacer(Modifier.height(8.dp))
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+private fun pickFile(): File? {
+    val dialog = FileDialog(null as Frame?, "انتخاب google-services.json", FileDialog.LOAD)
+    dialog.file = "*.json"
+    dialog.isVisible = true
+    return dialog.files.firstOrNull()
+}

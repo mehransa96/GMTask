@@ -1,0 +1,76 @@
+package com.example.desktop
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.example.desktop.data.DesktopRepository
+import com.example.desktop.data.DesktopStore
+import com.example.desktop.sync.DesktopSyncEngine
+import com.example.ui.theme.ThemeMode
+import com.example.ui.theme.ThemePreset
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import java.io.File
+
+enum class Screen(val title: String, val icon: ImageVector) {
+    TASKS("وظایف", Icons.Outlined.CheckCircle),
+    CALENDAR("تقویم", Icons.Outlined.CalendarMonth),
+    NOTES("یادداشت‌ها", Icons.Outlined.EditNote),
+    REPORTS("گزارش", Icons.Outlined.BarChart),
+    SETTINGS("تنظیمات", Icons.Outlined.Settings)
+}
+
+/** Where the desktop app keeps its database: %APPDATA%\GMTask on Windows, ~/.gmtask elsewhere. */
+fun defaultDataDir(): File {
+    System.getenv("GMTASK_DATA_DIR")?.let { return File(it) }
+    val appData = System.getenv("APPDATA")
+    return if (appData != null) File(appData, "GMTask") else File(System.getProperty("user.home"), ".gmtask")
+}
+
+/**
+ * Process-wide state of the desktop app: storage, the single write path, cloud sync, and the UI
+ * preferences (screen, theme). Blocking work (SQLite, HTTP) runs on [Dispatchers.IO].
+ */
+class AppState(
+    val store: DesktopStore,
+    val repository: DesktopRepository,
+    val sync: DesktopSyncEngine,
+    private val scope: CoroutineScope
+) {
+    var screen by mutableStateOf(Screen.TASKS)
+    /** Incremented to ask the current screen to start a new task (Ctrl+N, menu). */
+    var newTaskRequests by mutableStateOf(0)
+    /** Incremented to focus the search field (Ctrl+F). */
+    var searchRequests by mutableStateOf(0)
+
+    var themePreset by mutableStateOf(ThemePreset.fromId(store.getSetting(KEY_PRESET)))
+        private set
+    var themeMode by mutableStateOf(ThemeMode.fromId(store.getSetting(KEY_MODE)) ?: ThemeMode.SYSTEM)
+        private set
+    var pureBlack by mutableStateOf(store.getSetting(KEY_PURE_BLACK) == "true")
+        private set
+
+    fun choosePreset(p: ThemePreset) { themePreset = p; io { store.setSetting(KEY_PRESET, p.id) } }
+    fun chooseMode(m: ThemeMode) { themeMode = m; io { store.setSetting(KEY_MODE, m.id) } }
+    fun choosePureBlack(v: Boolean) { pureBlack = v; io { store.setSetting(KEY_PURE_BLACK, v.toString()) } }
+
+    fun io(block: () -> Unit) {
+        scope.launch(Dispatchers.IO) { block() }
+    }
+
+    fun syncNow() = io { sync.syncNow() }
+
+    companion object {
+        private const val KEY_PRESET = "ui.themePreset"
+        private const val KEY_MODE = "ui.themeMode"
+        private const val KEY_PURE_BLACK = "ui.pureBlack"
+    }
+}

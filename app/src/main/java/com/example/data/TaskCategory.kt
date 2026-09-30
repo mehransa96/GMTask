@@ -89,15 +89,20 @@ object TaskCategories {
     }
 
     fun getColor(categoryName: String?, customColorHex: String? = null): Color {
-        if (!customColorHex.isNullOrBlank()) {
-            try {
-                val cleanHex = if (customColorHex.startsWith("#")) customColorHex else "#$customColorHex"
-                return Color(android.graphics.Color.parseColor(cleanHex))
-            } catch (e: Exception) {
-                // fallback to default
-            }
-        }
+        parseHexColor(customColorHex)?.let { return Color(it) }
         return getCategoryInfo(categoryName).color
+    }
+
+    /**
+     * `#RRGGBB` or `#AARRGGBB` (the leading # optional) as ARGB, or null. Same formats as
+     * android.graphics.Color.parseColor accepted here, without the Android dependency, so the
+     * desktop app shares this code.
+     */
+    fun parseHexColor(hex: String?): Long? {
+        val digits = hex?.trim()?.removePrefix("#") ?: return null
+        if (digits.length != 6 && digits.length != 8) return null
+        val value = digits.toLongOrNull(16) ?: return null
+        return if (digits.length == 6) value or 0xFF000000L else value
     }
 
     fun getColorHex(categoryName: String?): String {

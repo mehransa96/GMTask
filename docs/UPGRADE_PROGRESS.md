@@ -69,11 +69,17 @@ rounds are in `ENGINEERING_AUDIT.md`; decisions in `ARCHITECTURE_DECISIONS.md`; 
 | Double status-bar inset on every screen with its own top bar; task top bar wrapped and cut off the date; add buttons covered the last calendar/notes items; model label pushed the provider link off screen; Latin digits in chips, headers, chart and assistant summary | `UiScreenshotTest` screenshots on a Pixel 6 emulator, before and after |
 | Screenshot pipeline: every tab and settings in light/dark plus the task screen in every preset, printed from CI for review | `UiScreenshotTest`, `.github/scripts/dump-screens.sh` |
 
+| Windows app (Compose Desktop) with all core features, desktop layout and shortcuts; MSI/EXE/portable built in CI | `desktop/`, ADR-013, `windows-package` job |
+| Android ↔ Windows cloud sync via a Sync button, same protocol and rules as Android | `DesktopSyncEngine`, ADR-014, `EmulatorSyncTest` |
+
 ## Active milestone
 
 M5 (UI/UX system): remaining strings in non-composable code (ViewModel messages, snackbars, data lists; AI prompts stay in code); heatmap scale into theme tokens.
 
 ## Known blockers (environment / external)
+
+- **Cloud sync needs the owner's Firebase project**: create it, enable e-mail/password sign-in, deploy `firestore.rules`, and add `GOOGLE_SERVICES_JSON` as a repository secret (`docs/FIREBASE_SETUP.md`). Until then both apps work offline.
+- **Windows app gaps**: AI assistant and voice input (Android-only clients), backup import/export and the heatmap are not in the desktop app yet; reminders fire only while the app is open (tray).
 
 - **Google sign-in**: needs the Firebase project's web OAuth client id (from `google-services.json`) and a Credential Manager flow; the id is not in the repository.
 - **Device verification**: 26 instrumented tests run on an emulator in CI (smoke, reminders, zone/boot rescheduling, widget, app lock); real system broadcasts and the biometric prompt UI are still not automated.
