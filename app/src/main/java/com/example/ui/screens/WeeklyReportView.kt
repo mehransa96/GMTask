@@ -462,6 +462,17 @@ fun WeeklyReportView(
             }
         }
 
+        // Productivity heatmap (moved here from the assistant screen: it is a report, not AI).
+        Spacer(modifier = Modifier.height(16.dp))
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            com.example.ui.components.ProductivityHeatmap(allTasks = allTasks, scrollable = false)
+        }
+
         Spacer(modifier = Modifier.height(72.dp))
     }
 }

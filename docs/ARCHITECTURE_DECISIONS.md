@@ -105,6 +105,28 @@ the row as stored at save time. Saving a snapshot would silently revert anything
 the editor was open (a tick in the list, a synced edit) and, being newer, would win on every
 device.
 
+## ADR-017 — Tags are a comma-separated text column
+Tasks gain `tags TEXT NOT NULL DEFAULT ''` (Room v7, additive migration; desktop adds the column on
+open). Tags are stored as a clean comma-separated list produced by the shared `Tags` object, which
+also parses user input (`,` `،` `;` new lines, optional `#`) and compares by the Persian search
+key, so «#پروژه» and «پروژه » are the same tag. A join table was not worth it for a personal list
+of at most a few thousand tasks, and a single string keeps the sync document, the backup format
+and the Firestore rule (`tags is string`) simple. Untagged tasks keep their old sync fingerprint.
+
+## ADR-018 — One assistant surface
+All AI features sit in the assistant tab as a single chat with two modes (talk / create a task).
+The task list is for tasks only. Removing the extra assistant tabs cut five screens whose
+functions either duplicated the chat (advisor, dictation, voice chat) or were rarely useful.
+
+## ADR-019 — Holiday data: published years plus a marked forecast
+Religious holidays depend on moon sighting in Iran and are published a year ahead, so they are
+data, not computation. Years with a published calendar are entered from it and covered by tests
+(1405 matches all 26 official holidays). Later years are forecast as the Umm al-Qura date plus one
+day — the offset that reproduced 1405 and 1406 — and each such holiday carries a note that the
+official announcement may move it by a day. Outside the table only fixed solar holidays show.
+To add a year: copy the published list into `PersianHolidays.religiousHolidays` and move
+`FIRST_PROVISIONAL_YEAR`.
+
 ## ADR-010 — Creator attribution stays (owner's decision pending)
 "Created by Mehran Sabzali" is deliberate, visible branding by the app's author, not leaked
 personal data (no e-mail or contact). Kept; flagged in `RELEASE_READINESS.md` for the owner to confirm.

@@ -77,6 +77,7 @@ fun TaskEditor(task: TaskEntity, onSave: (edit: (TaskEntity) -> TaskEntity) -> U
     var recurrence by remember(task.id, task.syncId) { mutableStateOf(task.recurrence) }
     var interval by remember(task.id, task.syncId) { mutableStateOf(task.recurrenceInterval.toString()) }
     var alarm by remember(task.id, task.syncId) { mutableStateOf(task.hasAlarm) }
+    var tags by remember(task.id, task.syncId) { mutableStateOf(task.tags) }
     var showErrors by remember(task.id, task.syncId) { mutableStateOf(false) }
     val titleFocus = remember { FocusRequester() }
 
@@ -96,6 +97,7 @@ fun TaskEditor(task: TaskEntity, onSave: (edit: (TaskEntity) -> TaskEntity) -> U
         val newRecurrence = recurrence
         val newInterval = com.example.calendar.PersianText.toLatinDigits(interval).toIntOrNull()?.coerceIn(1, 365) ?: 1
         val newAlarm = alarm
+        val newTags = com.example.util.Tags.format(com.example.util.Tags.parse(tags))
         // Only the fields this editor shows are applied, to the task as stored at save time.
         onSave { current ->
             current.copy(
@@ -108,7 +110,8 @@ fun TaskEditor(task: TaskEntity, onSave: (edit: (TaskEntity) -> TaskEntity) -> U
                 priority = newPriority,
                 recurrence = newRecurrence,
                 recurrenceInterval = newInterval,
-                hasAlarm = newAlarm
+                hasAlarm = newAlarm,
+                tags = newTags
             )
         }
     }
@@ -140,6 +143,12 @@ fun TaskEditor(task: TaskEntity, onSave: (edit: (TaskEntity) -> TaskEntity) -> U
             OutlinedTextField(
                 value = description, onValueChange = { description = it },
                 label = { Text("توضیحات") }, minLines = 3, maxLines = 6,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = tags, onValueChange = { tags = it },
+                label = { Text("برچسب‌ها (با کاما جدا کنید)") }, singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(16.dp))

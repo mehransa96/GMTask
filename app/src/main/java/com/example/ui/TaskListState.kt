@@ -4,6 +4,7 @@ import com.example.calendar.PersianText
 import com.example.data.TaskEntity
 import com.example.data.TaskPriority
 import com.example.data.TaskSortOrder
+import com.example.util.Tags
 
 enum class TaskStatusFilter(val titleFa: String) {
     ALL("همه"),
@@ -16,6 +17,8 @@ data class TaskListQuery(
     val search: String = "",
     val category: String? = ALL_CATEGORIES,
     val status: TaskStatusFilter = TaskStatusFilter.ALL,
+    /** Only tasks carrying this tag (null = any). */
+    val tag: String? = null,
     val sortOrder: TaskSortOrder = TaskSortOrder.DEFAULT,
     val focusMode: Boolean = false,
     val visibleLimit: Int = INITIAL_PAGE_SIZE
@@ -47,7 +50,9 @@ data class TaskListState(
     /** Counts for the status chips, over all tasks. */
     val statusCounts: Map<TaskStatusFilter, Int> = emptyMap(),
     /** Today's task count per category, plus [TaskListQuery.ALL_CATEGORIES] for the total. */
-    val todayCategoryCounts: Map<String, Int> = emptyMap()
+    val todayCategoryCounts: Map<String, Int> = emptyMap(),
+    /** Every task tag in use with its count, most used first (drives the tag filter). */
+    val tagCounts: List<Pair<String, Int>> = emptyList()
 ) {
     val isEmpty: Boolean get() = filteredTasks.isEmpty()
 }
@@ -74,11 +79,13 @@ object TaskListStateBuilder {
                 val matchesQuery = query.search.isBlank() ||
                     PersianText.matchesSearch(task.title, query.search) ||
                     PersianText.matchesSearch(task.description, query.search) ||
-                    PersianText.matchesSearch(task.category, query.search)
+                    PersianText.matchesSearch(task.category, query.search) ||
+                    PersianText.matchesSearch(task.tags, query.search)
                 val matchesCategory = query.category == null ||
                     query.category == TaskListQuery.ALL_CATEGORIES ||
                     task.category == query.category
-                matchesQuery && matchesCategory && query.status.matches(task)
+                val matchesTag = query.tag == null || Tags.has(task.tags, query.tag)
+                matchesQuery && matchesCategory && matchesTag && query.status.matches(task)
             }
         }
 
@@ -102,7 +109,8 @@ object TaskListStateBuilder {
             focusCompletedCount = focusTasks.count { it.isCompleted },
             focusTotalCount = focusTasks.size,
             statusCounts = TaskStatusFilter.entries.associateWith { status -> allTasks.count { status.matches(it) } },
-            todayCategoryCounts = categoryCounts
+            todayCategoryCounts = categoryCounts,
+            tagCounts = Tags.counts(allTasks.map { it.tags })
         )
     }
 

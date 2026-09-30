@@ -38,6 +38,7 @@ object SyncMapper {
         "recurrenceCount" to task.recurrenceCount?.toLong(),
         "recurrenceCurrentIndex" to task.recurrenceCurrentIndex.toLong(),
         "parentSyncId" to parentSyncId,
+        "tags" to task.tags,
         "createdAt" to task.createdAt,
         FIELD_UPDATED_AT to task.updatedAt,
         FIELD_DELETED to false
@@ -99,6 +100,8 @@ object SyncMapper {
             recurrenceCount = data.long("recurrenceCount")?.toInt(),
             recurrenceCurrentIndex = (data.long("recurrenceCurrentIndex") ?: 1L).toInt(),
             parentRecurringTaskId = parentLocalId,
+            // Absent in documents written by apps before tags existed.
+            tags = data["tags"] as? String ?: "",
             createdAt = data.long("createdAt") ?: h.updatedAt,
             syncId = h.syncId,
             updatedAt = h.updatedAt,
@@ -133,7 +136,7 @@ object SyncMapper {
             task.dueDateJalali, task.dueTime, task.isCompleted, task.completedTimestamp, task.hasAlarm,
             task.recurrence.name, task.recurrenceInterval, task.recurrenceDaysOfWeek,
             task.recurrenceEndDateJalali, task.recurrenceCount, task.recurrenceCurrentIndex, task.createdAt
-        )
+        ) + listOfNotNull(task.tags.takeIf { it.isNotBlank() }) // untagged tasks keep their old digest
     )
 
     fun fingerprint(note: NoteEntity): String =

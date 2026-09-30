@@ -4,7 +4,13 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.runtime.remember
+import com.example.calendar.DateConverter
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -37,7 +43,7 @@ import androidx.compose.ui.res.stringResource
 import com.example.R
 
 @Composable
-internal fun CalendarBrandHeader() {
+internal fun CalendarBrandHeader(onOpenConverter: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -56,7 +62,18 @@ internal fun CalendarBrandHeader() {
                 modifier = Modifier.semantics { heading() }
             )
         }
-        CreatorTagBadge()
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            FilledTonalButton(
+                onClick = onOpenConverter,
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                modifier = Modifier.heightIn(min = 32.dp).testTag("btn_open_date_converter")
+            ) {
+                Icon(Icons.Outlined.SwapHoriz, contentDescription = null, modifier = Modifier.size(16.dp))
+                Text(" تبدیل تاریخ", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.width(6.dp))
+            CreatorTagBadge()
+        }
     }
 }
 
@@ -90,12 +107,20 @@ internal fun MonthSelector(
                 Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = stringResource(R.string.persian_date_picker_dialog_04))
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "${JalaliCalendar.monthName(month)} ${PersianText.toPersianDigits(year.toString())}",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.semantics { heading() }
-                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "${JalaliCalendar.monthName(month)} ${PersianText.toPersianDigits(year.toString())}",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.semantics { heading() }
+                    )
+                    Text(
+                        text = remember(year, month) { DateConverter.gregorianSpanOfJalaliMonth(year, month) },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag("calendar_gregorian_span")
+                    )
+                }
                 if (holidayCount > 0) {
                     Surface(
                         shape = RoundedCornerShape(10.dp),

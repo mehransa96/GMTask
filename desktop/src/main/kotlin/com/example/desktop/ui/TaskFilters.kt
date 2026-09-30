@@ -28,11 +28,12 @@ object TaskFilters {
         }
     }
 
-    fun select(tasks: List<TaskEntity>, filter: TaskFilter, category: String?, query: String, today: JalaliDate): List<TaskEntity> =
+    fun select(tasks: List<TaskEntity>, filter: TaskFilter, category: String?, query: String, today: JalaliDate, tag: String? = null): List<TaskEntity> =
         tasks.asSequence()
             .filter { matches(it, filter, today) }
             .filter { category == null || it.category == category }
-            .filter { query.isBlank() || PersianText.matchesSearch(it.title + " " + it.description + " " + it.category, query) }
+            .filter { tag == null || com.example.util.Tags.has(it.tags, tag) }
+            .filter { query.isBlank() || PersianText.matchesSearch(it.title + " " + it.description + " " + it.category + " " + it.tags, query) }
             .sortedWith(
                 if (filter == TaskFilter.COMPLETED) compareByDescending { it.completedTimestamp ?: 0L }
                 else compareBy<TaskEntity>({ it.dueDateJalali }, { it.dueTime ?: "99:99" }, { -it.priority.level }, { it.createdAt })

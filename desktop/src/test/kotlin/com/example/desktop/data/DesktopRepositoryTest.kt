@@ -183,4 +183,27 @@ class DesktopRepositoryTest {
         assertTrue(e is IllegalArgumentException)
         assertTrue(runCatching { repo.importBackup("{\"tasks\": []}", replaceExisting = true) }.isFailure)
     }
+
+    @Test
+    fun taskTagsAreStoredAndAnOldDatabaseGainsTheColumn() {
+        val id = repo.saveTask(TaskEntity(title = "t", dueDateJalali = "1405/07/08", tags = "پروژه, فوری"))
+        assertEquals("پروژه, فوری", store.taskById(id)!!.tags)
+
+        // A 1.3 database has no tags column; opening it adds one without losing rows.
+        val legacyFile = File(dir, "legacy.db")
+        java.sql.DriverManager.getConnection("jdbc:sqlite:${legacyFile.absolutePath}").use { c ->
+            c.createStatement().use { st ->
+                st.execute("""CREATE TABLE tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, description TEXT NOT NULL,
+                    category TEXT NOT NULL, categoryColor TEXT, priority TEXT NOT NULL, dueDateJalali TEXT NOT NULL, dueTime TEXT,
+                    isCompleted INTEGER NOT NULL, completedTimestamp INTEGER, hasAlarm INTEGER NOT NULL, recurrence TEXT NOT NULL,
+                    recurrenceInterval INTEGER NOT NULL, recurrenceDaysOfWeek TEXT, recurrenceEndDateJalali TEXT, recurrenceCount INTEGER,
+                    recurrenceCurrentIndex INTEGER NOT NULL, parentRecurringTaskId INTEGER, createdAt INTEGER NOT NULL, syncId TEXT NOT NULL,
+                    updatedAt INTEGER NOT NULL, isDirty INTEGER NOT NULL)""")
+                st.execute("INSERT INTO tasks (title, description, category, priority, dueDateJalali, isCompleted, hasAlarm, recurrence, recurrenceInterval, recurrenceCurrentIndex, createdAt, syncId, updatedAt, isDirty) VALUES ('old', '', 'کاری', 'MEDIUM', '1405/07/01', 0, 0, 'NONE', 1, 1, 1, 's-old', 1, 0)")
+            }
+        }
+        val legacy = DesktopStore(legacyFile)
+        assertEquals(listOf("old" to ""), legacy.allTasks().map { it.title to it.tags })
+        legacy.close()
+    }
 }

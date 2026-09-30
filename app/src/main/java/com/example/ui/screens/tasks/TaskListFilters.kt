@@ -74,7 +74,6 @@ internal fun rememberCategoryChips(customCategories: List<String>): List<Categor
 internal fun TaskSearchField(
     query: String,
     onQueryChange: (String) -> Unit,
-    onVoiceInput: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     OutlinedTextField(
@@ -93,15 +92,6 @@ internal fun TaskSearchField(
             if (query.isNotEmpty()) {
                 IconButton(onClick = { onQueryChange("") }) {
                     Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.notes_view_10), modifier = Modifier.size(16.dp))
-                }
-            } else {
-                IconButton(onClick = onVoiceInput, modifier = Modifier.testTag("search_mic_btn")) {
-                    Icon(
-                        Icons.Default.Mic,
-                        contentDescription = stringResource(R.string.task_list_filters_02),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
-                    )
                 }
             }
         },

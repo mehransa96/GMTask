@@ -578,7 +578,6 @@
     <string name="month_grid_01">"، "</string>
     <string name="month_grid_02">، امروز</string>
     <string name="month_grid_03">"، تعطیل: "</string>
-    <string name="month_grid_04">، دارای وظیفه</string>
     <string name="month_holidays_03">%1$s مناسبت</string>
     <string name="month_holidays_04">بدون تعطیلی</string>
     <string name="note_item_card_01">شنبه</string>

@@ -92,14 +92,25 @@ internal fun WeekdayHeader() {
     }
 }
 
-/** Month grid that slides left/right when the visible month changes. */
+/** Tasks due on one day: [open] still to do out of [total]. */
+@androidx.compose.runtime.Immutable
+internal data class DayTaskSummary(val open: Int, val total: Int)
+
+/** Groups tasks by due date for the month grid. */
+internal fun summarizeTasksByDay(tasks: List<com.example.data.TaskEntity>): Map<String, DayTaskSummary> =
+    tasks.groupBy { it.dueDateJalali }.mapValues { (_, day) -> DayTaskSummary(open = day.count { !it.isCompleted }, total = day.size) }
+
+/**
+ * Month grid that slides left/right when the visible month changes. Every day shows its
+ * Gregorian date, a holiday mark and how many tasks are still open on it.
+ */
 @Composable
 internal fun MonthGrid(
     year: Int,
     month: Int,
     selectedDate: JalaliDate,
     today: JalaliDate,
-    taskDates: Set<String>,
+    taskSummary: Map<String, DayTaskSummary>,
     onSelectDate: (JalaliDate) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -133,7 +144,7 @@ internal fun MonthGrid(
                                     date = date,
                                     isSelected = date == selectedDate,
                                     isToday = date == today,
-                                    hasTasks = date.formatNumeric(false) in taskDates,
+                                    tasks = taskSummary[date.formatNumeric(false)],
                                     onClick = { onSelectDate(date) }
                                 )
                             }
@@ -146,8 +157,10 @@ internal fun MonthGrid(
 }
 
 @Composable
-private fun DayCell(date: JalaliDate, isSelected: Boolean, isToday: Boolean, hasTasks: Boolean, onClick: () -> Unit) {
+private fun DayCell(date: JalaliDate, isSelected: Boolean, isToday: Boolean, tasks: DayTaskSummary?, onClick: () -> Unit) {
     val holiday = remember(date) { PersianHolidays.getHoliday(date.year, date.month, date.day) }
+    val gregorianDay = remember(date) { date.toLocalDate().dayOfMonth }
+    val hasTasks = tasks != null && tasks.total > 0
     val isFriday = remember(date) { date.dayOfWeek() == FRIDAY_INDEX }
     val colors = MaterialTheme.colorScheme
 
@@ -180,7 +193,10 @@ private fun DayCell(date: JalaliDate, isSelected: Boolean, isToday: Boolean, has
         append(PersianText.toPersianDigits(date.day.toString())).append(' ').append(date.getMonthName())
         if (isToday) append(stringResource(R.string.month_grid_02))
         if (holiday != null) append(stringResource(R.string.month_grid_03)).append(holiday.title)
-        if (hasTasks) append(stringResource(R.string.month_grid_04))
+        if (tasks != null && tasks.total > 0) {
+            append("، ").append(PersianText.toPersianDigits(tasks.total.toString())).append(" وظیفه")
+            if (tasks.open < tasks.total) append("، ").append(PersianText.toPersianDigits(tasks.open.toString())).append(" باز")
+        }
     }
 
     Box(
@@ -214,15 +230,50 @@ private fun DayCell(date: JalaliDate, isSelected: Boolean, isToday: Boolean, has
                     else -> colors.onSurface
                 }
             )
+            Text(
+                text = PersianText.toPersianDigits(gregorianDay.toString()),
+                fontSize = 9.sp,
+                lineHeight = 10.sp,
+                color = if (isSelected) colors.onPrimary.copy(alpha = 0.8f) else colors.onSurfaceVariant.copy(alpha = 0.75f)
+            )
             Row(
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.height(5.dp)
+                modifier = Modifier.height(12.dp)
             ) {
                 if (holiday != null) Dot(if (isSelected) colors.onPrimary else HolidayColor)
-                if (hasTasks) Dot(if (isSelected) colors.onPrimary else colors.primary)
+                if (tasks != null && hasTasks) TaskCountBadge(tasks, isSelected)
             }
         }
+    }
+}
+
+/** Open-task count on a day; a done day shows a muted "✓". */
+@Composable
+private fun TaskCountBadge(tasks: DayTaskSummary, isSelected: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val allDone = tasks.open == 0
+    val background = when {
+        isSelected -> colors.onPrimary
+        allDone -> colors.surfaceVariant
+        else -> colors.primary
+    }
+    val content = when {
+        isSelected -> colors.primary
+        allDone -> colors.onSurfaceVariant
+        else -> colors.onPrimary
+    }
+    Box(
+        modifier = Modifier.heightIn(min = 12.dp).clip(RoundedCornerShape(6.dp)).background(background).padding(horizontal = 3.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = if (allDone) "✓" else PersianText.toPersianDigits(tasks.open.coerceAtMost(99).toString()),
+            fontSize = 8.sp,
+            lineHeight = 9.sp,
+            fontWeight = FontWeight.Bold,
+            color = content
+        )
     }
 }
 
@@ -231,4 +282,4 @@ private fun Dot(color: Color) {
     Box(modifier = Modifier.size(4.dp).clip(CircleShape).background(color))
 }
 
-private val DAY_CELL_MIN_HEIGHT = 42.dp
+private val DAY_CELL_MIN_HEIGHT = 50.dp

@@ -87,7 +87,8 @@ fun TasksScreen(state: AppState) {
     }
     LaunchedEffect(state.searchRequests) { if (state.searchRequests > 0) runCatching { searchFocus.requestFocus() } }
 
-    val visible = remember(tasks, filter, category, query) { TaskFilters.select(tasks, filter, category, query, today) }
+    var tag by remember { mutableStateOf<String?>(null) }
+    val visible = remember(tasks, filter, category, query, tag) { TaskFilters.select(tasks, filter, category, query, today, tag) }
 
     Row(Modifier.fillMaxSize()) {
         // Sidebar: smart lists and categories.
@@ -107,6 +108,16 @@ fun TasksScreen(state: AppState) {
                     val dot = TaskCategories.getColor(name, tasks.firstOrNull { it.category == name }?.categoryColor)
                     SidebarItem(name, count, selected = category == name, dot = dot) {
                         category = name; filter = TaskFilter.ALL
+                    }
+                }
+                val tagCounts = remember(tasks) { com.example.util.Tags.counts(tasks.filter { !it.isCompleted }.map { it.tags }) }
+                if (tagCounts.isNotEmpty()) {
+                    Spacer(Modifier.height(20.dp))
+                    Text("برچسب‌ها", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp, bottom = 8.dp))
+                    tagCounts.forEach { (name, count) ->
+                        SidebarItem("#$name", count, selected = tag == name) {
+                            tag = if (tag == name) null else name
+                        }
                     }
                 }
             }

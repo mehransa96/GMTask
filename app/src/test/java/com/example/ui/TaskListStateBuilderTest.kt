@@ -101,4 +101,17 @@ class TaskListStateBuilderTest {
         assertTrue(s.isEmpty)
         assertEquals(0, s.todayCategoryCounts[TaskListQuery.ALL_CATEGORIES])
     }
+
+    @Test
+    fun tagFilterKeepsOnlyTaggedTasksAndTagsAreCountedAndSearchable() {
+        val tasks = listOf(
+            task("a").copy(tags = "پروژه آلفا, فوری"),
+            task("b").copy(tags = "فوری"),
+            task("c")
+        )
+        val state = TaskListStateBuilder.build(tasks, today, TaskListQuery(tag = "#فوری"))
+        assertEquals(listOf("a", "b"), state.filteredTasks.map { it.title })
+        assertEquals(listOf("فوری" to 2, "پروژه آلفا" to 1), state.tagCounts)
+        assertEquals(listOf("a"), TaskListStateBuilder.build(tasks, today, TaskListQuery(search = "آلفا")).filteredTasks.map { it.title })
+    }
 }

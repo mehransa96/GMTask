@@ -52,6 +52,7 @@ object TaskBackupManager {
                     .put("description", task.description)
                     .put("category", task.category)
                     .put("categoryColor", task.categoryColor ?: JSONObject.NULL)
+                    .put("tags", task.tags)
                     .put("priority", task.priority.name)
                     .put("dueDateJalali", task.dueDateJalali)
                     .put("dueTime", task.dueTime ?: JSONObject.NULL)
@@ -153,6 +154,7 @@ object TaskBackupManager {
                 description = obj.optString("description", ""),
                 category = obj.optString("category", "عمومی").ifBlank { "عمومی" },
                 categoryColor = obj.nullableString("categoryColor"),
+                tags = obj.optString("tags", ""),
                 priority = enumOr(obj.optString("priority"), TaskPriority.MEDIUM),
                 dueDateJalali = normalizeDate(obj.optString("dueDateJalali", "")),
                 dueTime = obj.nullableString("dueTime"),
