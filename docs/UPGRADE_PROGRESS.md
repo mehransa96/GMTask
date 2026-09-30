@@ -59,6 +59,16 @@ rounds are in `ENGINEERING_AUDIT.md`; decisions in `ARCHITECTURE_DECISIONS.md`; 
 | Strings batch 3: ~140 display branches and appended copy; snackbars/errors of `TaskCrudViewModel`, `TaskViewModel`, `SettingsViewModel` via `getString`. Data values (categories, filter keys) intentionally stay in code | Compose-compiler typecheck; placeholder/argument check; emulator suite |
 | Strings batch 2: 176 more sites (content descriptions, labels, templated texts as format strings); sites in non-composable code left for a context-aware pass | Compose-compiler typecheck; placeholder/argument check |
 
+### Slice 5 (M5 UI/UX: themes and mobile layout)
+
+| Item | Evidence |
+|---|---|
+| Eight colour presets (sapphire, turquoise, emerald, amethyst, sunset, rose, desert, graphite) plus wallpaper colours on Android 12+, each light and dark; theme mode system/light/dark (old dark switch honoured); pure black for OLED | `ThemePalettesTest` (WCAG AA text 4.5:1, accents/outlines 3:1, selected containers Lab ΔE > 7, every preset × light/dark/black) |
+| Contrast bugs in the existing theme: white on teal secondary 3.7:1, unchecked checkbox/field outline 1.5:1 (light) and 1.6:1 (dark), error text on dark containers, selected container invisible on the background | same test (failed before the fix) |
+| Feature screens use theme roles instead of fixed blue/teal/violet; heatmap is a single-hue primary scale | typecheck; screenshots |
+| Double status-bar inset on every screen with its own top bar; task top bar wrapped and cut off the date; add buttons covered the last calendar/notes items; model label pushed the provider link off screen; Latin digits in chips, headers, chart and assistant summary | `UiScreenshotTest` screenshots on a Pixel 6 emulator, before and after |
+| Screenshot pipeline: every tab and settings in light/dark plus the task screen in every preset, printed from CI for review | `UiScreenshotTest`, `.github/scripts/dump-screens.sh` |
+
 ## Active milestone
 
 M5 (UI/UX system): remaining strings in non-composable code (ViewModel messages, snackbars, data lists; AI prompts stay in code); heatmap scale into theme tokens.

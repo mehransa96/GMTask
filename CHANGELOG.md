@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Eight professional colour themes, each with light and dark versions, plus wallpaper colours on
+  Android 12+; display mode system/light/dark; pure black for OLED screens. Pick them in
+  Settings → پوسته و رنگ‌بندی with live previews.
+- Better readability: unchecked checkboxes and field borders, white text on accents and error
+  text now meet contrast standards (the old light theme drew some borders at 1.5:1).
+- Mobile layout: no empty band above screen headers, a tidy task header (layout options moved
+  to a ⋮ menu), lists no longer hidden behind the add buttons, Persian digits in all counters.
+
 ## 1.0.1 — 2026-09-30
 
 Maintenance release: broader device testing and translation groundwork; no data or

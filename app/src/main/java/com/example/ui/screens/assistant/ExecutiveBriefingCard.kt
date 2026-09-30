@@ -1,5 +1,7 @@
 package com.example.ui.screens.assistant
 
+import com.example.calendar.PersianText
+
 import androidx.compose.ui.res.stringResource
 import com.example.R
 
@@ -84,13 +86,15 @@ internal fun ExecutiveBriefingCard(
                     text = briefing.greeting,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f).padding(end = 8.dp)
                 )
                 Text(
-                    text = briefing.productivityScoreText,
+                    text = PersianText.toPersianDigits(briefing.productivityScoreText),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    maxLines = 1
                 )
             }
 
@@ -172,7 +176,7 @@ private fun StatBadge(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "$count",
+                text = PersianText.toPersianDigits(count.toString()),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = textColor

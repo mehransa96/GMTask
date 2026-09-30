@@ -24,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -161,16 +160,19 @@ private fun cellDescription(cell: HeatmapCell): String {
     return "$day، ${cell.slot.rangeFa}: $counts$peak"
 }
 
-/** Sequential colour scale from empty (0) to busiest (4); peaks are red. */
+/**
+ * Sequential single-hue scale in the theme's primary colour, from empty (0) to busiest (4);
+ * the weekly peak uses the tertiary accent so it stands out in every theme.
+ */
 @Composable
 internal fun heatmapColor(intensity: Int, isPeak: Boolean): Color {
-    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val scheme = MaterialTheme.colorScheme
     return when (intensity) {
-        0 -> if (isDark) Color(0xFF1E293B).copy(alpha = 0.4f) else Color(0xFFF1F5F9)
-        1 -> Color(0xFF10B981).copy(alpha = if (isDark) 0.35f else 0.25f)
-        2 -> Color(0xFF06B6D4).copy(alpha = if (isDark) 0.65f else 0.50f)
-        3 -> Color(0xFF3B82F6).copy(alpha = if (isDark) 0.90f else 0.80f)
-        4 -> if (isPeak) Color(0xFFEF4444) else Color(0xFFF59E0B)
+        0 -> scheme.surfaceContainerHigh
+        1 -> scheme.primary.copy(alpha = 0.22f)
+        2 -> scheme.primary.copy(alpha = 0.45f)
+        3 -> scheme.primary.copy(alpha = 0.72f)
+        4 -> if (isPeak) scheme.tertiary else scheme.primary
         else -> Color.Transparent
     }
 }

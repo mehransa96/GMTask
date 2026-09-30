@@ -36,6 +36,8 @@ Firestore emulator, or the Android emulator in the CI job `instrumented`, API 34
 | Accessibility (semantics, touch targets, font scale) | — | Device | **Gap** — manual review + custom actions added |
 | Reminder rescheduling on time-zone / clock / date change and boot (receiver registration, wall-clock shift, lost job restored) | `TimeChangeInstrumentedTest` | Android emulator | Runs |
 | Delivery of the real system broadcasts (protected; only the OS can send them), biometric prompt itself | — | Device | **Gap** |
+| Theme presets: contrast (text, accents, outlines) and distinct selected containers, light/dark/black | `ThemePalettesTest` | JVM | Runs |
+| Every screen renders (light, dark, every preset) + screenshots for review | `UiScreenshotTest` | Android emulator (Pixel 6) | Runs |
 | Release build / R8 | `release.yml` (`assembleRelease`) | CI | Runs on release dispatch |
 
 Commands: `./gradlew :app:testDebugUnitTest`; `./gradlew :app:connectedDebugAndroidTest` (device);

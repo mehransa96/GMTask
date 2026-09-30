@@ -150,13 +150,13 @@ fun WeeklyReportView(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(PrimaryBlue.copy(alpha = 0.12f)),
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Assignment,
                             contentDescription = null,
-                            tint = PrimaryBlue,
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -167,7 +167,7 @@ fun WeeklyReportView(
                             fontSize = 22.sp,
                             fontWeight = FontWeight.Bold
                         ),
-                        textColor = PrimaryBlue
+                        textColor = MaterialTheme.colorScheme.primary
                     )
                     Text(stringResource(R.string.weekly_report_view_04), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -234,13 +234,13 @@ fun WeeklyReportView(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(AccentTeal.copy(alpha = 0.12f)),
+                            .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.TrendingUp,
                             contentDescription = null,
-                            tint = AccentTeal,
+                            tint = MaterialTheme.colorScheme.secondary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -252,7 +252,7 @@ fun WeeklyReportView(
                             fontSize = 22.sp,
                             fontWeight = FontWeight.Bold
                         ),
-                        textColor = AccentTeal
+                        textColor = MaterialTheme.colorScheme.secondary
                     )
                     Text(stringResource(R.string.weekly_report_view_06), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -455,7 +455,7 @@ fun WeeklyReportView(
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold
                         ),
-                        textColor = AccentPurple
+                        textColor = MaterialTheme.colorScheme.tertiary
                     )
                     Text(stringResource(R.string.weekly_report_view_12), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

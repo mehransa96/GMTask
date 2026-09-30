@@ -276,7 +276,8 @@ fun AiPlannerView(
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.weight(1f) // long model ids used to push the link off screen
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Bolt,
@@ -288,7 +289,9 @@ fun AiPlannerView(
                                 text = stringResource(R.string.ai_planner_view_11, aiConfig.provider.displayNameFa, aiConfig.getEffectiveModel()),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
 
@@ -299,7 +302,8 @@ fun AiPlannerView(
                             Text(
                                 text = stringResource(R.string.ai_planner_view_03),
                                 style = MaterialTheme.typography.labelSmall,
-                                fontSize = 10.sp,
+                                fontSize = 11.sp,
+                                maxLines = 1,
                                 color = MaterialTheme.colorScheme.primary
                             )
                             Icon(

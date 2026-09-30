@@ -1,5 +1,7 @@
 package com.example.ui.screens.tasks
 
+import com.example.calendar.PersianText
+
 import androidx.compose.ui.res.stringResource
 import com.example.R
 
@@ -64,8 +66,9 @@ internal fun TaskListContent(
     onLoadMore: () -> Unit
 ) {
     val isSelectionMode = selectedTaskIds.isNotEmpty()
-    val todayTitle = if (isFocusMode) stringResource(R.string.task_list_content_04, state.todaySection.size) else stringResource(R.string.task_list_content_05, state.todaySection.size)
-    val otherTitle = "سایر وظایف (${state.otherSection.size})"
+    val todayCount = PersianText.toPersianDigits(state.todaySection.size.toString())
+    val todayTitle = if (isFocusMode) stringResource(R.string.task_list_content_04, todayCount) else stringResource(R.string.task_list_content_05, todayCount)
+    val otherTitle = "سایر وظایف (${PersianText.toPersianDigits(state.otherSection.size.toString())})"
 
     @Composable
     fun Card(task: TaskEntity, isGrid: Boolean, modifier: Modifier) {

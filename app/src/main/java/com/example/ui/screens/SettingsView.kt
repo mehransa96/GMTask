@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.isSystemInDarkTheme
+import com.example.ui.screens.settings.ThemeSettingsSection
+
 import com.example.util.UserMessages
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -82,7 +85,10 @@ fun SettingsView(
         coroutineScope.launch { snackbarHostState.showSnackbar(message) }
     }
 
-    val isDarkTheme by viewModel.isDarkTheme.collectAsState()
+    val themeMode by viewModel.themeMode.collectAsState()
+    val themePreset by viewModel.themePreset.collectAsState()
+    val pureBlack by viewModel.pureBlack.collectAsState()
+    val isDark = themeMode.isDark(systemDark = isSystemInDarkTheme())
     val isTwoColumn by viewModel.isTwoColumnLayout.collectAsState()
     val isLockEnabled by viewModel.isBiometricLockEnabled.collectAsState()
     val autoLockTimeoutMinutes by viewModel.autoLockTimeoutMinutes.collectAsState()
@@ -165,11 +171,19 @@ fun SettingsView(
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp)
         ) {
+            ThemeSettingsSection(
+                mode = themeMode,
+                preset = themePreset,
+                pureBlack = pureBlack,
+                isDark = isDark,
+                onModeChange = viewModel::setThemeMode,
+                onPresetChange = viewModel::setThemePreset,
+                onPureBlackChange = viewModel::setPureBlack
+            )
+
             AppearanceSettingsSection(
-                isDarkTheme = isDarkTheme,
                 isTwoColumn = isTwoColumn,
                 fontScale = fontScale,
-                onDarkThemeChange = viewModel::setDarkTheme,
                 onTwoColumnChange = viewModel::setTwoColumnLayout,
                 onFontScaleChange = viewModel::setFontScale
             )

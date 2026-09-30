@@ -42,7 +42,6 @@ import com.example.data.TaskCategories
 import com.example.data.TaskEntity
 import com.example.data.TaskPriority
 import com.example.data.TaskRecurrence
-import com.example.ui.theme.AccentTeal
 import com.example.ui.util.pressScaleEffect
 import java.util.Locale
 import androidx.compose.ui.res.stringResource
@@ -402,7 +401,7 @@ fun TaskEditDialog(
                 Surface(
                     shape = RoundedCornerShape(12.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                    border = BorderStroke(1.dp, if (recurrence != TaskRecurrence.NONE) AccentTeal.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+                    border = BorderStroke(1.dp, if (recurrence != TaskRecurrence.NONE) MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
@@ -415,7 +414,7 @@ fun TaskEditDialog(
                                 Icon(
                                     imageVector = Icons.Default.Repeat,
                                     contentDescription = null,
-                                    tint = if (recurrence != TaskRecurrence.NONE) AccentTeal else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    tint = if (recurrence != TaskRecurrence.NONE) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -423,7 +422,7 @@ fun TaskEditDialog(
                                     text = stringResource(R.string.task_edit_dialog_05),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (recurrence != TaskRecurrence.NONE) AccentTeal else MaterialTheme.colorScheme.onSurface
+                                    color = if (recurrence != TaskRecurrence.NONE) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }
@@ -607,7 +606,7 @@ fun TaskEditDialog(
                                 )
                                 Surface(
                                     shape = RoundedCornerShape(6.dp),
-                                    color = AccentTeal.copy(alpha = 0.12f),
+                                    color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Row(
@@ -617,14 +616,14 @@ fun TaskEditDialog(
                                         Icon(
                                             imageVector = Icons.Default.Info,
                                             contentDescription = null,
-                                            tint = AccentTeal,
+                                            tint = MaterialTheme.colorScheme.secondary,
                                             modifier = Modifier.size(14.dp)
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Text(
                                             text = summary,
                                             fontSize = 11.sp,
-                                            color = AccentTeal,
+                                            color = MaterialTheme.colorScheme.secondary,
                                             fontWeight = FontWeight.SemiBold
                                         )
                                     }

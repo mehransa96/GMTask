@@ -13,6 +13,6 @@ enum class MainTab(
     TASKS("وظایف", Icons.Filled.CheckCircle, Icons.Outlined.CheckCircle),
     CALENDAR("تقویم", Icons.Filled.CalendarMonth, Icons.Outlined.CalendarMonth),
     NOTES("یادداشت‌ها", Icons.Filled.EditNote, Icons.Outlined.EditNote),
-    AI_PLANNER("دستیار هوشمند", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome),
+    AI_PLANNER("دستیار", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome),
     WEEKLY_REPORT("گزارش", Icons.Filled.BarChart, Icons.Outlined.BarChart)
 }
