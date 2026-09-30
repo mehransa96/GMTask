@@ -58,8 +58,10 @@ jobs:
         with:
           name: GMTask-${{ env.RELEASE_TAG }}-windows
           path: out/*
+      # Upload the files only; the release text and APK written by release.yml stay untouched
+      # (updating the existing release itself was refused with "Resource not accessible").
       - name: Attach to the release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ env.RELEASE_TAG }}
-          files: out/*
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$RELEASE_TAG" out/* --clobber --repo "$GITHUB_REPOSITORY"
