@@ -48,7 +48,6 @@ import com.example.data.TaskCategories
 import com.example.ui.TaskListQuery
 import com.example.ui.TaskStatusFilter
 import com.example.ui.theme.CategoryGeneral
-import com.example.ui.theme.PrimaryBlue
 import com.example.ui.util.pressScaleEffect
 import androidx.compose.ui.res.stringResource
 import com.example.R
@@ -58,14 +57,16 @@ internal data class CategoryChipItem(val name: String, val icon: ImageVector, va
 
 /** "All", the built-in categories, then any custom categories found in the user's tasks. */
 @Composable
-internal fun rememberCategoryChips(customCategories: List<String>): List<CategoryChipItem> =
-    remember(customCategories) {
+internal fun rememberCategoryChips(customCategories: List<String>): List<CategoryChipItem> {
+    val allColor = MaterialTheme.colorScheme.primary
+    return remember(customCategories, allColor) {
         val predefined = TaskCategories.ALL_CATEGORIES.map { CategoryChipItem(it.titleFa, it.icon, it.color) }
         val custom = customCategories
             .filter { name -> predefined.none { it.name.equals(name, ignoreCase = true) } }
             .map { CategoryChipItem(it, Icons.Default.Label, CategoryGeneral) }
-        listOf(CategoryChipItem(TaskListQuery.ALL_CATEGORIES, Icons.Default.Apps, PrimaryBlue)) + predefined + custom
+        listOf(CategoryChipItem(TaskListQuery.ALL_CATEGORIES, Icons.Default.Apps, allColor)) + predefined + custom
     }
+}
 
 @Composable
 internal fun TaskSearchField(

@@ -441,8 +441,8 @@ fun TaskItemCard(
                         if (task.recurrence != TaskRecurrence.NONE) {
                             Surface(
                                 shape = RoundedCornerShape(5.dp),
-                                color = AccentTeal.copy(alpha = 0.12f),
-                                border = BorderStroke(0.8.dp, AccentTeal.copy(alpha = 0.35f))
+                                color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f),
+                                border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f))
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -452,14 +452,14 @@ fun TaskItemCard(
                                     Icon(
                                         imageVector = Icons.Default.Repeat,
                                         contentDescription = stringResource(R.string.task_item_card_04),
-                                        tint = AccentTeal,
+                                        tint = MaterialTheme.colorScheme.secondary,
                                         modifier = Modifier.size(11.dp)
                                     )
                                     Text(
                                         text = task.recurrence.getSummary(task.recurrenceInterval, task.recurrenceDaysOfWeek, task.recurrenceEndDateJalali),
                                         fontSize = 9.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = AccentTeal
+                                        color = MaterialTheme.colorScheme.secondary
                                     )
                                 }
                             }
@@ -702,8 +702,8 @@ fun TaskItemCard(
                             if (task.recurrence != TaskRecurrence.NONE) {
                                 Surface(
                                     shape = RoundedCornerShape(6.dp),
-                                    color = AccentTeal.copy(alpha = 0.12f),
-                                    border = BorderStroke(0.8.dp, AccentTeal.copy(alpha = 0.35f))
+                                    color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f),
+                                    border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f))
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
@@ -713,14 +713,14 @@ fun TaskItemCard(
                                         Icon(
                                             imageVector = Icons.Default.Repeat,
                                             contentDescription = stringResource(R.string.task_item_card_08),
-                                            tint = AccentTeal,
+                                            tint = MaterialTheme.colorScheme.secondary,
                                             modifier = Modifier.size(12.dp)
                                         )
                                         Text(
                                             text = task.recurrence.getSummary(task.recurrenceInterval, task.recurrenceDaysOfWeek, task.recurrenceEndDateJalali),
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.SemiBold,
-                                            color = AccentTeal
+                                            color = MaterialTheme.colorScheme.secondary
                                         )
                                     }
                                 }

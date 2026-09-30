@@ -35,12 +35,13 @@ import java.util.Calendar
 
 enum class AdviceCategory(
     val titleFa: String,
-    val primaryColor: Color,
+    /** Fixed semantic colour, or null to follow the theme (see [primaryColor]). */
+    private val fixedColor: Color?,
     val icon: ImageVector
 ) {
     PEAK_FOCUS(
         "تمرکز عمیق (Deep Work)",
-        PrimaryBlue,
+        null,
         Icons.Default.Bolt
     ),
     EAT_THE_FROG(
@@ -55,7 +56,7 @@ enum class AdviceCategory(
     ),
     RECOVERY_BALANCE(
         "ریکاوری و تعادل ذهنی",
-        AccentPurple,
+        null,
         Icons.Default.Spa
     ),
     RISK_MITIGATION(
@@ -67,7 +68,15 @@ enum class AdviceCategory(
         "تثبیت موفقیت روزانه",
         MediumAmber,
         Icons.Default.EmojiEvents
-    )
+    );
+
+    /** Accent of this category: semantic colours stay fixed, the others follow the theme. */
+    val primaryColor: Color
+        @Composable @ReadOnlyComposable
+        get() = fixedColor ?: when (this) {
+            RECOVERY_BALANCE -> MaterialTheme.colorScheme.tertiary
+            else -> MaterialTheme.colorScheme.primary
+        }
 }
 
 data class ContextualAdvice(

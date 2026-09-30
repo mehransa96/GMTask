@@ -21,7 +21,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.LowEmerald
-import com.example.ui.theme.PrimaryBlue
 import com.example.ui.util.pressScaleEffect
 import androidx.compose.ui.res.stringResource
 import com.example.R
@@ -85,7 +84,7 @@ fun WeeklyTaskBarChart(
                         )
                     } else {
                         Brush.verticalGradient(
-                            colors = listOf(PrimaryBlue, Color(0xFF1E88E5))
+                            colors = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primary.copy(alpha = 0.65f))
                         )
                     }
 

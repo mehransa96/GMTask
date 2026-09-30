@@ -255,8 +255,8 @@ fun RecentVoiceCommandItemCard(
         "سلامت" -> CategoryHealth
         "مالی" -> CategoryStudy
         "خرید" -> CategoryShopping
-        "آموزش" -> AccentPurple
-        "تماس" -> AccentTeal
+        "آموزش" -> MaterialTheme.colorScheme.tertiary
+        "تماس" -> MaterialTheme.colorScheme.secondary
         else -> CategoryGeneral
     }
 
