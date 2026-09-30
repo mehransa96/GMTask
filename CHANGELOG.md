@@ -1,12 +1,16 @@
 # Changelog
 
-## Unreleased
+## 1.0.1 — 2026-09-30
+
+Maintenance release: broader device testing and translation groundwork; no data or
+behaviour changes.
 
 - Device tests for reminders (scheduling and notification worker), the home-screen widget and
   the app lock now run on an Android emulator in CI; time-zone, clock and boot rescheduling
   of reminders too (26 instrumented tests).
 - About 610 on-screen texts, labels, accessibility descriptions and task/settings messages
   moved from code to `strings.xml` (groundwork for translations).
+- The voice-chat intro is one sentence instead of two pieces joined in code.
 
 ## 1.0.0 — 2026-09-29
 
