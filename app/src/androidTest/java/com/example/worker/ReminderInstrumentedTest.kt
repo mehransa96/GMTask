@@ -15,6 +15,7 @@ import androidx.work.workDataOf
 import com.example.AppContainer
 import com.example.calendar.JalaliCalendar
 import com.example.data.TaskEntity
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -47,36 +48,47 @@ class ReminderInstrumentedTest {
         repo.getTaskById(id)!!
     }
 
-    private fun states(task: TaskEntity): List<WorkInfo.State> =
-        workManager.getWorkInfosForUniqueWork(ReminderScheduler.workName(task.syncId)).get().map { it.state }
+    private fun states(task: TaskEntity): List<WorkInfo.State> = runBlocking {
+        workManager.getWorkInfosForUniqueWorkFlow(ReminderScheduler.workName(task.syncId)).first().map { it.state }
+    }
+
+    /** Enqueue/cancel are asynchronous; wait (bounded) for the scheduler's effect to land. */
+    private fun awaitPending(task: TaskEntity, pending: Boolean) {
+        val deadline = System.currentTimeMillis() + 10_000
+        while ((WorkInfo.State.ENQUEUED in states(task)) != pending && System.currentTimeMillis() < deadline) {
+            Thread.sleep(100)
+        }
+        assertEquals("reminder pending for ${task.title}", pending, WorkInfo.State.ENQUEUED in states(task))
+    }
 
     @Test
     fun repositoryWritesScheduleReplaceAndCancelTheReminder() {
         val task = insert(TaskEntity(title = "یادآور آزمون", dueDateJalali = tomorrow(), dueTime = "10:00", hasAlarm = true))
+        awaitPending(task, true)
         assertEquals(listOf(WorkInfo.State.ENQUEUED), states(task))
 
         // Completing cancels; reopening schedules again.
         runBlocking { repo.setTaskCompleted(task, true) }
-        assertFalse(WorkInfo.State.ENQUEUED in states(task))
+        awaitPending(task, false)
         val reopened = runBlocking { repo.getTaskById(task.id)!! }
         runBlocking { repo.setTaskCompleted(reopened, false) }
-        assertTrue(WorkInfo.State.ENQUEUED in states(task))
+        awaitPending(task, true)
 
         // Turning the alarm off cancels; deleting leaves nothing pending.
         val current = runBlocking { repo.getTaskById(task.id)!! }
         runBlocking { repo.updateTask(current.copy(hasAlarm = false)) }
-        assertFalse(WorkInfo.State.ENQUEUED in states(task))
+        awaitPending(task, false)
         runBlocking { repo.updateTask(current.copy(hasAlarm = true)) }
-        assertTrue(WorkInfo.State.ENQUEUED in states(task))
+        awaitPending(task, true)
         runBlocking { repo.deleteTask(repo.getTaskById(task.id)!!) }
-        assertFalse(WorkInfo.State.ENQUEUED in states(task))
+        awaitPending(task, false)
     }
 
     @Test
     fun pastReminderIsNotScheduled() {
         val yesterday = JalaliCalendar.now().plusDays(-1).formatNumeric(false)
         val task = insert(TaskEntity(title = "گذشته", dueDateJalali = yesterday, dueTime = "10:00", hasAlarm = true))
-        assertFalse(WorkInfo.State.ENQUEUED in states(task))
+        awaitPending(task, false)
         runBlocking { repo.deleteTask(task) }
     }
 
