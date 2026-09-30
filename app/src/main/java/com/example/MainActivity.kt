@@ -58,6 +58,7 @@ import com.example.ui.navigation.tabForRoute
 import com.example.ui.theme.TaskyarTheme
 import com.example.ui.util.*
 import com.example.widget.TodayHighPriorityWidgetProvider
+import androidx.compose.ui.res.stringResource
 
 class MainActivity : FragmentActivity() {
 
@@ -254,7 +255,7 @@ class MainActivity : FragmentActivity() {
                                             openAddTask(null)
                                         },
                                         icon = { Icon(imageVector = Icons.Default.Add, contentDescription = null) },
-                                        text = { Text(text = "وظیفه جدید", fontWeight = FontWeight.Bold, fontSize = 14.sp) },
+                                        text = { Text(text = stringResource(R.string.add_task_bottom_sheet_01), fontWeight = FontWeight.Bold, fontSize = 14.sp) },
                                         containerColor = MaterialTheme.colorScheme.primary,
                                         contentColor = MaterialTheme.colorScheme.onPrimary,
                                         elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),

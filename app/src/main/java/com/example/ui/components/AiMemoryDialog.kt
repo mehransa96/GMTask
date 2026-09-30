@@ -28,6 +28,8 @@ import com.example.data.AiUserMemoryEntity
 import com.example.ui.AssistantViewModel
 import com.example.ui.theme.LowEmerald
 import com.example.ui.theme.UrgentRed
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -87,12 +89,12 @@ fun AiMemoryDialog(
                         }
                         Column {
                             Text(
-                                text = "دیتابیس شناخت و حافظه هوش مصنوعی",
+                                text = stringResource(R.string.ai_memory_dialog_01),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "مرجع دائمی و پایدار برای تمام مدل‌ها (Gemini، OpenAI، Claude و...)",
+                                text = stringResource(R.string.ai_memory_dialog_02),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontSize = 11.sp
@@ -125,7 +127,7 @@ fun AiMemoryDialog(
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            text = "این اطلاعات به صورت امن در دیتابیس دستگاه شما ذخیره شده و با تغییر مدل هوش مصنوعی، شناخت و سوابق شما هرگز از بین نخواهد رفت.",
+                            text = stringResource(R.string.ai_memory_dialog_03),
                             style = MaterialTheme.typography.bodySmall,
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurface
@@ -154,7 +156,7 @@ fun AiMemoryDialog(
                         ) {
                             Icon(imageVector = Icons.Outlined.Restore, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("بازنشانی", fontSize = 11.sp)
+                            Text(stringResource(R.string.ai_memory_dialog_04), fontSize = 11.sp)
                         }
 
                         Button(
@@ -170,7 +172,7 @@ fun AiMemoryDialog(
                         ) {
                             Icon(imageVector = Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("افزودن نکته", fontSize = 12.sp)
+                            Text(stringResource(R.string.ai_memory_dialog_05), fontSize = 12.sp)
                         }
                     }
                 }
@@ -186,7 +188,7 @@ fun AiMemoryDialog(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "هنوز حافظه و شناختی ثبت نشده است.\nبا زدن دکمه «افزودن نکته» یا «بازنشانی» اطلاعات مورد نظر را اضافه کنید.",
+                            text = stringResource(R.string.ai_memory_dialog_06),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 12.sp
@@ -283,7 +285,7 @@ fun AiMemoryDialog(
                     onClick = onDismiss,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("بستن")
+                    Text(stringResource(R.string.ai_memory_dialog_07))
                 }
             }
         }
@@ -301,21 +303,21 @@ fun AiMemoryDialog(
                     OutlinedTextField(
                         value = titleInput,
                         onValueChange = { titleInput = it },
-                        label = { Text("عنوان موضوع (مثال: سبک تمرکز، اهداف پروژه‌ای)") },
+                        label = { Text(stringResource(R.string.ai_memory_dialog_08)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
                         value = categoryInput,
                         onValueChange = { categoryInput = it },
-                        label = { Text("دسته‌بندی (مثال: هویت، کاری، شخصی‌سازی)") },
+                        label = { Text(stringResource(R.string.ai_memory_dialog_09)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
                         value = contentInput,
                         onValueChange = { contentInput = it },
-                        label = { Text("متن شناخت و توضیحات برای مدل‌ها") },
+                        label = { Text(stringResource(R.string.ai_memory_dialog_10)) },
                         minLines = 3,
                         maxLines = 6,
                         modifier = Modifier.fillMaxWidth()
@@ -339,12 +341,12 @@ fun AiMemoryDialog(
                         }
                     }
                 ) {
-                    Text("ذخیره در دیتابیس")
+                    Text(stringResource(R.string.ai_memory_dialog_11))
                 }
             },
             dismissButton = {
                 OutlinedButton(onClick = { showAddEditSheet = false }) {
-                    Text("انصراف")
+                    Text(stringResource(R.string.add_task_bottom_sheet_18))
                 }
             }
         )
@@ -354,8 +356,8 @@ fun AiMemoryDialog(
     if (showResetConfirm) {
         AlertDialog(
             onDismissRequest = { showResetConfirm = false },
-            title = { Text("بازنشانی حافظه هوش مصنوعی") },
-            text = { Text("آیا مایلید تمام سوابق و شناخت به مقادیر استاندارد و پیش‌فرض اولیه برگردانده شوند؟") },
+            title = { Text(stringResource(R.string.ai_memory_dialog_12)) },
+            text = { Text(stringResource(R.string.ai_memory_dialog_13)) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -365,12 +367,12 @@ fun AiMemoryDialog(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = UrgentRed)
                 ) {
-                    Text("بله، بازنشانی شود")
+                    Text(stringResource(R.string.ai_memory_dialog_14))
                 }
             },
             dismissButton = {
                 OutlinedButton(onClick = { showResetConfirm = false }) {
-                    Text("انصراف")
+                    Text(stringResource(R.string.add_task_bottom_sheet_18))
                 }
             }
         )

@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.LowEmerald
 import com.example.ui.util.pressScaleEffect
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 /** Voice + "new task" buttons. The large button collapses to an icon once the list scrolls. */
 @Composable
@@ -52,7 +54,7 @@ internal fun TaskListFabs(expanded: Boolean, onVoiceInput: () -> Unit, onAddTask
             onClick = onAddTask,
             expanded = expanded,
             icon = { Icon(imageVector = Icons.Default.Add, contentDescription = "افزودن وظیفه") },
-            text = { Text(text = "وظیفه جدید", fontWeight = FontWeight.Bold, fontSize = 14.sp) },
+            text = { Text(text = stringResource(R.string.add_task_bottom_sheet_01), fontWeight = FontWeight.Bold, fontSize = 14.sp) },
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.pressScaleEffect(pressedScale = 0.92f).testTag("fab_add_task")
@@ -101,7 +103,7 @@ internal fun BatchActionBar(
             ) {
                 Icon(Icons.Default.RemoveDone, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("در انتظار", fontSize = 12.sp)
+                Text(stringResource(R.string.task_list_fabs_01), fontSize = 12.sp)
             }
             Button(
                 onClick = onDelete,
@@ -115,7 +117,7 @@ internal fun BatchActionBar(
             ) {
                 Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("حذف", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.task_edit_dialog_10), fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
     }

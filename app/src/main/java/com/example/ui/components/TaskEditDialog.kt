@@ -45,6 +45,8 @@ import com.example.data.TaskRecurrence
 import com.example.ui.theme.AccentTeal
 import com.example.ui.util.pressScaleEffect
 import java.util.Locale
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -179,7 +181,7 @@ fun TaskEditDialog(
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("عنوان وظیفه *") },
+                    label = { Text(stringResource(R.string.add_task_bottom_sheet_03)) },
                     singleLine = true,
                     trailingIcon = {
                         IconButton(
@@ -203,7 +205,7 @@ fun TaskEditDialog(
                 OutlinedTextField(
                     value = description,
                     onValueChange = { description = it },
-                    label = { Text("توضیحات (اختیاری)") },
+                    label = { Text(stringResource(R.string.task_edit_dialog_01)) },
                     maxLines = 3,
                     trailingIcon = {
                         VoiceDictationIconButton(
@@ -239,7 +241,7 @@ fun TaskEditDialog(
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
-                        Text("تاریخ سررسید", style = MaterialTheme.typography.labelSmall)
+                        Text(stringResource(R.string.add_task_bottom_sheet_06), style = MaterialTheme.typography.labelSmall)
                         Text(
                             text = dueDateJalali,
                             style = MaterialTheme.typography.bodyMedium,
@@ -257,12 +259,12 @@ fun TaskEditDialog(
                         dueTime = it
                         if (formError == TaskFormError.INVALID_TIME) formError = null
                     },
-                    label = { Text("ساعت انجام وظیفه (اختیاری)") },
+                    label = { Text(stringResource(R.string.task_edit_dialog_02)) },
                     isError = formError == TaskFormError.INVALID_TIME,
                     supportingText = if (formError == TaskFormError.INVALID_TIME) {
                         { Text(TaskFormError.INVALID_TIME.messageFa) }
                     } else null,
-                    placeholder = { Text("بدون ساعت (انجام در طول روز)") },
+                    placeholder = { Text(stringResource(R.string.task_edit_dialog_03)) },
                     singleLine = true,
                     leadingIcon = {
                         Icon(
@@ -337,7 +339,7 @@ fun TaskEditDialog(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 // Priority Selection
-                Text("اولویت وظیفه", style = MaterialTheme.typography.labelSmall)
+                Text(stringResource(R.string.add_task_bottom_sheet_14), style = MaterialTheme.typography.labelSmall)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -361,7 +363,7 @@ fun TaskEditDialog(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 // Category Selection with Color Tagging
-                Text("دسته‌بندی موضوعی و رنگ", style = MaterialTheme.typography.labelSmall)
+                Text(stringResource(R.string.task_edit_dialog_04), style = MaterialTheme.typography.labelSmall)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -418,7 +420,7 @@ fun TaskEditDialog(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "تکرار خودکار وظیفه",
+                                    text = stringResource(R.string.task_edit_dialog_05),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = if (recurrence != TaskRecurrence.NONE) AccentTeal else MaterialTheme.colorScheme.onSurface
@@ -502,7 +504,7 @@ fun TaskEditDialog(
                                 if (recurrence == TaskRecurrence.WEEKLY) {
                                     Spacer(modifier = Modifier.height(10.dp))
                                     Text(
-                                        text = "روزهای تکرار در هفته:",
+                                        text = stringResource(R.string.task_edit_dialog_06),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -548,7 +550,7 @@ fun TaskEditDialog(
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Text(
-                                        text = "پایان تکرار در تاریخ معین",
+                                        text = stringResource(R.string.task_edit_dialog_07),
                                         style = MaterialTheme.typography.bodySmall
                                     )
                                     Switch(
@@ -581,7 +583,7 @@ fun TaskEditDialog(
                                                     modifier = Modifier.size(16.dp)
                                                 )
                                                 Spacer(modifier = Modifier.width(6.dp))
-                                                Text("تاریخ پایان تکرار:", style = MaterialTheme.typography.labelSmall)
+                                                Text(stringResource(R.string.task_edit_dialog_08), style = MaterialTheme.typography.labelSmall)
                                             }
                                             Text(
                                                 text = recurrenceEndDateJalali,
@@ -640,7 +642,7 @@ fun TaskEditDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("یادآور اعلان", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.task_edit_dialog_09), style = MaterialTheme.typography.bodyMedium)
                     Switch(
                         checked = hasAlarm,
                         onCheckedChange = { hasAlarm = it }
@@ -683,7 +685,7 @@ fun TaskEditDialog(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("حذف")
+                            Text(stringResource(R.string.task_edit_dialog_10))
                         }
                     } else {
                         Spacer(modifier = Modifier.width(1.dp))
@@ -694,7 +696,7 @@ fun TaskEditDialog(
                             onClick = onDismiss,
                             modifier = Modifier.pressScaleEffect(0.95f)
                         ) {
-                            Text("انصراف")
+                            Text(stringResource(R.string.add_task_bottom_sheet_18))
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Button(
@@ -713,7 +715,7 @@ fun TaskEditDialog(
                                 .pressScaleEffect(0.95f)
                                 .testTag("save_task_button")
                         ) {
-                            Text("ذخیره")
+                            Text(stringResource(R.string.task_edit_dialog_11))
                         }
                     }
                 }

@@ -21,6 +21,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.AccentTeal
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 @Composable
 internal fun BatchDeleteConfirmDialog(count: Int, onConfirm: () -> Unit, onDismiss: () -> Unit) {
@@ -29,7 +31,7 @@ internal fun BatchDeleteConfirmDialog(count: Int, onConfirm: () -> Unit, onDismi
         icon = {
             Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(28.dp))
         },
-        title = { Text(text = "حذف گروهی وظایف", fontWeight = FontWeight.Bold, textAlign = TextAlign.Center) },
+        title = { Text(text = stringResource(R.string.task_list_dialogs_01), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center) },
         text = {
             Text(
                 text = "آیا از حذف $count وظیفه انتخاب‌شده اطمینان دارید؟ این عملیات غیرقابل بازگشت است.",
@@ -50,7 +52,7 @@ internal fun BatchDeleteConfirmDialog(count: Int, onConfirm: () -> Unit, onDismi
         },
         dismissButton = {
             OutlinedButton(onClick = onDismiss, modifier = Modifier.testTag("btn_cancel_batch_delete")) {
-                Text("انصراف")
+                Text(stringResource(R.string.add_task_bottom_sheet_18))
             }
         }
     )
@@ -67,7 +69,7 @@ internal fun RecurringDeleteDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Default.Repeat, contentDescription = null, tint = AccentTeal, modifier = Modifier.size(28.dp)) },
-        title = { Text(text = "حذف وظیفه تکرارشونده", fontWeight = FontWeight.Bold, textAlign = TextAlign.Center) },
+        title = { Text(text = stringResource(R.string.task_list_dialogs_02), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center) },
         text = {
             Text(
                 text = "وظیفه «$taskTitle» دارای تکرار خودکار است.\nمایلید فقط همین نوبت حذف شود یا تمام وظایف این سری تکرار؟",
@@ -84,12 +86,12 @@ internal fun RecurringDeleteDialog(
                 ),
                 modifier = Modifier.testTag("btn_delete_entire_recurring_series")
             ) {
-                Text("حذف تمام سری تکرار", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Text(stringResource(R.string.task_list_dialogs_03), fontWeight = FontWeight.Bold, fontSize = 12.sp)
             }
         },
         dismissButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedButton(onClick = onDismiss) { Text("انصراف", fontSize = 12.sp) }
+                OutlinedButton(onClick = onDismiss) { Text(stringResource(R.string.add_task_bottom_sheet_18), fontSize = 12.sp) }
                 Button(
                     onClick = onDeleteOccurrence,
                     colors = ButtonDefaults.buttonColors(
@@ -98,7 +100,7 @@ internal fun RecurringDeleteDialog(
                     ),
                     modifier = Modifier.testTag("btn_delete_single_occurrence")
                 ) {
-                    Text("فقط این نوبت", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                    Text(stringResource(R.string.task_list_dialogs_04), fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                 }
             }
         }

@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.HighOrange
 import com.example.ui.theme.UrgentRed
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 @Composable
 fun FocusModeBanner(
@@ -100,7 +102,7 @@ fun FocusModeBanner(
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = "حالت تمرکز عمیق",
+                                text = stringResource(R.string.focus_mode_banner_01),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -111,7 +113,7 @@ fun FocusModeBanner(
                                 color = MaterialTheme.colorScheme.primary
                             ) {
                                 Text(
-                                    text = "فعال",
+                                    text = stringResource(R.string.focus_mode_banner_02),
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onPrimary,
@@ -121,7 +123,7 @@ fun FocusModeBanner(
                         }
 
                         Text(
-                            text = "فقط کارهای با اولویت بالا و موعد امروز",
+                            text = stringResource(R.string.focus_mode_banner_03),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold,
@@ -148,7 +150,7 @@ fun FocusModeBanner(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "خروج",
+                        text = stringResource(R.string.firebase_auth_card_02),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium
                     )
@@ -220,7 +222,7 @@ fun FocusModeEmptyState(
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = "آرامش کامل و بدون دغدغه!",
+            text = stringResource(R.string.focus_mode_banner_04),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
@@ -230,7 +232,7 @@ fun FocusModeEmptyState(
         Spacer(modifier = Modifier.height(6.dp))
 
         Text(
-            text = "هیچ وظیفه‌ای با اولویت بالا برای موعد امروز وجود ندارد یا تمام آنها انجام شده‌اند.",
+            text = stringResource(R.string.focus_mode_banner_05),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -248,7 +250,7 @@ fun FocusModeEmptyState(
             ) {
                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("افزودن کار مهم", fontSize = 12.sp)
+                Text(stringResource(R.string.focus_mode_banner_06), fontSize = 12.sp)
             }
 
             OutlinedButton(
@@ -258,7 +260,7 @@ fun FocusModeEmptyState(
             ) {
                 Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("مشاهده همه کارهای امروز", fontSize = 12.sp)
+                Text(stringResource(R.string.focus_mode_banner_07), fontSize = 12.sp)
             }
         }
     }

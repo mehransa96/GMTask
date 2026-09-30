@@ -28,6 +28,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.security.BiometricCapability
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 @Composable
 fun BiometricScreenLock(
@@ -201,7 +203,7 @@ fun BiometricScreenLock(
                         modifier = Modifier.size(15.dp)
                     )
                     Text(
-                        text = "برنامه جهت حفظ حریم خصوصی قفل است",
+                        text = stringResource(R.string.biometric_screen_lock_01),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onErrorContainer
@@ -213,7 +215,7 @@ fun BiometricScreenLock(
 
             // Informational Description
             Text(
-                text = "برای دسترسی و مشاهده وظایف، تقویم و یادداشت‌های شخصی، از حسگر اثر انگشت، اسکن چهره یا رمز دستگاه (PIN/الگو) استفاده کنید.",
+                text = stringResource(R.string.biometric_screen_lock_02),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -281,7 +283,7 @@ fun BiometricScreenLock(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "بازگشایی با اثر انگشت یا رمز دستگاه",
+                    text = stringResource(R.string.biometric_screen_lock_03),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp
@@ -292,7 +294,7 @@ fun BiometricScreenLock(
             if (biometricCapability == BiometricCapability.NONE_ENROLLED) {
                 Spacer(modifier = Modifier.height(14.dp))
                 Text(
-                    text = "نکته: اثر انگشتی ثبت نشده؛ احراز هویت با رمز عبور یا PIN دستگاه انجام می‌شود.",
+                    text = stringResource(R.string.biometric_screen_lock_04),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline,
                     textAlign = TextAlign.Center,
@@ -314,7 +316,7 @@ fun BiometricScreenLock(
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
-                    text = "رمزنگاری محلی و امن با BiometricPrompt اندروید",
+                    text = stringResource(R.string.biometric_screen_lock_05),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline,
                     fontSize = 11.sp

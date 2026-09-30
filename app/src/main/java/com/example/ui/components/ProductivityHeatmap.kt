@@ -50,6 +50,8 @@ import com.example.ui.components.heatmap.HeatmapLegend
 import com.example.ui.components.heatmap.HeatmapMatrixGrid
 import com.example.ui.components.heatmap.PeakPerformanceHeader
 import com.example.ui.components.heatmap.SchedulingTipCard
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 /**
  * Week × time-of-day heatmap of the user's tasks, placed by due date and due time.
@@ -86,7 +88,7 @@ fun ProductivityHeatmap(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "فیلتر نمایش:",
+                text = stringResource(R.string.productivity_heatmap_01),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = FontWeight.Bold
@@ -156,7 +158,7 @@ private fun MatrixHeader(placed: Int, unplaced: Int) {
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(Icons.Default.Analytics, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                Text("توزیع وظایف در هفته", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.productivity_heatmap_02), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
             Text(
                 text = PersianText.toPersianDigits(
@@ -170,7 +172,7 @@ private fun MatrixHeader(placed: Int, unplaced: Int) {
         }
         Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)) {
             Text(
-                text = "۷ روز × ۷ بازه",
+                text = stringResource(R.string.productivity_heatmap_03),
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary,

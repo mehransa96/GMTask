@@ -35,6 +35,8 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.auth.FirebaseAuthManager
 import com.example.ui.util.bouncyClickable
 import kotlinx.coroutines.launch
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 @Composable
 fun AuthWelcomeDialog(
@@ -103,7 +105,7 @@ fun AuthWelcomeDialog(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 Text(
-                    text = "خوش آمدید به GMTask",
+                    text = stringResource(R.string.auth_welcome_dialog_01),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -120,7 +122,7 @@ fun AuthWelcomeDialog(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "لطفاً روش ورود به برنامه را انتخاب کنید. همگام‌سازی ابری و هوش مصنوعی با حساب گوگل در دسترس است.",
+                    text = stringResource(R.string.auth_welcome_dialog_02),
                     style = MaterialTheme.typography.bodySmall,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -191,7 +193,7 @@ fun AuthWelcomeDialog(
                                         )
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Text(
-                                            text = "ورود با ایمیل و رمز عبور",
+                                            text = stringResource(R.string.auth_welcome_dialog_03),
                                             fontWeight = FontWeight.SemiBold,
                                             fontSize = 13.5.sp
                                         )
@@ -235,7 +237,7 @@ fun AuthWelcomeDialog(
                                         )
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Text(
-                                            text = "ورود به عنوان میهمان (بدون نیاز به ثبت‌نام)",
+                                            text = stringResource(R.string.auth_welcome_dialog_04),
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 13.sp
@@ -262,7 +264,7 @@ fun AuthWelcomeDialog(
                                             isRegisterMode = false
                                             errorMessage = null
                                         },
-                                        label = { Text("ورود به حساب") }
+                                        label = { Text(stringResource(R.string.auth_welcome_dialog_05)) }
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     FilterChip(
@@ -271,7 +273,7 @@ fun AuthWelcomeDialog(
                                             isRegisterMode = true
                                             errorMessage = null
                                         },
-                                        label = { Text("ثبت‌نام جدید") }
+                                        label = { Text(stringResource(R.string.auth_welcome_dialog_06)) }
                                     )
                                 }
 
@@ -281,7 +283,7 @@ fun AuthWelcomeDialog(
                                         emailInput = it
                                         errorMessage = null
                                     },
-                                    label = { Text("ایمیل") },
+                                    label = { Text(stringResource(R.string.auth_welcome_dialog_07)) },
                                     placeholder = { Text("example@gmail.com") },
                                     leadingIcon = { Icon(Icons.Default.Email, contentDescription = null) },
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
@@ -296,8 +298,8 @@ fun AuthWelcomeDialog(
                                         passwordInput = it
                                         errorMessage = null
                                     },
-                                    label = { Text("کلمه عبور") },
-                                    placeholder = { Text("حداقل ۶ کاراکتر") },
+                                    label = { Text(stringResource(R.string.auth_welcome_dialog_08)) },
+                                    placeholder = { Text(stringResource(R.string.auth_welcome_dialog_09)) },
                                     leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
                                     trailingIcon = {
                                         IconButton(onClick = { isPasswordVisible = !isPasswordVisible }) {
@@ -372,7 +374,7 @@ fun AuthWelcomeDialog(
                                     },
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text("بازگشت به سایر روش‌های ورود", fontSize = 12.sp)
+                                    Text(stringResource(R.string.auth_welcome_dialog_10), fontSize = 12.sp)
                                 }
                             }
                         }
@@ -382,7 +384,7 @@ fun AuthWelcomeDialog(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
-                    text = "شما هر زمان می‌توانید از بخش تنظیمات حساب کاربری خود را مدیریت نمایید.",
+                    text = stringResource(R.string.auth_welcome_dialog_11),
                     style = MaterialTheme.typography.labelSmall,
                     fontSize = 10.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),

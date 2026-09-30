@@ -45,6 +45,8 @@ import com.example.ui.components.EmptyNotesState
 import com.example.ui.components.PersianDatePickerDialog
 import com.example.ui.util.*
 import com.example.ui.screens.*
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 @Composable
 internal fun NoteEditorDialog(
@@ -85,8 +87,8 @@ internal fun NoteEditorDialog(
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("موضوع یا سربرگ (Subject)") },
-                    placeholder = { Text("مثال: نکات جلسه استراتژی، ایده کمپین...") },
+                    label = { Text(stringResource(R.string.note_editor_dialog_01)) },
+                    placeholder = { Text(stringResource(R.string.note_editor_dialog_02)) },
                     leadingIcon = {
                         Icon(Icons.Default.Title, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     },
@@ -114,7 +116,7 @@ internal fun NoteEditorDialog(
                             Icon(Icons.Default.CalendarToday, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(10.dp))
                             Column {
-                                Text("تاریخ یادداشت", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(stringResource(R.string.note_editor_dialog_03), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text(
                                     text = "${selectedDate.day} ${selectedDate.getMonthName()} ${selectedDate.year}",
                                     fontWeight = FontWeight.Bold,
@@ -122,7 +124,7 @@ internal fun NoteEditorDialog(
                                 )
                             }
                         }
-                        Text("تغییر", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.note_editor_dialog_04), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
 
@@ -130,8 +132,8 @@ internal fun NoteEditorDialog(
                 OutlinedTextField(
                     value = content,
                     onValueChange = { content = it },
-                    label = { Text("متن یادداشت *") },
-                    placeholder = { Text("افکار، تصمیمات یا نکات مهم خود را اینجا یادداشت کنید...") },
+                    label = { Text(stringResource(R.string.note_editor_dialog_05)) },
+                    placeholder = { Text(stringResource(R.string.note_editor_dialog_06)) },
                     minLines = 4,
                     maxLines = 8,
                     shape = RoundedCornerShape(12.dp),
@@ -144,8 +146,8 @@ internal fun NoteEditorDialog(
                 OutlinedTextField(
                     value = tags,
                     onValueChange = { tags = it },
-                    label = { Text("تگ‌ها (با کاما جدا کنید)") },
-                    placeholder = { Text("مثال: کاری, ایده, پروژه") },
+                    label = { Text(stringResource(R.string.note_editor_dialog_07)) },
+                    placeholder = { Text(stringResource(R.string.note_editor_dialog_08)) },
                     leadingIcon = {
                         Icon(Icons.Default.Label, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     },
@@ -158,7 +160,7 @@ internal fun NoteEditorDialog(
 
                 // Preset Tag Suggestions Clickable
                 Text(
-                    text = "پیشنهاد تگ‌های پرکاربرد:",
+                    text = stringResource(R.string.note_editor_dialog_09),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -184,7 +186,7 @@ internal fun NoteEditorDialog(
 
                 // Tag Color Accent Picker
                 Text(
-                    text = "رنگ نشانگر یادداشت:",
+                    text = stringResource(R.string.note_editor_dialog_10),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -237,12 +239,12 @@ internal fun NoteEditorDialog(
                     .pressScaleEffect(0.95f)
                     .testTag("save_note_button")
             ) {
-                Text("ذخیره یادداشت")
+                Text(stringResource(R.string.selected_day_panel_04))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("انصراف")
+                Text(stringResource(R.string.add_task_bottom_sheet_18))
             }
         }
     )

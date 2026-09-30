@@ -31,6 +31,8 @@ import com.example.data.TaskEntity
 import com.example.ui.components.ContextAwareAdviceSection
 import com.example.ui.components.ContextualAdvice
 import com.example.ui.theme.*
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 data class MentalFramework(
     val title: String,
@@ -132,7 +134,7 @@ fun SecretaryAdvisorTab(
         // --- 1. Dynamic Context-Aware Advice Carousel ---
         item {
             Text(
-                text = "💡 راهکار لحظه‌ای متناسب با وضعیت کارتابل شما",
+                text = stringResource(R.string.secretary_advisor_tab_01),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -184,12 +186,12 @@ fun SecretaryAdvisorTab(
                             }
                             Column {
                                 Text(
-                                    text = "مشاور هوشمند اختصاصی GMTask",
+                                    text = stringResource(R.string.secretary_advisor_tab_02),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "تولید پیشنهادات اختصاصی و استراتژی متناسب با کارهای فعال",
+                                    text = stringResource(R.string.secretary_advisor_tab_03),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     fontSize = 11.sp
@@ -200,7 +202,7 @@ fun SecretaryAdvisorTab(
 
                     Spacer(modifier = Modifier.height(14.dp))
                     Text(
-                        text = "محور مشاوره مورد نظر خود را انتخاب کنید:",
+                        text = stringResource(R.string.secretary_advisor_tab_04),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -265,7 +267,7 @@ fun SecretaryAdvisorTab(
                                 color = MaterialTheme.colorScheme.onPrimary
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("در حال پردازش و استخراج راهکار...", fontSize = 12.sp)
+                            Text(stringResource(R.string.secretary_advisor_tab_05), fontSize = 12.sp)
                         } else {
                             Icon(
                                 imageVector = Icons.Default.AutoAwesome,
@@ -273,7 +275,7 @@ fun SecretaryAdvisorTab(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("دریافت راهکار و راهنمای خلاقانه روز", fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.secretary_advisor_tab_06), fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -309,7 +311,7 @@ fun SecretaryAdvisorTab(
                                                 modifier = Modifier.size(18.dp)
                                             )
                                             Text(
-                                                text = "راهنمای استراتژیک مشاور:",
+                                                text = stringResource(R.string.secretary_advisor_tab_07),
                                                 style = MaterialTheme.typography.titleSmall,
                                                 fontWeight = FontWeight.Bold,
                                                 color = MaterialTheme.colorScheme.primary
@@ -377,7 +379,7 @@ fun SecretaryAdvisorTab(
                     modifier = Modifier.size(20.dp)
                 )
                 Text(
-                    text = "جعبه ابزار ذهنی و متدهای جهانی عملکرد برتر",
+                    text = stringResource(R.string.secretary_advisor_tab_08),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -472,7 +474,7 @@ fun SecretaryAdvisorTab(
                                 modifier = Modifier.padding(vertical = 6.dp)
                             )
                             Text(
-                                text = "گام‌های عملی برای اجرای این متد:",
+                                text = stringResource(R.string.secretary_advisor_tab_09),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = fw.color

@@ -39,6 +39,8 @@ import com.example.ui.AssistantViewModel
 import com.example.ui.theme.LowEmerald
 import com.example.ui.theme.MediumAmber
 import com.example.ui.theme.UrgentRed
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -111,12 +113,12 @@ fun AiSettingsDialog(
                         }
                         Column {
                             Text(
-                                text = "تنظیمات مدل و API هوش مصنوعی",
+                                text = stringResource(R.string.ai_settings_dialog_01),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "اتصال به Gemini، OpenAI، OpenRouter، Claude یا سرور دلخواه",
+                                text = stringResource(R.string.ai_settings_dialog_02),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontSize = 11.sp
@@ -142,7 +144,7 @@ fun AiSettingsDialog(
                 ) {
                     // Provider Selection Tabs
                     Text(
-                        text = "انتخاب ارائه‌دهنده هوش مصنوعی (AI Provider):",
+                        text = stringResource(R.string.ai_settings_dialog_03),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -218,7 +220,7 @@ fun AiSettingsDialog(
                             apiKeyInput = it
                             testResultText = null
                         },
-                        label = { Text("کلید API (API Key)") },
+                        label = { Text(stringResource(R.string.ai_settings_dialog_04)) },
                         placeholder = {
                             Text(
                                 when (selectedProvider) {
@@ -254,7 +256,7 @@ fun AiSettingsDialog(
                                 modelInput = it
                                 testResultText = null
                             },
-                            label = { Text("نام مدل (Model Name)") },
+                            label = { Text(stringResource(R.string.ai_settings_dialog_05)) },
                             placeholder = { Text(selectedProvider.defaultModel) },
                             singleLine = true,
                             modifier = Modifier
@@ -288,7 +290,7 @@ fun AiSettingsDialog(
                                 baseUrlInput = it
                                 testResultText = null
                             },
-                            label = { Text("آدرس سرور پایه (Base URL Endpoint)") },
+                            label = { Text(stringResource(R.string.ai_settings_dialog_06)) },
                             placeholder = { Text(selectedProvider.defaultBaseUrl) },
                             singleLine = true,
                             modifier = Modifier
@@ -314,7 +316,7 @@ fun AiSettingsDialog(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "آزمایش اتصال به مدل انتخاب شده",
+                                    text = stringResource(R.string.ai_settings_dialog_07),
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -349,11 +351,11 @@ fun AiSettingsDialog(
                                             strokeWidth = 2.dp
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("در حال بررسی...", fontSize = 12.sp)
+                                        Text(stringResource(R.string.ai_settings_dialog_08), fontSize = 12.sp)
                                     } else {
                                         Icon(imageVector = Icons.Default.Wifi, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("تست اتصال", fontSize = 12.sp)
+                                        Text(stringResource(R.string.ai_settings_dialog_09), fontSize = 12.sp)
                                     }
                                 }
                             }
@@ -404,7 +406,7 @@ fun AiSettingsDialog(
                         onClick = onDismiss,
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text("انصراف")
+                        Text(stringResource(R.string.add_task_bottom_sheet_18))
                     }
 
                     Button(
@@ -428,7 +430,7 @@ fun AiSettingsDialog(
                     ) {
                         Icon(imageVector = Icons.Default.Done, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("ذخیره و فعال‌سازی")
+                        Text(stringResource(R.string.ai_settings_dialog_10))
                     }
                 }
             }
