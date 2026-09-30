@@ -56,6 +56,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import com.example.ui.screens.SecretaryTab
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 /**
  * Tab 1: Interactive Secretary Chat with task drafting and encouragement.
@@ -102,7 +104,7 @@ internal fun SecretaryChatTab(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "سطح مدل:",
+                text = stringResource(R.string.secretary_chat_tab_01),
                 style = MaterialTheme.typography.labelSmall,
                 fontSize = 10.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -228,7 +230,7 @@ internal fun SecretaryChatTab(
                                 )
                             }
                             Text(
-                                text = "دستیار هوشمند GMTask در حال پردازش و استخراج اقدامات...",
+                                text = stringResource(R.string.secretary_chat_tab_02),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.Medium,
@@ -272,7 +274,7 @@ internal fun SecretaryChatTab(
                 OutlinedTextField(
                     value = input,
                     onValueChange = onInputChange,
-                    placeholder = { Text("از منشی بپرسید یا قرار جدید ثبت کنید...", fontSize = 12.sp) },
+                    placeholder = { Text(stringResource(R.string.secretary_chat_tab_03), fontSize = 12.sp) },
                     maxLines = 3,
                     shape = RoundedCornerShape(20.dp),
                     colors = OutlinedTextFieldDefaults.colors(
@@ -386,7 +388,7 @@ private fun ChatMessageBubble(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "دستیار هوشمند GMTask",
+                                text = stringResource(R.string.secretary_chat_tab_04),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.Bold,
@@ -533,11 +535,11 @@ private fun DraftedTaskCard(
                 if (isSaved) {
                     Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("در وظایف ثبت شد", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.secretary_chat_tab_05), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 } else {
                     Icon(Icons.Default.AddCircle, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("افزودن مستقیم به برنامه و آلارم", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.secretary_chat_tab_06), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }

@@ -61,6 +61,8 @@ import com.example.ui.screens.settings.SecuritySettingsSection
 import com.example.ui.screens.settings.SoundSettingsSection
 import com.example.ui.screens.settings.WidgetInfoSection
 import kotlinx.coroutines.launch
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 /** Backup flow steps; only one dialog is visible at a time. */
 private enum class BackupDialog { NONE, EXPORT_OPTIONS, IMPORT_CHOICE, PASTE }
@@ -141,7 +143,7 @@ fun SettingsView(
             TopAppBar(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(text = "تنظیمات GMTask", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text(text = stringResource(R.string.settings_view_01), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         CreatorTagBadge()
                     }
                 },
@@ -174,7 +176,7 @@ fun SettingsView(
 
             SoundSettingsSection(isSoundEnabled = isSoundEnabled, onSoundChange = viewModel::setSoundEffectEnabled)
 
-            Text("حساب کاربری و همگام‌سازی ابری", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.settings_view_02), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Spacer(modifier = Modifier.height(8.dp))
             FirebaseAuthCard()
             Spacer(modifier = Modifier.height(12.dp))

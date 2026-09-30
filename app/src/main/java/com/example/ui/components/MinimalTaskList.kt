@@ -43,6 +43,8 @@ import com.example.data.TaskPriority
 import com.example.ui.TaskStatusFilter
 import com.example.ui.theme.*
 import com.example.ui.util.pressScaleEffect
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 /**
  * A sleek, high-precision minimalist Checkbox designed for fast interaction,
@@ -485,7 +487,7 @@ fun MinimalListHeader(
         ) {
             Column {
                 Text(
-                    text = "لیست وظایف",
+                    text = stringResource(R.string.minimal_task_list_01),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground
@@ -662,7 +664,7 @@ fun MinimalTaskList(
 
                     if (selectedStatus == TaskStatusFilter.ALL && onQuickAddTask != null) {
                         Text(
-                            text = "برای شروع، یک کار را در کادر بالا بنویسید",
+                            text = stringResource(R.string.minimal_task_list_02),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                         )

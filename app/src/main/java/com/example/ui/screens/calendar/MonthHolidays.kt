@@ -36,6 +36,8 @@ import com.example.calendar.JalaliCalendar
 import com.example.calendar.MonthHolidayItem
 import com.example.calendar.PersianText
 import com.example.ui.util.pressScaleEffect
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 /** Official holidays of the visible month as tappable chips. */
 @Composable
@@ -75,7 +77,7 @@ internal fun MonthHolidaysCard(
             Spacer(modifier = Modifier.height(6.dp))
             if (holidays.isEmpty()) {
                 Text(
-                    text = "در این ماه به جز جمعه‌ها تعطیل رسمی دیگری ثبت نشده است.",
+                    text = stringResource(R.string.month_holidays_01),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

@@ -26,6 +26,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.calendar.PersianText
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 /**
  * Confirms sign-out and offers to remove this account's data from the device.
@@ -44,11 +46,11 @@ fun SignOutDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Default.Logout, contentDescription = null) },
-        title = { Text("خروج از حساب", fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.sign_out_dialog_01), fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = "داده‌های شما در فضای ابری حساب باقی می‌مانند و با ورود دوباره برمی‌گردند.",
+                    text = stringResource(R.string.sign_out_dialog_02),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Row(
@@ -60,13 +62,13 @@ fun SignOutDialog(
                 ) {
                     Checkbox(checked = clearLocalData, onCheckedChange = null)
                     Text(
-                        text = "وظایف، یادداشت‌ها و گفتگوهای دستیار هوشمند از این دستگاه هم پاک شوند",
+                        text = stringResource(R.string.sign_out_dialog_03),
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
                 if (clearLocalData) {
                     Text(
-                        text = "تنظیمات برنامه و کلیدهای هوش مصنوعی روی دستگاه می‌مانند.",
+                        text = stringResource(R.string.sign_out_dialog_04),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -98,7 +100,7 @@ fun SignOutDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("انصراف") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.add_task_bottom_sheet_18)) }
         }
     )
 }

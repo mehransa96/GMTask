@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.RecentVoiceCommand
 import com.example.ui.theme.*
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 @Composable
 fun RecentVoiceCommandsSection(
@@ -81,7 +83,7 @@ fun RecentVoiceCommandsSection(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
-                                text = "دستورات صوتی اخیر",
+                                text = stringResource(R.string.recent_voice_commands_section_01),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -104,7 +106,7 @@ fun RecentVoiceCommandsSection(
                         }
 
                         Text(
-                            text = "اجرای سریع و مجدد درخواست‌های صوتی و زمان‌بندی",
+                            text = stringResource(R.string.recent_voice_commands_section_02),
                             style = MaterialTheme.typography.bodySmall,
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -168,13 +170,13 @@ fun RecentVoiceCommandsSection(
                                     modifier = Modifier.size(32.dp)
                                 )
                                 Text(
-                                    text = "هنوز دستور صوتی ذخیره نشده است",
+                                    text = stringResource(R.string.recent_voice_commands_section_03),
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "با استفاده از دکمه میکروفون، کارهای جدید را بگویید تا به صورت خودکار در این قسمت ثبت شوند.",
+                                    text = stringResource(R.string.recent_voice_commands_section_04),
                                     style = MaterialTheme.typography.bodySmall,
                                     fontSize = 11.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -187,7 +189,7 @@ fun RecentVoiceCommandsSection(
                                 ) {
                                     Icon(Icons.Default.Restore, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text("بارگذاری نمونه‌های آماده صوتی", fontSize = 12.sp)
+                                    Text(stringResource(R.string.recent_voice_commands_section_05), fontSize = 12.sp)
                                 }
                             }
                         }
@@ -218,8 +220,8 @@ fun RecentVoiceCommandsSection(
         AlertDialog(
             onDismissRequest = { showClearConfirmDialog = false },
             icon = { Icon(Icons.Default.DeleteSweep, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-            title = { Text("پاکسازی تاریخچه دستورات صوتی") },
-            text = { Text("آیا مایلید تمام دستورات صوتی اخیر از تاریخچه پاک شوند؟") },
+            title = { Text(stringResource(R.string.recent_voice_commands_section_06)) },
+            text = { Text(stringResource(R.string.recent_voice_commands_section_07)) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -228,12 +230,12 @@ fun RecentVoiceCommandsSection(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text("پاکسازی همه")
+                    Text(stringResource(R.string.recent_voice_commands_section_08))
                 }
             },
             dismissButton = {
                 OutlinedButton(onClick = { showClearConfirmDialog = false }) {
-                    Text("انصراف")
+                    Text(stringResource(R.string.add_task_bottom_sheet_18))
                 }
             }
         )
@@ -370,7 +372,7 @@ fun RecentVoiceCommandItemCard(
                             color = MaterialTheme.colorScheme.primary
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("تحلیل...", fontSize = 11.sp)
+                        Text(stringResource(R.string.recent_voice_commands_section_09), fontSize = 11.sp)
                     } else {
                         Icon(
                             imageVector = Icons.Default.Replay,
@@ -378,7 +380,7 @@ fun RecentVoiceCommandItemCard(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("اجرای مجدد", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.recent_voice_commands_section_10), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                 }
 

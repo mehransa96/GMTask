@@ -30,6 +30,8 @@ import com.example.ui.components.CreatorTagBadge
 import com.example.ui.components.WeeklyTaskBarChart
 import com.example.ui.theme.*
 import com.example.ui.util.*
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 @Composable
 fun WeeklyReportView(
@@ -100,7 +102,7 @@ fun WeeklyReportView(
                     }
                 }
                 Text(
-                    text = "GMTask گزارش عملکرد",
+                    text = stringResource(R.string.weekly_report_view_01),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -111,13 +113,13 @@ fun WeeklyReportView(
         }
 
         Text(
-            text = "گزارش و آمار عملکرد",
+            text = stringResource(R.string.weekly_report_view_02),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary
         )
         Text(
-            text = "تحلیل روند پیشرفت هفتگی و شاخص‌های بهره‌وری",
+            text = stringResource(R.string.weekly_report_view_03),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -167,7 +169,7 @@ fun WeeklyReportView(
                         ),
                         textColor = PrimaryBlue
                     )
-                    Text("کل وظایف هفته", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.weekly_report_view_04), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
 
@@ -209,7 +211,7 @@ fun WeeklyReportView(
                         ),
                         textColor = LowEmerald
                     )
-                    Text("انجام‌شده", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.weekly_report_view_05), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
 
@@ -252,7 +254,7 @@ fun WeeklyReportView(
                         ),
                         textColor = AccentTeal
                     )
-                    Text("نرخ موفقیت", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.weekly_report_view_06), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -281,7 +283,7 @@ fun WeeklyReportView(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "تحلیل بهره‌وری شما",
+                        text = stringResource(R.string.weekly_report_view_07),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -313,7 +315,7 @@ fun WeeklyReportView(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "توزیع وظایف بر اساس دسته‌بندی",
+                        text = stringResource(R.string.weekly_report_view_08),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -361,7 +363,7 @@ fun WeeklyReportView(
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
-                    text = "وظایف در انتظار بر اساس اولویت",
+                    text = stringResource(R.string.weekly_report_view_09),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -431,7 +433,7 @@ fun WeeklyReportView(
                         ),
                         textColor = MaterialTheme.colorScheme.primary
                     )
-                    Text("کل وظایف", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.weekly_report_view_10), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Box(modifier = Modifier.width(1.dp).height(30.dp).background(MaterialTheme.colorScheme.outlineVariant))
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -443,7 +445,7 @@ fun WeeklyReportView(
                         ),
                         textColor = LowEmerald
                     )
-                    Text("کل انجام‌شده", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.weekly_report_view_11), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Box(modifier = Modifier.width(1.dp).height(30.dp).background(MaterialTheme.colorScheme.outlineVariant))
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -455,7 +457,7 @@ fun WeeklyReportView(
                         ),
                         textColor = AccentPurple
                     )
-                    Text("یادداشت‌ها", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.weekly_report_view_12), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

@@ -46,6 +46,8 @@ import com.example.calendar.HolidayInfo
 import com.example.calendar.JalaliDate
 import com.example.calendar.PersianText
 import com.example.ui.util.pressScaleEffect
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 /** Selected day title, task count and quick actions (voice add, daily note, add task). */
 @Composable
@@ -120,11 +122,11 @@ internal fun HolidayBanner(holiday: HolidayInfo?, isFriday: Boolean) {
             Spacer(modifier = Modifier.width(10.dp))
             if (holiday != null) {
                 Column {
-                    Text("تعطیل رسمی", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = HolidayColor)
+                    Text(stringResource(R.string.selected_day_panel_01), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = HolidayColor)
                     Text(holiday.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                 }
             } else {
-                Text("تعطیلی هفتگی (جمعه)", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, color = HolidayColor)
+                Text(stringResource(R.string.selected_day_panel_02), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, color = HolidayColor)
             }
         }
     }
@@ -149,14 +151,14 @@ internal fun DailyNoteSection(
                     OutlinedTextField(
                         value = draft,
                         onValueChange = onDraftChange,
-                        placeholder = { Text("یادداشت روزانه برای این تاریخ...") },
+                        placeholder = { Text(stringResource(R.string.selected_day_panel_03)) },
                         maxLines = 4,
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = onCancel) { Text("بستن") }
-                        Button(onClick = onSave, modifier = Modifier.pressScaleEffect(0.95f)) { Text("ذخیره یادداشت") }
+                        TextButton(onClick = onCancel) { Text(stringResource(R.string.ai_memory_dialog_07)) }
+                        Button(onClick = onSave, modifier = Modifier.pressScaleEffect(0.95f)) { Text(stringResource(R.string.selected_day_panel_04)) }
                     }
                 }
             }

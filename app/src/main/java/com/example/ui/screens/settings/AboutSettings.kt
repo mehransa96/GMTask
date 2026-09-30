@@ -23,6 +23,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.components.CreatorTagBadge
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 @Composable
 internal fun WidgetInfoSection() {
@@ -30,11 +32,11 @@ internal fun WidgetInfoSection() {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.Widgets, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("ویجت وظایف مهم امروز", fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.about_settings_01), fontWeight = FontWeight.Bold)
         }
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "برای دسترسی سریع، انگشت خود را روی صفحه اصلی گوشی نگه دارید و ویجت «وظایف مهم امروز» GMTask را اضافه کنید. از طریق ویجت می‌توانید وظایف را مستقیماً انجام‌شده علامت بزنید.",
+            text = stringResource(R.string.about_settings_02),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             lineHeight = 20.sp
@@ -66,7 +68,7 @@ internal fun AboutSection() {
         }
         Spacer(modifier = Modifier.height(10.dp))
         Text(
-            text = "برنامه مدیریت هوشمند وظایف، برنامه‌ریزی روزانه با هوش مصنوعی، تقویم جلالی، ماتریس آیزنهاور و دستیار اجرایی پیشرفته.",
+            text = stringResource(R.string.about_settings_03),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             lineHeight = 20.sp
