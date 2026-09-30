@@ -56,6 +56,7 @@ rounds are in `ENGINEERING_AUDIT.md`; decisions in `ARCHITECTURE_DECISIONS.md`; 
 | App lock verified: no content composed while locked, survives recreation, relocks after background with a 0-minute timeout; without a device credential the app is not locked out | `AppLockInstrumentedTest` (emulator, temporary PIN) |
 | 294 static `Text("…")` strings from 51 screens moved to `strings.xml` | typecheck + emulator smoke test (23/23) |
 | Time-zone / clock / boot rescheduling verified: receiver registration, exact wall-clock shift on zone change, lost job restored | `TimeChangeInstrumentedTest` (emulator, 26/26) |
+| Strings batch 3: ~140 display branches and appended copy; snackbars/errors of `TaskCrudViewModel`, `TaskViewModel`, `SettingsViewModel` via `getString`. Data values (categories, filter keys) intentionally stay in code | Compose-compiler typecheck; placeholder/argument check; emulator suite |
 | Strings batch 2: 176 more sites (content descriptions, labels, templated texts as format strings); sites in non-composable code left for a context-aware pass | Compose-compiler typecheck; placeholder/argument check |
 
 ## Active milestone
