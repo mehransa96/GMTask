@@ -27,13 +27,20 @@ class TimeChangeReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val container = AppContainer.from(context)
-                val tasks = container.database.taskDao().getPendingTasksWithAlarm()
-                container.reminderScheduler.sync(tasks)
-                TodayHighPriorityWidgetProvider.updateAllWidgets(context)
+                resync(context)
             } finally {
                 pending.finish()
             }
+        }
+    }
+
+    companion object {
+        /** Recomputes every pending reminder for the current zone/clock and refreshes the widget. */
+        suspend fun resync(context: Context) {
+            val container = AppContainer.from(context)
+            val tasks = container.database.taskDao().getPendingTasksWithAlarm()
+            container.reminderScheduler.sync(tasks)
+            TodayHighPriorityWidgetProvider.updateAllWidgets(context)
         }
     }
 }
