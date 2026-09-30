@@ -291,10 +291,10 @@ fun WeeklyReportView(
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = when {
-                        completionPercentage >= 80 -> "عملکرد شما در این هفته فوق‌العاده بوده است! پایداری در انجام وظایف به شما کمک می‌کند به اهداف بزرگ‌تر برسید."
-                        completionPercentage >= 50 -> "شما بیش از نیمی از اهداف هفته را محقق کرده‌اید. با کاهش وظایف با اولویت پایین می‌توانید به ۱۰۰٪ برسید."
-                        totalWeeklyTasks == 0 -> "در ۷ روز اخیر وظیفه‌ای ثبت نکرده‌اید. با ثبت اولین وظایف هفته، برنامه‌ریزی منظم خود را آغاز کنید."
-                        else -> "برای افزایش بازدهی، وظایف روزانه را به بخش‌های کوچک‌تر خرد کرده و از اولویت‌های حیاتی شروع کنید."
+                        completionPercentage >= 80 -> stringResource(R.string.weekly_report_view_13)
+                        completionPercentage >= 50 -> stringResource(R.string.weekly_report_view_14)
+                        totalWeeklyTasks == 0 -> stringResource(R.string.weekly_report_view_15)
+                        else -> stringResource(R.string.weekly_report_view_16)
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -414,7 +414,7 @@ fun AddTaskBottomSheet(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = if (hasTime) "ساعت مشخص برای وظیفه فعال است" else "بدون ساعت مشخص (انجام در طول روز)",
+                                text = if (hasTime) stringResource(R.string.add_task_bottom_sheet_26) else stringResource(R.string.add_task_bottom_sheet_27),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

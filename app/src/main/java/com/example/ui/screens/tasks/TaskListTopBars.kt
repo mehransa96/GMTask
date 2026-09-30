@@ -94,7 +94,7 @@ internal fun SelectionTopBar(
             IconButton(onClick = onToggleSelectAll, modifier = Modifier.testTag("btn_select_all")) {
                 Icon(
                     imageVector = if (isAllSelected) Icons.Default.Deselect else Icons.Default.SelectAll,
-                    contentDescription = if (isAllSelected) "لغو انتخاب همه" else "انتخاب همه"
+                    contentDescription = if (isAllSelected) stringResource(R.string.task_list_top_bars_10) else stringResource(R.string.task_list_top_bars_11)
                 )
             }
             IconButton(onClick = onCompleteSelected, modifier = Modifier.testTag("btn_batch_complete")) {
@@ -140,7 +140,7 @@ internal fun TaskListTopBar(
         navigationIcon = {
             TopBarIconButton(
                 icon = if (isFocusMode) Icons.Default.FilterCenterFocus else Icons.Outlined.CenterFocusWeak,
-                contentDescription = if (isFocusMode) "خروج از حالت تمرکز" else "ورود به حالت تمرکز",
+                contentDescription = if (isFocusMode) stringResource(R.string.task_list_top_bars_12) else stringResource(R.string.task_list_top_bars_13),
                 onClick = onToggleFocusMode,
                 highlighted = isFocusMode,
                 strongHighlight = true,
@@ -180,13 +180,13 @@ internal fun TaskListTopBar(
             SyncButton(syncState = syncState, onSyncNow = onSyncNow)
             TopBarIconButton(
                 icon = if (isTwoColumn) Icons.Outlined.ViewAgenda else Icons.Outlined.GridView,
-                contentDescription = if (isTwoColumn) "نمای فهرستی" else "نمای شبکه‌ای دو ستونه",
+                contentDescription = if (isTwoColumn) stringResource(R.string.task_list_top_bars_14) else stringResource(R.string.task_list_top_bars_15),
                 onClick = onToggleColumns,
                 modifier = Modifier.testTag("btn_toggle_column_layout")
             )
             TopBarIconButton(
                 icon = if (isMinimalMode) Icons.Default.FormatListBulleted else Icons.Outlined.Checklist,
-                contentDescription = if (isMinimalMode) "خروج از نمای مینیمال" else "نمای مینیمال",
+                contentDescription = if (isMinimalMode) stringResource(R.string.task_list_top_bars_16) else stringResource(R.string.task_list_top_bars_17),
                 onClick = onToggleMinimalMode,
                 highlighted = isMinimalMode,
                 modifier = Modifier.testTag("btn_toggle_minimal_mode")

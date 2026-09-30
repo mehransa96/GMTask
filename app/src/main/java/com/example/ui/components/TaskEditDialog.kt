@@ -168,7 +168,7 @@ fun TaskEditDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (task == null) "افزودن وظیفه جدید" else "ویرایش وظیفه",
+                        text = if (task == null) stringResource(R.string.task_edit_dialog_20) else stringResource(R.string.task_edit_dialog_21),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
@@ -470,9 +470,9 @@ fun TaskEditDialog(
 
                                 // Interval Selector
                                 val unitText = when (recurrence) {
-                                    TaskRecurrence.DAILY -> "روز"
-                                    TaskRecurrence.WEEKLY -> "هفته"
-                                    TaskRecurrence.MONTHLY -> "ماه"
+                                    TaskRecurrence.DAILY -> stringResource(R.string.task_edit_dialog_22)
+                                    TaskRecurrence.WEEKLY -> stringResource(R.string.task_edit_dialog_23)
+                                    TaskRecurrence.MONTHLY -> stringResource(R.string.task_edit_dialog_24)
                                     TaskRecurrence.NONE -> ""
                                 }
                                 Text(

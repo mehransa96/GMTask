@@ -151,7 +151,7 @@ fun GeminiImagePlannerTab(
             ) {
                 Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text(if (selectedInputImage != null) "تغییر تصویر" else "انتخاب تصویر", fontSize = 11.5.sp)
+                Text(if (selectedInputImage != null) stringResource(R.string.gemini_image_planner_tab_12) else stringResource(R.string.gemini_image_planner_tab_13), fontSize = 11.5.sp)
             }
         }
 
@@ -203,7 +203,7 @@ fun GeminiImagePlannerTab(
         OutlinedTextField(
             value = promptInput,
             onValueChange = { promptInput = it },
-            label = { Text(if (selectedInputImage != null) "دستور ویرایش تصویر" else "توصیف تصویر مورد نظر") },
+            label = { Text(if (selectedInputImage != null) stringResource(R.string.gemini_image_planner_tab_14) else stringResource(R.string.gemini_image_planner_tab_15)) },
             placeholder = { Text(stringResource(R.string.gemini_image_planner_tab_06)) },
             modifier = Modifier
                 .fillMaxWidth()
@@ -255,7 +255,7 @@ fun GeminiImagePlannerTab(
             } else {
                 Icon(Icons.Default.AutoAwesome, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(if (selectedInputImage != null) "ویرایش تصویر با هوش مصنوعی" else "تولید تصویر هدف‌گذاری")
+                Text(if (selectedInputImage != null) stringResource(R.string.gemini_image_planner_tab_16) else stringResource(R.string.gemini_image_planner_tab_17))
             }
         }
 

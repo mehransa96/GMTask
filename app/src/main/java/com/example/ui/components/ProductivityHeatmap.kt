@@ -162,8 +162,8 @@ private fun MatrixHeader(placed: Int, unplaced: Int) {
             }
             Text(
                 text = PersianText.toPersianDigits(
-                    if (unplaced > 0) "$placed وظیفه در جدول • $unplaced وظیفه بدون ساعت یا خارج از بازه"
-                    else "$placed وظیفه در جدول"
+                    if (unplaced > 0) stringResource(R.string.productivity_heatmap_04, placed, unplaced)
+                    else stringResource(R.string.productivity_heatmap_05, placed)
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
