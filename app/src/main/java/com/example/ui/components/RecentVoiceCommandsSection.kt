@@ -124,7 +124,7 @@ fun RecentVoiceCommandsSection(
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.DeleteSweep,
-                                contentDescription = "پاکسازی تاریخچه صوتی",
+                                contentDescription = stringResource(R.string.recent_voice_commands_section_11),
                                 tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f),
                                 modifier = Modifier.size(20.dp)
                             )
@@ -338,7 +338,7 @@ fun RecentVoiceCommandItemCard(
                         // Execution count
                         if (command.executionCount > 1) {
                             Text(
-                                text = "• ${command.executionCount} بار اجرا",
+                                text = stringResource(R.string.recent_voice_commands_section_12, command.executionCount),
                                 fontSize = 10.sp,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.Medium
@@ -376,7 +376,7 @@ fun RecentVoiceCommandItemCard(
                     } else {
                         Icon(
                             imageVector = Icons.Default.Replay,
-                            contentDescription = "اجرای مجدد",
+                            contentDescription = stringResource(R.string.recent_voice_commands_section_13),
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
@@ -393,7 +393,7 @@ fun RecentVoiceCommandItemCard(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Close,
-                        contentDescription = "حذف از تاریخچه",
+                        contentDescription = stringResource(R.string.recent_voice_commands_section_14),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                         modifier = Modifier.size(16.dp)
                     )

@@ -92,7 +92,7 @@ internal fun PeakPerformanceHeader(insights: PeakInsights, modifier: Modifier = 
                     ) {
                         Icon(Icons.Default.Star, contentDescription = null, tint = MediumAmber, modifier = Modifier.size(14.dp))
                         Text(
-                            text = "${fa(insights.completionPercent)}٪ انجام‌شده",
+                            text = stringResource(R.string.heatmap_cards_07, fa(insights.completionPercent)),
                             style = MaterialTheme.typography.labelSmall,
                             color = MediumAmber,
                             fontWeight = FontWeight.Bold
@@ -106,7 +106,7 @@ internal fun PeakPerformanceHeader(insights: PeakInsights, modifier: Modifier = 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 HighlightTile(
                     icon = { Icon(Icons.Default.AccessTime, contentDescription = null, tint = UrgentRed, modifier = Modifier.size(14.dp)) },
-                    label = "شلوغ‌ترین بازه روز",
+                    label = stringResource(R.string.heatmap_cards_08),
                     value = insights.peakSlot.rangeFa,
                     valueColor = MaterialTheme.colorScheme.primary,
                     caption = insights.peakSlot.titleFa,
@@ -114,7 +114,7 @@ internal fun PeakPerformanceHeader(insights: PeakInsights, modifier: Modifier = 
                 )
                 HighlightTile(
                     icon = { Icon(Icons.Default.CalendarToday, contentDescription = null, tint = LowEmerald, modifier = Modifier.size(14.dp)) },
-                    label = "پربازده‌ترین روز",
+                    label = stringResource(R.string.heatmap_cards_09),
                     value = insights.peakDay.nameFa,
                     valueColor = LowEmerald,
                     caption = "${fa(insights.peakDayCompleted)} کار انجام‌شده",
@@ -210,7 +210,7 @@ internal fun CellInspectorCard(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "بخش روز: ${cell.slot.titleFa}",
+                        text = stringResource(R.string.heatmap_cards_10, cell.slot.titleFa),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -232,13 +232,13 @@ internal fun CellInspectorCard(
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CellStatItem(
-                    label = "کل وظایف",
+                    label = stringResource(R.string.heatmap_cards_11),
                     value = fa(cell.totalCount),
                     containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                     modifier = Modifier.weight(1f)
                 )
                 CellStatItem(
-                    label = "تکمیل‌شده",
+                    label = stringResource(R.string.heatmap_cards_12),
                     value = fa(cell.completedCount),
                     containerColor = LowEmerald.copy(alpha = 0.12f),
                     textColor = LowEmerald,
@@ -246,7 +246,7 @@ internal fun CellInspectorCard(
                 )
                 val hasHigh = cell.highPriorityCount > 0
                 CellStatItem(
-                    label = "اولویت بالا/فوری",
+                    label = stringResource(R.string.heatmap_cards_13),
                     value = fa(cell.highPriorityCount),
                     containerColor = if (hasHigh) UrgentRed.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                     textColor = if (hasHigh) UrgentRed else MaterialTheme.colorScheme.onSurface,
@@ -272,7 +272,7 @@ internal fun CellInspectorCard(
                     cell.tasks.take(MAX_LISTED_TASKS).forEach { task -> InspectorTaskRow(task, onTaskClick) }
                     if (cell.tasks.size > MAX_LISTED_TASKS) {
                         Text(
-                            text = "و ${fa(cell.tasks.size - MAX_LISTED_TASKS)} وظیفه دیگر",
+                            text = stringResource(R.string.heatmap_cards_14, fa(cell.tasks.size - MAX_LISTED_TASKS)),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

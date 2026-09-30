@@ -223,7 +223,7 @@ fun GeminiSmartTaskInputBar(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Close,
-                                contentDescription = "پاک کردن",
+                                contentDescription = stringResource(R.string.email_auth_dialog_08),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -243,7 +243,7 @@ fun GeminiSmartTaskInputBar(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Mic,
-                                contentDescription = "ورود صوتی",
+                                contentDescription = stringResource(R.string.gemini_smart_task_input_bar_09),
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -296,7 +296,7 @@ fun GeminiSmartTaskInputBar(
                                 Text(stringResource(R.string.gemini_smart_task_input_bar_05), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.Send,
-                                    contentDescription = "ثبت",
+                                    contentDescription = stringResource(R.string.gemini_smart_task_input_bar_10),
                                     modifier = Modifier.size(14.dp)
                                 )
                             }
@@ -422,7 +422,7 @@ fun GeminiSmartTaskInputBar(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Close,
-                                        contentDescription = "بستن",
+                                        contentDescription = stringResource(R.string.ai_memory_dialog_15),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(14.dp)
                                     )
@@ -456,7 +456,7 @@ fun GeminiSmartTaskInputBar(
                                     color = priorityBg
                                 ) {
                                     Text(
-                                        text = "اولویت: ${lastCreatedTask.priority.titleFa}",
+                                        text = stringResource(R.string.gemini_smart_task_input_bar_11, lastCreatedTask.priority.titleFa),
                                         fontSize = 10.5.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = priorityFg,
@@ -509,7 +509,7 @@ fun GeminiSmartTaskInputBar(
                             // AI Reasoning if available
                             if (lastCreatedTask.description.isNotBlank()) {
                                 Text(
-                                    text = "💡 استدلال هوش مصنوعی: ${lastCreatedTask.description}",
+                                    text = stringResource(R.string.gemini_smart_task_input_bar_12, lastCreatedTask.description),
                                     style = MaterialTheme.typography.bodySmall,
                                     fontSize = 11.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant

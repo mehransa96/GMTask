@@ -103,7 +103,7 @@ fun AiMemoryDialog(
                     }
 
                     IconButton(onClick = onDismiss) {
-                        Icon(imageVector = Icons.Default.Close, contentDescription = "بستن")
+                        Icon(imageVector = Icons.Default.Close, contentDescription = stringResource(R.string.ai_memory_dialog_15))
                     }
                 }
 
@@ -144,7 +144,7 @@ fun AiMemoryDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "فهرست سوابق و شناخت (${memories.size} مورد):",
+                        text = stringResource(R.string.ai_memory_dialog_16, memories.size),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -248,7 +248,7 @@ fun AiMemoryDialog(
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Outlined.Edit,
-                                                    contentDescription = "ویرایش",
+                                                    contentDescription = stringResource(R.string.ai_memory_dialog_17),
                                                     tint = MaterialTheme.colorScheme.primary,
                                                     modifier = Modifier.size(16.dp)
                                                 )
@@ -258,7 +258,7 @@ fun AiMemoryDialog(
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Outlined.Delete,
-                                                    contentDescription = "حذف",
+                                                    contentDescription = stringResource(R.string.ai_memory_dialog_18),
                                                     tint = UrgentRed.copy(alpha = 0.8f),
                                                     modifier = Modifier.size(16.dp)
                                                 )

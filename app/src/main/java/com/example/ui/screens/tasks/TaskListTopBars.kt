@@ -80,12 +80,12 @@ internal fun SelectionTopBar(
     TopAppBar(
         navigationIcon = {
             IconButton(onClick = onClearSelection, modifier = Modifier.testTag("btn_close_selection")) {
-                Icon(Icons.Default.Close, contentDescription = "لغو انتخاب")
+                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.task_list_top_bars_02))
             }
         },
         title = {
             Text(
-                text = "$selectedCount مورد انتخاب شده",
+                text = stringResource(R.string.task_list_top_bars_03, selectedCount),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -98,15 +98,15 @@ internal fun SelectionTopBar(
                 )
             }
             IconButton(onClick = onCompleteSelected, modifier = Modifier.testTag("btn_batch_complete")) {
-                Icon(Icons.Default.DoneAll, contentDescription = "تکمیل وظایف انتخاب‌شده", tint = LowEmerald)
+                Icon(Icons.Default.DoneAll, contentDescription = stringResource(R.string.task_list_top_bars_04), tint = LowEmerald)
             }
             IconButton(onClick = onMarkSelectedPending, modifier = Modifier.testTag("btn_batch_pending")) {
-                Icon(Icons.Default.RemoveDone, contentDescription = "علامت‌گذاری به عنوان در انتظار")
+                Icon(Icons.Default.RemoveDone, contentDescription = stringResource(R.string.task_list_top_bars_05))
             }
             IconButton(onClick = onDeleteSelected, modifier = Modifier.testTag("btn_batch_delete")) {
                 Icon(
                     imageVector = Icons.Default.Delete,
-                    contentDescription = "حذف وظایف انتخاب‌شده",
+                    contentDescription = stringResource(R.string.task_list_top_bars_06),
                     tint = MaterialTheme.colorScheme.error
                 )
             }
@@ -194,14 +194,14 @@ internal fun TaskListTopBar(
             if (onOpenTaskCrudManager != null) {
                 TopBarIconButton(
                     icon = Icons.Outlined.ChecklistRtl,
-                    contentDescription = "مدیریت پیشرفته وظایف",
+                    contentDescription = stringResource(R.string.task_list_top_bars_07),
                     onClick = onOpenTaskCrudManager,
                     modifier = Modifier.testTag("btn_open_crud_manager")
                 )
             }
             TopBarIconButton(
                 icon = Icons.Outlined.Settings,
-                contentDescription = "تنظیمات برنامه",
+                contentDescription = stringResource(R.string.task_list_top_bars_08),
                 onClick = onOpenSettings,
                 tintNeutral = true,
                 modifier = Modifier.padding(end = 8.dp).testTag("btn_open_settings")
@@ -270,7 +270,7 @@ private fun SyncButton(syncState: SyncState, onSyncNow: () -> Unit) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = icon,
-                    contentDescription = "همگام‌سازی ابری",
+                    contentDescription = stringResource(R.string.task_list_top_bars_09),
                     tint = tint,
                     modifier = Modifier.size(20.dp).then(if (isSyncing) Modifier.rotate(spin) else Modifier)
                 )

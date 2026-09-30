@@ -27,17 +27,17 @@ internal fun AppearanceSettingsSection(
     onTwoColumnChange: (Boolean) -> Unit,
     onFontScaleChange: (Float) -> Unit
 ) {
-    SettingsSection(title = "ظاهر و قالب") {
+    SettingsSection(title = stringResource(R.string.appearance_settings_02)) {
         SettingsSwitchRow(
-            title = "حالت شب",
-            description = "تغییر تم برنامه به حالت تیره برای راحتی چشم",
+            title = stringResource(R.string.appearance_settings_03),
+            description = stringResource(R.string.appearance_settings_04),
             checked = isDarkTheme,
             onCheckedChange = onDarkThemeChange
         )
         HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
         SettingsSwitchRow(
-            title = "چیدمان دو ستونه",
-            description = "نمایش لیست وظایف در دو ستون فشرده‌تر",
+            title = stringResource(R.string.appearance_settings_05),
+            description = stringResource(R.string.appearance_settings_06),
             checked = isTwoColumn,
             onCheckedChange = onTwoColumnChange
         )

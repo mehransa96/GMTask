@@ -136,7 +136,7 @@ fun LottieCompletionCelebrationOverlay(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Close,
-                                contentDescription = "بستن",
+                                contentDescription = stringResource(R.string.ai_memory_dialog_15),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }

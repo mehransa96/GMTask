@@ -107,7 +107,7 @@ fun AiProviderSettingsScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "بازگشت"
+                                contentDescription = stringResource(R.string.email_auth_dialog_07)
                             )
                         }
                     }

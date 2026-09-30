@@ -136,7 +136,7 @@ fun DailyPulseWidget(
                                 urgency == DailyPulseUrgency.BUSY -> Icons.Default.ElectricBolt
                                 else -> Icons.Default.AutoAwesome
                             },
-                            contentDescription = "بینش هوشمند",
+                            contentDescription = stringResource(R.string.daily_pulse_widget_03),
                             tint = primaryAccent.copy(alpha = if (isLoading) 1f else pulseAlpha),
                             modifier = Modifier
                                 .size(16.dp)
@@ -188,7 +188,7 @@ fun DailyPulseWidget(
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.SmartToy,
-                            contentDescription = "منشی هوشمند",
+                            contentDescription = stringResource(R.string.daily_pulse_widget_04),
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(16.dp)
                         )
@@ -269,7 +269,7 @@ fun DailyPulseWidget(
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
-                                        text = "${dailyPulse.completedCount} از ${dailyPulse.totalCount} وظیفه انجام شده",
+                                        text = stringResource(R.string.daily_pulse_widget_05, dailyPulse.completedCount, dailyPulse.totalCount),
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = primaryAccent

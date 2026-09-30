@@ -1,5 +1,8 @@
 package com.example.ui.screens.tasks
 
+import androidx.compose.ui.res.stringResource
+import com.example.R
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -140,7 +143,7 @@ private fun PagingFooter(state: TaskListState, onLoadMore: () -> Unit, testTag: 
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 8.dp)
-                .clickable(onClickLabel = "نمایش موارد بیشتر", onClick = onLoadMore)
+                .clickable(onClickLabel = stringResource(R.string.task_list_content_01), onClick = onLoadMore)
                 .testTag(testTag)
         ) {
             Row(
@@ -151,7 +154,7 @@ private fun PagingFooter(state: TaskListState, onLoadMore: () -> Unit, testTag: 
                 CircularProgressIndicator(strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(15.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "نمایش ${state.visibleCount} از $total • بارگذاری خودکار موارد بیشتر",
+                    text = stringResource(R.string.task_list_content_02, state.visibleCount, total),
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.primary
@@ -159,7 +162,7 @@ private fun PagingFooter(state: TaskListState, onLoadMore: () -> Unit, testTag: 
             }
         }
         total > TaskListQuery.INITIAL_PAGE_SIZE -> Text(
-            text = "تمامی $total وظیفه نمایش داده شده است",
+            text = stringResource(R.string.task_list_content_03, total),
             fontSize = 11.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

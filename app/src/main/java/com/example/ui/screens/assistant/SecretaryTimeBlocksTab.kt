@@ -268,7 +268,7 @@ private fun TimeBlockCard(
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 task.dueTime?.let {
-                                    Text("ساعت $it", fontSize = 10.sp, color = MaterialTheme.colorScheme.primary)
+                                    Text(stringResource(R.string.add_task_bottom_sheet_25, it), fontSize = 10.sp, color = MaterialTheme.colorScheme.primary)
                                 }
                                 Text(task.category, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
@@ -287,7 +287,7 @@ private fun TimeBlockCard(
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
-                    text = "نکته منشی: ${block.energyTip}",
+                    text = stringResource(R.string.secretary_time_blocks_tab_06, block.energyTip),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 10.sp

@@ -205,7 +205,7 @@ fun AiPlannerView(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Psychology,
-                                contentDescription = "حافظه و شناخت دائمی هوش مصنوعی",
+                                contentDescription = stringResource(R.string.ai_planner_view_07),
                                 tint = MaterialTheme.colorScheme.tertiary
                             )
                         }
@@ -217,7 +217,7 @@ fun AiPlannerView(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Tune,
-                                contentDescription = "تنظیمات مدل و API هوش مصنوعی",
+                                contentDescription = stringResource(R.string.ai_planner_view_08),
                                 tint = if (selectedTab == SecretaryTab.PROVIDER_SETTINGS) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -237,7 +237,7 @@ fun AiPlannerView(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.RecordVoiceOver,
-                                    contentDescription = "دستورات صوتی اخیر",
+                                    contentDescription = stringResource(R.string.ai_planner_view_09),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -250,7 +250,7 @@ fun AiPlannerView(
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.RestartAlt,
-                                    contentDescription = "شروع مجدد گفتگو",
+                                    contentDescription = stringResource(R.string.ai_planner_view_10),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -285,7 +285,7 @@ fun AiPlannerView(
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = "مدل فعال: ${aiConfig.provider.displayNameFa} (${aiConfig.getEffectiveModel()})",
+                                text = stringResource(R.string.ai_planner_view_11, aiConfig.provider.displayNameFa, aiConfig.getEffectiveModel()),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
