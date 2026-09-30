@@ -55,14 +55,40 @@ class JdkJsonHttp(private val client: HttpClient = HttpClient.newBuilder().conne
         if (bearer != null) builder.header("Authorization", "Bearer $bearer")
         val response = client.send(builder.build(), HttpResponse.BodyHandlers.ofString())
         if (response.statusCode() !in 200..299) {
-            val code = runCatching {
-                val err = JSONObject(response.body()).getJSONObject("error")
-                err.optString("status").ifBlank { err.optString("message") }
-            }.getOrDefault("HTTP_${response.statusCode()}")
+            val code = FirebaseErrors.code(response.body(), response.statusCode())
             // Never include the request body (passwords, tokens) or the response in the message.
             throw FirebaseException(response.statusCode(), code, "Firebase request failed: $code")
         }
         return response.body()
+    }
+}
+
+/**
+ * Extracts the error code from a Firebase error body. Auth answers carry the precise code in
+ * `message` ("INVALID_PASSWORD", "WEAK_PASSWORD : Password should be…"); the token service adds
+ * a generic `status` ("INVALID_ARGUMENT") next to its precise message ("INVALID_REFRESH_TOKEN");
+ * Firestore puts prose in `message` and the code in `status` ("PERMISSION_DENIED").
+ */
+object FirebaseErrors {
+    /** A message that is itself a code, optionally followed by " : explanation". */
+    private val CODE_MESSAGE = Regex("^([A-Z][A-Z0-9_]{2,})\\s*(:.*)?$")
+
+    fun code(body: String, httpStatus: Int): String = runCatching {
+        val err = JSONObject(body).getJSONObject("error")
+        CODE_MESSAGE.find(err.optString("message").trim())?.groupValues?.get(1)
+            ?: errorInfoReason(err)
+            ?: err.optString("status").takeIf { it.isNotBlank() }
+            ?: "HTTP_$httpStatus"
+    }.getOrDefault("HTTP_$httpStatus")
+
+    /** Google APIs name the precise cause (e.g. API_KEY_INVALID) in an ErrorInfo detail. */
+    private fun errorInfoReason(err: JSONObject): String? {
+        val details = err.optJSONArray("details") ?: return null
+        for (i in 0 until details.length()) {
+            val reason = details.optJSONObject(i)?.optString("reason").orEmpty()
+            if (reason.isNotBlank()) return reason
+        }
+        return null
     }
 }
 

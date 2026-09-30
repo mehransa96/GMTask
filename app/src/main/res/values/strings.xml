@@ -149,7 +149,7 @@
     <string name="recent_voice_commands_section_09">تحلیل...</string>
     <string name="recent_voice_commands_section_10">اجرای مجدد</string>
     <string name="sign_out_dialog_01">خروج از حساب</string>
-    <string name="sign_out_dialog_02">داده‌های شما در فضای ابری حساب باقی می‌مانند و با ورود دوباره برمی‌گردند.</string>
+    <string name="sign_out_dialog_02">داده‌های شما در فضای ابری حساب باقی می‌مانند و با ورود دوباره برمی‌گردند. اگر بعداً با حساب دیگری وارد شوید، داده‌های این حساب از این دستگاه برداشته می‌شوند تا با حساب دیگر مخلوط نشوند.</string>
     <string name="sign_out_dialog_03">وظایف، یادداشت‌ها و گفتگوهای دستیار هوشمند از این دستگاه هم پاک شوند</string>
     <string name="sign_out_dialog_04">تنظیمات برنامه و کلیدهای هوش مصنوعی روی دستگاه می‌مانند.</string>
     <string name="task_edit_dialog_01">توضیحات (اختیاری)</string>

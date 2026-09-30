@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.3.0 — 2026-09-30
+
+Quality release after a full product QA pass of both apps (`docs/QA_AUDIT_1.3.md`).
+
+- **Privacy:** signing in to a different account on the same phone or PC no longer mixes the
+  previous account's tasks into it; that account's local copy is removed (its cloud copy stays).
+- **Windows:** backup and restore in the same file format as the phone; tasks and custom
+  categories created on the phone are listed and editable; the editor no longer undoes a tick or a
+  synced change made while it was open; deleting from the calendar works; a sign-out warning shows
+  unsynced changes; clear Persian messages for every Firebase setup problem; a revoked login
+  returns to the sign-in form; only one copy of the app runs at a time.
+- **Docs:** step-by-step Firebase setup for the current console (`docs/FIREBASE_SETUP.md`) and a
+  guide for the permanent Android signing key (`docs/RELEASE_SIGNING.md`).
+
 ## 1.2.0 — 2026-09-30
 
 - **Windows app** (`.msi` / `.exe` installer and a portable `.zip`): tasks with smart lists

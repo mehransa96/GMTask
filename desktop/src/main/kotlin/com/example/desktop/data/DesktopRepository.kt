@@ -8,6 +8,7 @@ import com.example.data.TaskEntity
 import com.example.data.TaskIdentity
 import com.example.data.TaskRecurrence
 import com.example.util.RecurringTaskHelper
+import com.example.util.TaskBackupManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -64,6 +65,27 @@ class DesktopRepository(
             } else {
                 val stored = taskById(task.id)
                 upsertTask(stamp(if (stored != null) TaskIdentity.keep(stored, task) else task))
+            }
+        }
+        changed()
+        return id
+    }
+
+    /**
+     * Applies an editor's changes to the task as it is stored now. The editor was opened on an
+     * earlier snapshot; applying its fields to the current row keeps whatever changed meanwhile
+     * outside the editor (completion ticked in the list, fields the editor does not show), where
+     * saving the snapshot would silently undo it. A task deleted meanwhile is re-created.
+     */
+    fun saveEdits(snapshot: TaskEntity, edit: (TaskEntity) -> TaskEntity): Long {
+        if (snapshot.id == 0L) return saveTask(edit(snapshot))
+        val id = store.transaction {
+            val current = taskById(snapshot.id) ?: taskBySyncId(snapshot.syncId)
+            if (current != null) upsertTask(stamp(edit(current)))
+            else {
+                val restored = stamp(edit(snapshot).copy(id = 0L))
+                removeTombstone(restored.syncId)
+                upsertTask(restored)
             }
         }
         changed()
@@ -128,11 +150,76 @@ class DesktopRepository(
         return id
     }
 
+    /** Applies a note editor's changes to the note as stored now (see [saveEdits]). */
+    fun saveNoteEdits(snapshot: NoteEntity, edit: (NoteEntity) -> NoteEntity): Long {
+        if (snapshot.id == 0L) return saveNote(edit(snapshot))
+        val current = store.noteBySyncId(snapshot.syncId)
+        return saveNote(if (current != null) edit(current) else edit(snapshot).copy(id = 0L))
+    }
+
     fun deleteNote(note: NoteEntity) {
         store.transaction {
             deleteNoteRow(note.id)
             addTombstone(SyncTombstone(note.syncId, SyncTombstone.TYPE_NOTE, clock()))
         }
         changed()
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Backup (same JSON format as the Android app, so backups move between phone and PC)
+    // ---------------------------------------------------------------------------------------------
+
+    fun exportBackup(): String = TaskBackupManager.exportTasksToJson(store.allTasks(), clock(), store.allNotes())
+
+    data class ImportResult(val tasks: Int, val notes: Int)
+
+    /**
+     * Imports a backup with the Android app's rules: an item whose sync id already exists is
+     * updated instead of duplicated, recurring series are re-linked to the new local ids, and
+     * [replaceExisting] first deletes everything else (with tombstones, so the deletion also
+     * reaches other devices). Throws [IllegalArgumentException] for a file that is not a backup.
+     */
+    fun importBackup(json: String, replaceExisting: Boolean): ImportResult {
+        val backup = TaskBackupManager.parseBackup(json)
+        require(backup.tasks.isNotEmpty() || backup.notes.isNotEmpty()) { "فایل پشتیبان هیچ وظیفه یا یادداشتی ندارد." }
+        val result = store.transaction {
+            if (replaceExisting) {
+                val keepTasks = backup.tasks.mapTo(HashSet()) { it.syncId }
+                for (t in allTasks()) {
+                    deleteTaskRow(t.id)
+                    if (t.syncId !in keepTasks) addTombstone(SyncTombstone(t.syncId, SyncTombstone.TYPE_TASK, clock()))
+                }
+                if (backup.hasNotesSection) {
+                    val keepNotes = backup.notes.mapTo(HashSet()) { it.syncId }
+                    for (n in allNotes()) {
+                        deleteNoteRow(n.id)
+                        if (n.syncId !in keepNotes) addTombstone(SyncTombstone(n.syncId, SyncTombstone.TYPE_NOTE, clock()))
+                    }
+                }
+            }
+            val idMap = HashMap<Long, Long>()
+            // Roots first so children can be linked to their parent's new id.
+            for (task in backup.tasks.sortedBy { it.parentRecurringTaskId != null }) {
+                val existing = task.syncId.takeIf { it.isNotBlank() }?.let { taskBySyncId(it) }
+                val row = stamp(task.copy(id = existing?.id ?: 0L, parentRecurringTaskId = task.parentRecurringTaskId?.let { idMap[it] }))
+                val newId = upsertTask(row)
+                removeTombstone(row.syncId)
+                if (task.id != 0L) idMap[task.id] = newId
+            }
+            for (note in backup.notes) {
+                val existing = note.syncId.takeIf { it.isNotBlank() }?.let { noteBySyncId(it) }
+                val row = note.copy(
+                    id = existing?.id ?: 0L,
+                    syncId = note.syncId.ifBlank { java.util.UUID.randomUUID().toString() },
+                    updatedAt = maxOf(clock(), note.updatedAt + 1),
+                    isDirty = true
+                )
+                upsertNote(row)
+                removeTombstone(row.syncId)
+            }
+            ImportResult(backup.tasks.size, backup.notes.size)
+        }
+        changed()
+        return result
     }
 }
