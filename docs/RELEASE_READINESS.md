@@ -14,16 +14,16 @@ Classification: **Verified** (evidence exists) · **Limitation** (known, non-blo
 | Firestore rules | Verified | emulator suite, CI job |
 | Account isolation on sign-out | Verified | `LocalAccountDataCleanerTest` on the emulator |
 | Sync conflicts | Verified (unit) | `SyncMergeTest` |
-| Reminders after reboot / timezone change | Env-blocked | logic unit-tested (`ReminderTimeTest`); delivery needs a device |
-| Widget freshness | Env-blocked | refresh wired from repository effects and sync listener |
+| Reminders | Verified (scheduling, worker) · Gap (reboot / timezone receivers) | `ReminderInstrumentedTest` on the emulator; time logic `ReminderTimeTest` |
+| Widget content | Verified | `WidgetFactoryInstrumentedTest` on the emulator |
 | Offline behaviour | Verified by design | Room is the source of truth; AI falls back to `LocalTaskParser` |
 | AI provider failures | Verified (unit) | `AiErrors` mapping, `AiEndpoint`, `ChatTurns`, model-id upgrade |
 | Fake features | Verified | Google sign-in and "Live" voice removed/replaced |
 | Sensitive logging | Verified in review | no titles, notes, keys, e-mails or uids in logs; `Log.d/v` stripped by R8 |
 | Secret handling | Verified in review | no production AI key in release; user keys Keystore-encrypted |
-| App lock (cold start, background, rotation) | Env-blocked | policy unit-tested (`AutoLockPolicyTest`) |
+| App lock (cold start, background, rotation) | Verified | `AppLockInstrumentedTest` on the emulator; policy `AutoLockPolicyTest` |
 | Accessibility | Limitation | TalkBack actions on task cards; full audit needs a device |
-| Localization to resources | Open | system surfaces (notifications, channels, widget) in `strings.xml`; in-app copy still in Kotlin |
+| Localization to resources | Open | system surfaces and 294 static screen texts in `strings.xml`; ~750 Persian literals remain in UI code (117 templated, plus labels, toasts, descriptions) |
 | Design tokens | Limitation | colours are tokenised in the theme; 13 feature literals remain (heatmap scale, brand gradient) |
 | Google sign-in | Open (blocked on web client id) | removed from UI until implemented |
 | Creator attribution | Owner decision | "Created by Mehran Sabzali" kept as branding (ADR-010) |
