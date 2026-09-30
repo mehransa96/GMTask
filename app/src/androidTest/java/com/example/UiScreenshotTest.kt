@@ -28,6 +28,7 @@ import com.example.ui.theme.ThemePalettes
 import com.example.ui.theme.ThemePreset
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -127,10 +128,15 @@ class UiScreenshotTest {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
         val automation = instrumentation.uiAutomation
         ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand("mkdir -p $DIR")).use { it.readBytes() }
-        // [stdout, stdin]; closing stdin ends `cat`, reading stdout to EOF waits for it.
-        val fds = automation.executeShellCommandRw("sh -c 'cat > $DIR/$fileName'")
+        // The command is split on spaces without a shell (no quotes or redirection), so `dd`
+        // writes stdin to the file. [stdout, stdin]: closing stdin ends dd, reading stdout waits.
+        val path = "$DIR/$fileName"
+        val fds = automation.executeShellCommandRw("dd of=$path")
         ParcelFileDescriptor.AutoCloseOutputStream(fds[1]).use { it.write(bytes) }
         ParcelFileDescriptor.AutoCloseInputStream(fds[0]).use { it.readBytes() }
+        val written = ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand("stat -c %s $path"))
+            .use { it.readBytes().decodeToString().trim() }
+        assertEquals("screenshot $fileName not stored", bytes.size.toString(), written)
     }
 
     private fun captureAllScreens(mode: String) {
