@@ -27,7 +27,9 @@ Classification: **Verified** (evidence exists) · **Limitation** (known, non-blo
 | Design tokens | Limitation | colours are tokenised in the theme; 13 feature literals remain (heatmap scale, brand gradient) |
 | Google sign-in | Open (blocked on web client id) | removed from UI until implemented |
 | Creator attribution | Owner decision | "Created by Mehran Sabzali" kept as branding (ADR-010) |
-| Versioning | Verified | versionCode 7 / 1.2.0, `CHANGELOG.md`; Windows package 1.2.0 from the tag |
+| Versioning | Verified | versionCode 8 / 1.3.0, `CHANGELOG.md`; Windows package from the tag |
+| Product QA audit (both apps) | Done | `docs/QA_AUDIT_1.3.md`: 10 defects fixed with tests, 2 owner actions (signing key, Firebase config) |
+| Stable Android signing | Owner action | `docs/RELEASE_SIGNING.md`; until then each release needs an uninstall to update |
 | Windows app | Verified (CI) | desktop tests + headless screenshots of every screen; MSI/EXE/portable built on `windows-2022` |
 | Android ↔ Windows sync | Verified (emulators) | `EmulatorSyncTest` with the real rules; live use needs the owner's Firebase project (`docs/FIREBASE_SETUP.md`) |
 | Windows installer signing | Limitation | installers are unsigned, so SmartScreen shows «Windows protected your PC» → More info → Run anyway |

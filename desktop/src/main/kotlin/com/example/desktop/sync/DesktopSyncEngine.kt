@@ -3,6 +3,7 @@ package com.example.desktop.sync
 import com.example.data.NoteEntity
 import com.example.data.SyncTombstone
 import com.example.data.TaskEntity
+import com.example.sync.AccountSwitch
 import com.example.desktop.data.DesktopRepository
 import com.example.desktop.data.DesktopStore
 import com.example.sync.MergeDecision
@@ -111,18 +112,41 @@ class DesktopSyncEngine(
         FirebaseAuthClient(cfg, http, clock).sendPasswordReset(email.trim())
     }
 
-    private fun onSignedIn(s: AuthSession) {
-        val previousUid = store.getSetting(KEY_LAST_UID).orEmpty()
+    private fun onSignedIn(s: AuthSession) = synchronized(lock) {
+        val previousUid = store.getSetting(KEY_LAST_UID)
+        when (AccountSwitch.decide(previousUid, s.uid)) {
+            // First account on this PC: upload everything created offline.
+            AccountSwitch.FIRST_ACCOUNT -> store.markAllDirty()
+            AccountSwitch.SAME_ACCOUNT -> Unit
+            // The rows here belong to the previous account (whose cloud copy stays intact).
+            // Keeping them would upload their pending changes, and any later edit, into this
+            // account; the new account starts from its own full download instead.
+            AccountSwitch.OTHER_ACCOUNT -> {
+                store.wipeData()
+                repository.reload()
+            }
+        }
         if (previousUid != s.uid) {
             store.setSetting(KEY_LAST_UID, s.uid)
             store.setSetting(cursorKey(TASKS), null)
             store.setSetting(cursorKey(NOTES), null)
-            // First account on this PC: upload everything created offline. On a switch between
-            // accounts local rows are not bulk-uploaded (that would copy one account into another).
-            if (previousUid.isEmpty()) store.markAllDirty()
         }
+        store.setSetting(KEY_LAST_EMAIL, s.email)
         saveSession(s)
     }
+
+    /**
+     * The account whose data is on this PC when it is not the one [email] would sign in to,
+     * so the UI can say that signing in will replace it. Null when no other account's data is here.
+     */
+    fun otherAccountDataOwner(email: String): String? {
+        val lastEmail = store.getSetting(KEY_LAST_EMAIL) ?: return null
+        if (store.getSetting(KEY_LAST_UID).isNullOrEmpty()) return null
+        return lastEmail.takeUnless { it.equals(email.trim(), ignoreCase = true) }
+    }
+
+    /** Local edits and deletions not yet uploaded (lost if this PC's data is wiped). */
+    fun unsyncedChangeCount(): Int = store.unsyncedChangeCount()
 
     /** Signs out; [wipeLocal] also removes this PC's tasks and notes. */
     fun signOut(wipeLocal: Boolean) {
@@ -130,6 +154,7 @@ class DesktopSyncEngine(
         if (wipeLocal) {
             store.wipeData()
             store.setSetting(KEY_LAST_UID, null)
+            store.setSetting(KEY_LAST_EMAIL, null)
             store.setSetting(cursorKey(TASKS), null)
             store.setSetting(cursorKey(NOTES), null)
             repository.reload()
@@ -160,6 +185,9 @@ class DesktopSyncEngine(
             Result.success(uploaded + downloaded)
         } catch (e: Exception) {
             repository.reload()
+            // A revoked session (password changed, account disabled or deleted) cannot recover
+            // by retrying: drop it so the settings show the sign-in form again. Local data stays.
+            if (e is FirebaseException && e.code in SESSION_ENDED) saveSession(null)
             _status.update { it.copy(phase = SyncPhase.ERROR, message = describe(e)) }
             Result.failure(e)
         }
@@ -293,8 +321,19 @@ class DesktopSyncEngine(
             "EMAIL_NOT_FOUND", "INVALID_PASSWORD", "INVALID_LOGIN_CREDENTIALS" -> "ایمیل یا رمز عبور نادرست است."
             "EMAIL_EXISTS" -> "با این ایمیل قبلاً حساب ساخته شده است؛ وارد شوید."
             "USER_DISABLED" -> "این حساب غیرفعال شده است."
-            "PERMISSION_DENIED", "UNAUTHENTICATED", "TOKEN_EXPIRED", "INVALID_REFRESH_TOKEN" -> "دسترسی رد شد؛ دوباره وارد حساب شوید."
-            else -> if (e.code.startsWith("WEAK_PASSWORD")) "رمز عبور باید دست‌کم ۶ نویسه باشد." else "خطا در همگام‌سازی ابری (${e.code})"
+            in SESSION_ENDED -> "نشست شما منقضی یا لغو شده است؛ دوباره وارد حساب شوید."
+            "PERMISSION_DENIED", "UNAUTHENTICATED" -> "دسترسی رد شد؛ قوانین Firestore پروژه را طبق راهنما منتشر کنید یا دوباره وارد شوید."
+            "TOO_MANY_ATTEMPTS_TRY_LATER" -> "تلاش‌های ناموفق زیاد بود؛ چند دقیقه بعد دوباره امتحان کنید."
+            "INVALID_EMAIL", "MISSING_EMAIL" -> "نشانی ایمیل معتبر نیست."
+            "OPERATION_NOT_ALLOWED" -> "ورود با ایمیل و رمز در پروژه Firebase فعال نیست (Authentication → Sign-in method)."
+            "NOT_FOUND" -> "پایگاه داده Firestore در این پروژه ساخته نشده است."
+            "CONFIGURATION_NOT_FOUND" -> "سرویس Authentication در پروژه Firebase راه‌اندازی نشده است."
+            else -> when {
+                e.code.startsWith("WEAK_PASSWORD") -> "رمز عبور باید دست‌کم ۶ نویسه باشد."
+                e.code.startsWith("API_KEY") || e.code == "INVALID_API_KEY" ->
+                    "کلید API پذیرفته نشد؛ Web API Key پروژه را از تنظیمات Firebase وارد کنید (راهنما را ببینید)."
+                else -> "خطا در همگام‌سازی ابری (${e.code})"
+            }
         }
         is IOException -> "اتصال اینترنت در دسترس نیست؛ دوباره تلاش کنید."
         is IllegalStateException -> e.message ?: "خطای همگام‌سازی"
@@ -316,6 +355,12 @@ class DesktopSyncEngine(
         private const val KEY_EMULATOR_HOST = "firebase.emulatorHost"
         private const val KEY_SESSION = "auth.session"
         private const val KEY_LAST_UID = "sync.lastUid"
+        private const val KEY_LAST_EMAIL = "sync.lastEmail"
+
+        /** Auth errors after which the stored session can never work again. */
+        private val SESSION_ENDED = setOf(
+            "TOKEN_EXPIRED", "INVALID_REFRESH_TOKEN", "USER_DISABLED", "USER_NOT_FOUND", "INVALID_ID_TOKEN", "CREDENTIAL_TOO_OLD_LOGIN_AGAIN"
+        )
         private const val KEY_LAST_SYNC = "sync.lastTime"
         private fun cursorKey(c: String) = "sync.cursor.$c"
     }

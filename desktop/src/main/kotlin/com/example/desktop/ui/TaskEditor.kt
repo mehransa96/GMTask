@@ -67,7 +67,7 @@ import com.example.util.TaskTimeInput
 
 /** Side-pane editor for a new (id 0) or existing task. Ctrl+Enter or Ctrl+S saves, Esc closes. */
 @Composable
-fun TaskEditor(task: TaskEntity, onSave: (TaskEntity) -> Unit, onDelete: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
+fun TaskEditor(task: TaskEntity, onSave: (edit: (TaskEntity) -> TaskEntity) -> Unit, onDelete: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
     var title by remember(task.id, task.syncId) { mutableStateOf(task.title) }
     var description by remember(task.id, task.syncId) { mutableStateOf(task.description) }
     var date by remember(task.id, task.syncId) { mutableStateOf(JalaliDate.parse(task.dueDateJalali) ?: JalaliCalendar.now()) }
@@ -87,20 +87,30 @@ fun TaskEditor(task: TaskEntity, onSave: (TaskEntity) -> Unit, onDelete: () -> U
     fun save() {
         showErrors = true
         if (titleError || timeError) return
-        onSave(
-            task.copy(
-                title = title.trim(),
-                description = description.trim(),
-                dueDateJalali = date.formatNumeric(false),
-                dueTime = (timeResult as? TaskTimeInput.Result.Valid)?.hhmm,
-                category = category,
-                categoryColor = if (category == task.category) task.categoryColor else null,
-                priority = priority,
-                recurrence = recurrence,
-                recurrenceInterval = interval.let { com.example.calendar.PersianText.toLatinDigits(it) }.toIntOrNull()?.coerceIn(1, 365) ?: 1,
-                hasAlarm = alarm
+        val newTitle = title.trim()
+        val newDescription = description.trim()
+        val newDate = date.formatNumeric(false)
+        val newTime = (timeResult as? TaskTimeInput.Result.Valid)?.hhmm
+        val newCategory = category
+        val newPriority = priority
+        val newRecurrence = recurrence
+        val newInterval = com.example.calendar.PersianText.toLatinDigits(interval).toIntOrNull()?.coerceIn(1, 365) ?: 1
+        val newAlarm = alarm
+        // Only the fields this editor shows are applied, to the task as stored at save time.
+        onSave { current ->
+            current.copy(
+                title = newTitle,
+                description = newDescription,
+                dueDateJalali = newDate,
+                dueTime = newTime,
+                category = newCategory,
+                categoryColor = if (newCategory == current.category) current.categoryColor else null,
+                priority = newPriority,
+                recurrence = newRecurrence,
+                recurrenceInterval = newInterval,
+                hasAlarm = newAlarm
             )
-        )
+        }
     }
 
     LaunchedEffect(task.id, task.syncId) { if (task.id == 0L) runCatching { titleFocus.requestFocus() } }
@@ -145,7 +155,8 @@ fun TaskEditor(task: TaskEntity, onSave: (TaskEntity) -> Unit, onDelete: () -> U
             )
             Spacer(Modifier.height(16.dp))
             FieldLabel("دسته")
-            FlowChips(TaskCategories.ALL_CATEGORIES.map { it.titleFa }, category) { category = it }
+            val categoryOptions = TaskCategories.ALL_CATEGORIES.map { it.titleFa }.let { builtIn -> if (task.category.isNotBlank() && task.category !in builtIn) builtIn + task.category else builtIn }
+            FlowChips(categoryOptions, category) { category = it }
             Spacer(Modifier.height(16.dp))
             FieldLabel("اولویت")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -2,6 +2,7 @@ package com.example.desktop.ui
 
 import com.example.calendar.JalaliDate
 import com.example.calendar.PersianText
+import com.example.data.TaskCategories
 import com.example.data.TaskEntity
 
 /** Smart lists in the task sidebar. */
@@ -43,6 +44,16 @@ object TaskFilters {
         val groups = LinkedHashMap<String, MutableList<TaskEntity>>()
         tasks.forEach { groups.getOrPut(it.dueDateJalali) { mutableListOf() } += it }
         return groups.map { it.key to it.value }
+    }
+
+    /**
+     * The built-in categories followed by any other category used by a task (custom categories
+     * created on the phone), so their tasks can be listed and edited here too.
+     */
+    fun categoryNames(tasks: List<TaskEntity>): List<String> {
+        val builtIn = TaskCategories.ALL_CATEGORIES.map { it.titleFa }
+        val custom = tasks.asSequence().map { it.category.trim() }.filter { it.isNotEmpty() && it !in builtIn }.distinct().sorted().toList()
+        return builtIn + custom
     }
 
     fun count(tasks: List<TaskEntity>, filter: TaskFilter, today: JalaliDate): Int = tasks.count { matches(it, filter, today) }

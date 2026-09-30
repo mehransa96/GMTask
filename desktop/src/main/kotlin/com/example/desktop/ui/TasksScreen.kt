@@ -1,5 +1,7 @@
 package com.example.desktop.ui
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -98,10 +100,14 @@ fun TasksScreen(state: AppState) {
             }
             Spacer(Modifier.height(20.dp))
             Text("دسته‌ها", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp, bottom = 8.dp))
-            TaskCategories.ALL_CATEGORIES.forEach { c ->
-                val count = tasks.count { !it.isCompleted && it.category == c.titleFa }
-                SidebarItem(c.titleFa, count, selected = category == c.titleFa, dot = c.color) {
-                    category = c.titleFa; filter = TaskFilter.ALL
+            val categories = remember(tasks) { TaskFilters.categoryNames(tasks) }
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                categories.forEach { name ->
+                    val count = tasks.count { !it.isCompleted && it.category == name }
+                    val dot = TaskCategories.getColor(name, tasks.firstOrNull { it.category == name }?.categoryColor)
+                    SidebarItem(name, count, selected = category == name, dot = dot) {
+                        category = name; filter = TaskFilter.ALL
+                    }
                 }
             }
         }
@@ -172,7 +178,7 @@ fun TasksScreen(state: AppState) {
                 editing?.let { t ->
                     TaskEditor(
                         task = t,
-                        onSave = { saved -> state.io { state.repository.saveTask(saved) }; editing = null },
+                        onSave = { edit -> val snapshot = t; state.io { state.repository.saveEdits(snapshot, edit) }; editing = null },
                         onDelete = { state.io { state.repository.deleteTask(t) }; editing = null },
                         onClose = { editing = null },
                         modifier = Modifier.width(420.dp).fillMaxHeight()

@@ -105,11 +105,13 @@ fun CalendarScreen(state: AppState) {
             }
         }
         VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        if (editing != null) {
+        val open = editing
+        if (open != null) {
             TaskEditor(
-                task = editing!!,
-                onSave = { saved -> state.io { state.repository.saveTask(saved) }; editing = null },
-                onDelete = { state.io { state.repository.deleteTask(editing!!) }; editing = null },
+                task = open,
+                // Capture the task: `editing` is cleared before the background write runs.
+                onSave = { edit -> state.io { state.repository.saveEdits(open, edit) }; editing = null },
+                onDelete = { state.io { state.repository.deleteTask(open) }; editing = null },
                 onClose = { editing = null },
                 modifier = Modifier.width(420.dp).fillMaxHeight()
             )

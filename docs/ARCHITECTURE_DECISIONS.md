@@ -91,6 +91,20 @@ requested. The Firebase web API key is a public project identifier, not a secret
 injected at build time from the `GOOGLE_SERVICES_JSON` secret or imported by the user, never
 committed. The refresh token is stored in the user's own profile folder (`%APPDATA%\GMTask`).
 
+## ADR-015 — Local data belongs to the account that last synced
+A device's rows are bound to the last account that synced on it (`AccountSwitch`, shared by both
+apps). Signing in to a different account removes the previous account's local copy, which stays
+in its own cloud space, instead of keeping it. Kept rows would upload their pending changes, and
+any later edit, into the other account. Both apps show unsynced changes before sign-out and say
+what happens before an account switch. Android runs the removal and the rebinding under the sync
+lock, so no round sees old rows or old cursors with the new account.
+
+## ADR-016 — Editors apply edits to the current row
+Editors hand the repository a function over the fields they show; the repository applies it to
+the row as stored at save time. Saving a snapshot would silently revert anything changed while
+the editor was open (a tick in the list, a synced edit) and, being newer, would win on every
+device.
+
 ## ADR-010 — Creator attribution stays (owner's decision pending)
 "Created by Mehran Sabzali" is deliberate, visible branding by the app's author, not leaked
 personal data (no e-mail or contact). Kept; flagged in `RELEASE_READINESS.md` for the owner to confirm.

@@ -34,6 +34,10 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import com.example.util.TaskBackupManager
+import com.example.util.BoundedRead
+import com.example.calendar.JalaliCalendar
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -73,10 +77,7 @@ fun SettingsScreen(state: AppState) {
         Column(Modifier.padding(start = 28.dp, end = 28.dp, bottom = 28.dp).widthIn(max = 980.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             AppearanceCard(state)
             SyncCard(state)
-            SectionCard("داده‌ها") {
-                Text("محل ذخیره: " + defaultDataDir().absolutePath, style = MaterialTheme.typography.bodyMedium)
-                Text("داده‌ها روی همین کامپیوتر ذخیره می‌شوند و با زدن «همگام‌سازی» با گوشی یکی می‌شوند.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            DataCard(state)
             SectionCard("میان‌برهای صفحه‌کلید") {
                 listOf(
                     "Ctrl+N" to "وظیفه جدید", "Ctrl+F" to "جستجو", "F5 یا Ctrl+R" to "همگام‌سازی",
@@ -168,6 +169,8 @@ private fun SyncCard(state: AppState) {
     var password by remember { mutableStateOf("") }
     var wipeOnSignOut by remember { mutableStateOf(false) }
     var info by remember { mutableStateOf<String?>(null) }
+    // Pending sign-out confirmation: the number of changes not yet uploaded.
+    var signOutUnsynced by remember { mutableStateOf<Int?>(null) }
 
     SectionCard("همگام‌سازی با گوشی (Firebase)") {
         Text(
@@ -210,20 +213,29 @@ private fun SyncCard(state: AppState) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = wipeOnSignOut, onCheckedChange = { wipeOnSignOut = it })
                 Text("هنگام خروج، داده‌های این کامپیوتر هم پاک شود", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                TextButton(onClick = { state.io { state.sync.signOut(wipeOnSignOut) } }) { Text("خروج از حساب", color = MaterialTheme.colorScheme.error) }
+                TextButton(onClick = { state.io { signOutUnsynced = state.sync.unsyncedChangeCount() } }) { Text("خروج از حساب", color = MaterialTheme.colorScheme.error) }
             }
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(email, { email = it }, label = { Text("ایمیل") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.weight(1f))
                 OutlinedTextField(password, { password = it }, label = { Text("رمز عبور") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.weight(1f))
             }
+            val otherOwner = remember(email) { if (email.contains('@')) state.sync.otherAccountDataOwner(email) else null }
+            otherOwner?.let { owner ->
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "داده‌های فعلی این کامپیوتر متعلق به حساب $owner است. با ورود به حساب دیگر، آن‌ها از این کامپیوتر برداشته می‌شوند (نسخه ابری آن حساب باقی می‌ماند) و اطلاعات حساب جدید دریافت می‌شود.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error
+                )
+            }
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // The password is dropped from memory as soon as the attempt succeeds.
                 Button(enabled = status.configured && email.isNotBlank() && password.isNotBlank(), onClick = {
-                    state.io { state.sync.signIn(email, password, createAccount = false).onSuccess { state.sync.syncNow() } }
+                    state.io { state.sync.signIn(email, password, createAccount = false).onSuccess { password = ""; state.sync.syncNow() } }
                 }) { Text("ورود و همگام‌سازی") }
                 OutlinedButton(enabled = status.configured && email.isNotBlank() && password.length >= 6, onClick = {
-                    state.io { state.sync.signIn(email, password, createAccount = true).onSuccess { state.sync.syncNow() } }
+                    state.io { state.sync.signIn(email, password, createAccount = true).onSuccess { password = ""; state.sync.syncNow() } }
                 }) { Text("ساخت حساب جدید") }
                 TextButton(enabled = status.configured && email.isNotBlank(), onClick = {
                     state.io { info = if (state.sync.sendPasswordReset(email).isSuccess) "لینک بازیابی رمز به ایمیل شما ارسال شد." else "ارسال ایمیل بازیابی ممکن نشد." }
@@ -239,11 +251,99 @@ private fun SyncCard(state: AppState) {
             Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
         }
     }
+
+    signOutUnsynced?.let { unsynced ->
+        AlertDialog(
+            onDismissRequest = { signOutUnsynced = null },
+            title = { Text("خروج از حساب") },
+            text = {
+                Column {
+                    if (unsynced > 0) {
+                        Text(
+                            fa("$unsynced تغییر هنوز به فضای ابری ارسال نشده است. پیش از خروج «همگام‌سازی» را بزنید؛ وگرنه این تغییرات فقط روی همین کامپیوتر می‌مانند") +
+                                if (wipeOnSignOut) " و با پاک‌شدن داده‌ها از بین می‌روند." else ".",
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        Spacer(Modifier.height(8.dp))
+                    }
+                    Text(if (wipeOnSignOut) "وظایف و یادداشت‌های این کامپیوتر پاک می‌شوند؛ نسخه ابری حساب دست نمی‌خورد." else "داده‌های این کامپیوتر باقی می‌مانند.")
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { signOutUnsynced = null; state.io { state.sync.signOut(wipeOnSignOut) } }) {
+                    Text("خروج", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                if (unsynced > 0) TextButton(onClick = { signOutUnsynced = null; state.syncNow() }) { Text("اول همگام‌سازی کن") }
+                else TextButton(onClick = { signOutUnsynced = null }) { Text("انصراف") }
+            }
+        )
+    }
 }
 
-private fun pickFile(): File? {
-    val dialog = FileDialog(null as Frame?, "انتخاب google-services.json", FileDialog.LOAD)
-    dialog.file = "*.json"
+private fun pickFile(): File? = chooseFile("انتخاب google-services.json", FileDialog.LOAD, "*.json")
+
+@Composable
+private fun DataCard(state: AppState) {
+    var info by remember { mutableStateOf<String?>(null) }
+    var pendingReplace by remember { mutableStateOf<File?>(null) }
+
+    fun import(file: File, replace: Boolean) = state.io {
+        info = runCatching {
+            val bytes = file.inputStream().use { BoundedRead.readAtMost(it, TaskBackupManager.MAX_BACKUP_BYTES) }
+                ?: throw IllegalArgumentException("فایل پشتیبان بیش از حد بزرگ است.")
+            state.repository.importBackup(bytes.decodeToString(), replace)
+        }.fold(
+            onSuccess = { r -> fa("${r.tasks} وظیفه و ${r.notes} یادداشت بازیابی شد" + if (replace) "؛ اطلاعات قبلی جایگزین شد." else ".") },
+            onFailure = { e -> (e as? IllegalArgumentException)?.message ?: "بازیابی ممکن نشد؛ فایل پشتیبان معتبر نیست." }
+        )
+    }
+
+    SectionCard("داده‌ها و پشتیبان‌گیری") {
+        Text("محل ذخیره: " + defaultDataDir().absolutePath, style = MaterialTheme.typography.bodyMedium)
+        Text(
+            "فایل پشتیبان همان قالب نسخه اندروید است؛ می‌توانید آن را بین گوشی و کامپیوتر جابه‌جا کنید.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = {
+                chooseFile("ذخیره فایل پشتیبان", FileDialog.SAVE, "GMTask-backup-${JalaliCalendar.now().formatNumeric(false).replace('/', '-')}.json")?.let { target ->
+                    val file = if (target.name.endsWith(".json", ignoreCase = true)) target else File(target.parentFile, target.name + ".json")
+                    state.io {
+                        info = runCatching { file.writeText(state.repository.exportBackup()) }
+                            .fold({ "پشتیبان ذخیره شد: ${file.name}" }, { "ذخیره فایل پشتیبان ممکن نشد." })
+                    }
+                }
+            }) { Text("گرفتن پشتیبان") }
+            OutlinedButton(onClick = { chooseFile("انتخاب فایل پشتیبان", FileDialog.LOAD, "*.json")?.let { import(it, replace = false) } }) {
+                Text("بازیابی (ادغام با داده‌های فعلی)")
+            }
+            TextButton(onClick = { pendingReplace = chooseFile("انتخاب فایل پشتیبان", FileDialog.LOAD, "*.json") }) {
+                Text("بازیابی و جایگزینی", color = MaterialTheme.colorScheme.error)
+            }
+        }
+        info?.let {
+            Spacer(Modifier.height(8.dp))
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+        }
+    }
+
+    pendingReplace?.let { file ->
+        AlertDialog(
+            onDismissRequest = { pendingReplace = null },
+            title = { Text("جایگزینی همه داده‌ها؟") },
+            text = { Text("همه وظایف و یادداشت‌های فعلی این کامپیوتر حذف و با محتوای «${file.name}» جایگزین می‌شوند. اگر وارد حساب هستید، این حذف در همگام‌سازی بعدی به گوشی هم می‌رسد.") },
+            confirmButton = { TextButton(onClick = { pendingReplace = null; import(file, replace = true) }) { Text("جایگزین کن", color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { TextButton(onClick = { pendingReplace = null }) { Text("انصراف") } }
+        )
+    }
+}
+
+private fun chooseFile(title: String, mode: Int, name: String): File? {
+    val dialog = FileDialog(null as Frame?, title, mode)
+    dialog.file = name
     dialog.isVisible = true
     return dialog.files.firstOrNull()
 }

@@ -81,4 +81,23 @@ class DesktopLogicTest {
         assertEquals(null, com.example.data.TaskCategories.parseHexColor("blue"))
         assertEquals(null, com.example.data.TaskCategories.parseHexColor(null))
     }
+
+    @Test
+    fun customCategoriesFromThePhoneAreListedAfterTheBuiltInOnes() {
+        val names = TaskFilters.categoryNames(tasks + t("gym", "1405/07/08", cat = "باشگاه") + t("gym2", "1405/07/09", cat = "باشگاه "))
+        assertEquals(com.example.data.TaskCategories.ALL_CATEGORIES.map { it.titleFa } + "باشگاه", names)
+    }
+
+    @Test
+    fun onlyOneRunningCopyPerDataFolder() {
+        val dir = java.nio.file.Files.createTempDirectory("gmtask-lock").toFile()
+        // Another process holding the lock (simulated with a second channel in this JVM).
+        val other = java.io.RandomAccessFile(java.io.File(dir, "gmtask.lock"), "rw").channel
+        val held = other.lock()
+        assertEquals(false, com.example.desktop.SingleInstance.acquire(dir))
+        held.release(); other.close()
+        assertEquals(true, com.example.desktop.SingleInstance.acquire(dir))
+        com.example.desktop.SingleInstance.release()
+        dir.deleteRecursively()
+    }
 }

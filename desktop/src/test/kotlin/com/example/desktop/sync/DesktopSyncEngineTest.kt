@@ -179,4 +179,62 @@ class DesktopSyncEngineTest {
         val data = mapOf("s" to "متن", "i" to 42L, "b" to true, "n" to null)
         assertEquals(data, FirestoreValues.decode(FirestoreValues.encode(data)))
     }
+
+    @Test
+    fun switchingAccountsNeverUploadsThePreviousAccountsData() {
+        assertTrue(a.sync.signIn("me@example.com", "secret1", createAccount = true).isSuccess)
+        a.repo.saveTask(TaskEntity(title = "synced", dueDateJalali = "1405/07/08"))
+        assertTrue(a.sync.syncNow().isSuccess)
+        a.repo.saveTask(TaskEntity(title = "pending", dueDateJalali = "1405/07/08"))
+        a.sync.signOut(wipeLocal = false)
+        assertEquals("me@example.com", a.sync.otherAccountDataOwner("other@example.com"))
+        assertNull(a.sync.otherAccountDataOwner("ME@example.com"))
+
+        assertTrue(a.sync.signIn("other@example.com", "secret2", createAccount = true).isSuccess)
+        assertTrue("previous account's rows leave this PC", a.store.allTasks().isEmpty())
+        assertTrue(a.sync.syncNow().isSuccess)
+        assertTrue("nothing reached the other account", cloud.docs.keys.none { it.startsWith("users/uid-2/") })
+        assertEquals(1, cloud.docs.keys.count { it.startsWith("users/uid-1/tasks/") })
+
+        // Back to the first account: its cloud copy comes down again.
+        assertTrue(a.sync.signIn("me@example.com", "secret1", createAccount = false).isSuccess)
+        assertTrue(a.sync.syncNow().isSuccess)
+        assertEquals(listOf("synced"), a.store.allTasks().map { it.title })
+    }
+
+    @Test
+    fun unsyncedChangesAreCountedForTheSignOutWarning() {
+        assertTrue(a.sync.signIn("me@example.com", "secret1", createAccount = true).isSuccess)
+        a.repo.saveTask(TaskEntity(title = "x", dueDateJalali = "1405/07/08"))
+        a.repo.saveNote(NoteEntity(title = "n", dateJalali = "1405/07/08", content = "c"))
+        assertEquals(2, a.sync.unsyncedChangeCount())
+        assertTrue(a.sync.syncNow().isSuccess)
+        assertEquals(0, a.sync.unsyncedChangeCount())
+        a.repo.deleteTask(a.store.allTasks().single())
+        assertEquals(1, a.sync.unsyncedChangeCount())
+    }
+
+    @Test
+    fun revokedSessionSignsOutButKeepsLocalData() {
+        signInBoth()
+        a.repo.saveTask(TaskEntity(title = "x", dueDateJalali = "1405/07/08"))
+        cloud.failNext = FirebaseException(400, "INVALID_REFRESH_TOKEN", "revoked")
+        now += 2 * 3_600_000L // token expired: the round refreshes it first
+        assertTrue(a.sync.syncNow().isFailure)
+        assertNull(a.sync.status.value.accountEmail)
+        assertEquals("نشست شما منقضی یا لغو شده است؛ دوباره وارد حساب شوید.", a.sync.status.value.message)
+        assertEquals(1, a.store.allTasks().size)
+    }
+
+    @Test
+    fun errorCodesAreReadFromEveryFirebaseErrorShape() {
+        assertEquals("INVALID_PASSWORD", FirebaseErrors.code("""{"error":{"code":400,"message":"INVALID_PASSWORD"}}""", 400))
+        assertEquals("WEAK_PASSWORD", FirebaseErrors.code("""{"error":{"code":400,"message":"WEAK_PASSWORD : Password should be at least 6 characters"}}""", 400))
+        assertEquals("INVALID_REFRESH_TOKEN", FirebaseErrors.code("""{"error":{"code":400,"message":"INVALID_REFRESH_TOKEN","status":"INVALID_ARGUMENT"}}""", 400))
+        assertEquals("PERMISSION_DENIED", FirebaseErrors.code("""{"error":{"code":403,"message":"Missing or insufficient permissions.","status":"PERMISSION_DENIED"}}""", 403))
+        assertEquals("HTTP_502", FirebaseErrors.code("<html>Bad gateway</html>", 502))
+        assertEquals("API_KEY_INVALID", FirebaseErrors.code("""{"error":{"code":400,"message":"API key not valid. Please pass a valid API key.","status":"INVALID_ARGUMENT","details":[{"@type":"type.googleapis.com/google.rpc.ErrorInfo","reason":"API_KEY_INVALID"}]}}""", 400))
+        assertEquals("API_KEY_ANDROID_APP_BLOCKED", FirebaseErrors.code("""{"error":{"code":403,"message":"Requests from this Android client application <empty> are blocked.","status":"PERMISSION_DENIED","details":[{"reason":"API_KEY_ANDROID_APP_BLOCKED"}]}}""", 403))
+        assertEquals("NOT_FOUND", FirebaseErrors.code("""{"error":{"code":404,"message":"The database (default) does not exist for project p","status":"NOT_FOUND"}}""", 404))
+    }
 }

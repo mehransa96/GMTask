@@ -110,7 +110,7 @@ fun NotesScreen(state: AppState) {
             VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             NoteEditor(
                 note = n,
-                onSave = { saved -> state.io { state.repository.saveNote(saved) }; editing = null },
+                onSave = { edit -> state.io { state.repository.saveNoteEdits(n, edit) }; editing = null },
                 onDelete = { state.io { state.repository.deleteNote(n) }; editing = null },
                 onClose = { editing = null },
                 modifier = Modifier.width(440.dp).fillMaxHeight()
@@ -147,7 +147,7 @@ private fun NoteCard(note: NoteEntity, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun NoteEditor(note: NoteEntity, onSave: (NoteEntity) -> Unit, onDelete: () -> Unit, onClose: () -> Unit, modifier: Modifier) {
+private fun NoteEditor(note: NoteEntity, onSave: (edit: (NoteEntity) -> NoteEntity) -> Unit, onDelete: () -> Unit, onClose: () -> Unit, modifier: Modifier) {
     var title by remember(note.id, note.syncId) { mutableStateOf(note.title) }
     var content by remember(note.id, note.syncId) { mutableStateOf(note.content) }
     var tags by remember(note.id, note.syncId) { mutableStateOf(note.tags) }
@@ -155,7 +155,8 @@ private fun NoteEditor(note: NoteEntity, onSave: (NoteEntity) -> Unit, onDelete:
     var date by remember(note.id, note.syncId) { mutableStateOf(JalaliDate.parse(note.dateJalali) ?: JalaliCalendar.now()) }
     fun save() {
         if (content.isBlank() && title.isBlank()) return
-        onSave(note.copy(title = title.trim(), content = content.trim(), tags = tags.trim(), tagColorHex = color, dateJalali = date.formatNumeric(false)))
+        val t = title.trim(); val c = content.trim(); val g = tags.trim(); val col = color; val d = date.formatNumeric(false)
+        onSave { current -> current.copy(title = t, content = c, tags = g, tagColorHex = col, dateJalali = d) }
     }
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = modifier.onPreviewKeyEvent { e ->
         when {

@@ -149,21 +149,20 @@ class FirebaseSyncManager private constructor(
     private suspend fun onSignedIn(uid: String) {
         val prefs = context.syncDataStore.data.first()
         val previousUid = prefs[KEY_LAST_UID].orEmpty()
-        if (previousUid != uid) {
-            context.syncDataStore.edit {
-                it[KEY_LAST_UID] = uid
-                it.remove(cursorKey(COLLECTION_TASKS))
-                it.remove(cursorKey(COLLECTION_NOTES))
-            }
-            if (previousUid.isEmpty()) {
-                // First account on this device: upload everything that was created offline.
+        when (AccountSwitch.decide(previousUid, uid)) {
+            // First account on this device: upload everything that was created offline.
+            AccountSwitch.FIRST_ACCOUNT -> {
                 db.withTransaction {
                     taskDao.markAllDirty()
                     noteDao.markAllDirty()
                 }
+                bindAccount(uid)
             }
-            // On a switch between two accounts local rows are NOT bulk-uploaded to the new
-            // account; that would leak one account's data into another.
+            AccountSwitch.SAME_ACCOUNT -> Unit
+            // The local rows belong to the previous account (its cloud copy stays intact).
+            // Keeping them would upload their pending changes, and any later edit, into this
+            // account; this account starts from its own full download instead.
+            AccountSwitch.OTHER_ACCOUNT -> dropPreviousAccountData(uid)
         }
         if (prefs[KEY_AUTO_SYNC] ?: true) startRealtimeListeners(uid)
         scheduler.requestSync()
@@ -184,6 +183,34 @@ class FirebaseSyncManager private constructor(
 
     /** Local data changed; upload soon (debounced, survives process death). */
     override suspend fun <T> withSyncLock(block: suspend () -> T): T = mutex.withLock { block() }
+
+    private suspend fun bindAccount(uid: String) {
+        context.syncDataStore.edit {
+            it[KEY_LAST_UID] = uid
+            it.remove(cursorKey(COLLECTION_TASKS))
+            it.remove(cursorKey(COLLECTION_NOTES))
+        }
+    }
+
+    /**
+     * Removes the previous account's rows from this device (not from its cloud space) and binds
+     * the device to [uid], both under the sync lock so no round sees the old rows or the old
+     * cursors with the new account.
+     */
+    private suspend fun dropPreviousAccountData(uid: String) = mutex.withLock {
+        val tasks = taskDao.getAllTasksSync()
+        db.withTransaction {
+            taskDao.deleteAllTasks()
+            noteDao.deleteAllNotes()
+            tombstoneDao.deleteAll()
+            db.aiChatDao().clearAllMessages()
+            db.aiMemoryDao().clearAllMemories()
+        }
+        bindAccount(uid)
+        _syncStatus.update { it.copy(message = "داده‌های حساب قبلی از این دستگاه برداشته شد؛ اطلاعات این حساب دریافت می‌شود.") }
+        // Cancels their reminders and refreshes the widget.
+        listener.onRemoteTasksApplied(saved = emptyList(), deleted = tasks)
+    }
 
     /**
      * Forgets which account this device was syncing with. Call inside [withSyncLock] after the

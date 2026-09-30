@@ -117,4 +117,70 @@ class DesktopRepositoryTest {
         store.setSetting("k", null)
         assertNull(store.getSetting("k"))
     }
+
+    @Test
+    fun editorChangesApplyToTheCurrentRowNotTheSnapshot() {
+        val id = repo.saveTask(TaskEntity(title = "old", dueDateJalali = "1405/07/08"))
+        val snapshot = store.taskById(id)!!
+        now += 10
+        repo.setCompleted(snapshot, true) // ticked in the list while the editor is open
+        now += 10
+        repo.saveEdits(snapshot) { it.copy(title = "new") }
+        val saved = store.taskById(id)!!
+        assertEquals("new", saved.title)
+        assertTrue("completion made meanwhile survives the editor's save", saved.isCompleted)
+        assertTrue(saved.updatedAt > snapshot.updatedAt)
+    }
+
+    @Test
+    fun editingATaskDeletedMeanwhileRestoresItWithoutItsTombstone() {
+        val id = repo.saveTask(TaskEntity(title = "t", dueDateJalali = "1405/07/08"))
+        val snapshot = store.taskById(id)!!
+        repo.deleteTask(snapshot)
+        assertEquals(1, store.tombstones().size)
+        repo.saveEdits(snapshot) { it.copy(title = "kept") }
+        assertEquals(listOf("kept"), store.allTasks().map { it.title })
+        assertEquals(snapshot.syncId, store.allTasks().single().syncId)
+        assertTrue(store.tombstones().isEmpty())
+    }
+
+    @Test
+    fun backupRoundTripsInTheAndroidFormatAndMergesBySyncId() {
+        val root = repo.saveTask(TaskEntity(title = "series", dueDateJalali = "1405/07/08", recurrence = TaskRecurrence.DAILY))
+        repo.setCompleted(store.taskById(root)!!, true) // creates the next occurrence (child)
+        repo.saveNote(NoteEntity(title = "n", dateJalali = "1405/07/08", content = "c"))
+        val json = repo.exportBackup()
+        assertTrue(json.contains("\"version\": ${com.example.util.TaskBackupManager.BACKUP_VERSION}"))
+
+        val other = DesktopStore(File(dir, "other.db"))
+        val otherRepo = DesktopRepository(other, clock = { now }, today = { JalaliDate(1405, 7, 8) })
+        assertEquals(DesktopRepository.ImportResult(2, 1), otherRepo.importBackup(json, replaceExisting = false))
+        val child = other.allTasks().single { it.parentRecurringTaskId != null }
+        assertEquals(other.allTasks().single { it.parentRecurringTaskId == null }.id, child.parentRecurringTaskId)
+        assertTrue("imported rows are uploaded on the next sync", other.allTasks().all { it.isDirty })
+
+        // Importing the same file again updates instead of duplicating.
+        otherRepo.importBackup(json, replaceExisting = false)
+        assertEquals(2, other.allTasks().size)
+        assertEquals(1, other.allNotes().size)
+        other.close()
+    }
+
+    @Test
+    fun replacingFromBackupDeletesTheRestWithTombstones() {
+        repo.saveTask(TaskEntity(title = "keep", dueDateJalali = "1405/07/08"))
+        val json = repo.exportBackup()
+        repo.saveTask(TaskEntity(title = "extra", dueDateJalali = "1405/07/08"))
+        val extra = store.allTasks().single { it.title == "extra" }
+        repo.importBackup(json, replaceExisting = true)
+        assertEquals(listOf("keep"), store.allTasks().map { it.title })
+        assertEquals(listOf(extra.syncId), store.tombstones().map { it.syncId })
+    }
+
+    @Test
+    fun invalidBackupIsRejectedWithAPersianMessage() {
+        val e = runCatching { repo.importBackup("not json", replaceExisting = false) }.exceptionOrNull()
+        assertTrue(e is IllegalArgumentException)
+        assertTrue(runCatching { repo.importBackup("{\"tasks\": []}", replaceExisting = true) }.isFailure)
+    }
 }
