@@ -42,14 +42,14 @@ class AppLockInstrumentedTest {
     private fun waitVisible(m: androidx.compose.ui.test.SemanticsMatcher) = compose.waitUntil(timeoutMs) { visible(m) }
 
     @Before
-    fun enableLock() = runBlocking {
+    fun enableLock(): Unit = runBlocking {
         container.preferences.setBiometricLockEnabled(true)
         container.preferences.setAutoLockTimeoutMinutes(0)
         lock.lockNow()
     }
 
     @After
-    fun disableLock() = runBlocking {
+    fun disableLock(): Unit = runBlocking {
         container.preferences.setBiometricLockEnabled(false)
         lock.unlock()
         shell("locksettings clear --old $PIN")
