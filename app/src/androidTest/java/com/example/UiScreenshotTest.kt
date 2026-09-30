@@ -24,6 +24,8 @@ import com.example.data.NoteEntity
 import com.example.data.TaskEntity
 import com.example.data.TaskPriority
 import com.example.ui.MainTab
+import com.example.ui.theme.ThemePalettes
+import com.example.ui.theme.ThemePreset
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertTrue
@@ -32,7 +34,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.ByteArrayOutputStream
-import java.io.FileOutputStream
 
 /**
  * Renders every primary screen (and settings) on the device and stores downscaled JPEGs under
@@ -81,6 +82,7 @@ class UiScreenshotTest {
         seededTasks.forEach { container.taskRepository.getTaskById(it.id)?.let { t -> container.taskRepository.deleteTask(t) } }
         seededNoteId?.let { container.taskRepository.deleteNoteById(it) }
         container.preferences.setDarkTheme(false)
+        container.preferences.setThemePreset(ThemePreset.DEFAULT)
     }
 
     private val timeoutMs = 15_000L
@@ -103,11 +105,10 @@ class UiScreenshotTest {
     }
 
     /** Captures the main window, checks it is not blank, and stores it for review. */
-    private fun capture(name: String) {
+    private fun capture(name: String, width: Int = 432) {
         settle()
         val bitmap = compose.onAllNodes(isRoot())[0].captureToImage().asAndroidBitmap()
         assertTrue("$name rendered a blank screen", distinctColours(bitmap) > 8)
-        val width = 432
         val scaled = Bitmap.createScaledBitmap(bitmap, width, bitmap.height * width / bitmap.width, true)
         val bytes = ByteArrayOutputStream().also { scaled.compress(Bitmap.CompressFormat.JPEG, 72, it) }.toByteArray()
         store("$name.jpg", bytes)
@@ -125,12 +126,11 @@ class UiScreenshotTest {
     private fun store(fileName: String, bytes: ByteArray) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
         val automation = instrumentation.uiAutomation
-        automation.executeShellCommand("mkdir -p $DIR").close()
-        val fds = automation.executeShellRwCommand("sh -c 'cat > $DIR/$fileName'")
-        FileOutputStream(fds[1].fileDescriptor).use { it.write(bytes) }
-        fds[1].close()
-        ParcelFileDescriptor.AutoCloseInputStream(fds[0]).use { it.readBytes() } // wait for completion
-        fds[2].close()
+        ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand("mkdir -p $DIR")).use { it.readBytes() }
+        // [stdout, stdin]; closing stdin ends `cat`, reading stdout to EOF waits for it.
+        val fds = automation.executeShellCommandRw("sh -c 'cat > $DIR/$fileName'")
+        ParcelFileDescriptor.AutoCloseOutputStream(fds[1]).use { it.write(bytes) }
+        ParcelFileDescriptor.AutoCloseInputStream(fds[0]).use { it.readBytes() }
     }
 
     private fun captureAllScreens(mode: String) {
@@ -154,6 +154,22 @@ class UiScreenshotTest {
         captureAllScreens("light")
         runBlocking { container.preferences.setDarkTheme(true) }
         captureAllScreens("dark")
+    }
+
+    @Test
+    fun everyThemePresetInLightAndDark() {
+        passWelcomeIfShown()
+        compose.waitUntil(timeoutMs) { compose.onAllNodes(tab(MainTab.TASKS)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(tab(MainTab.TASKS)).performClick()
+        for (preset in ThemePalettes.fixed) {
+            for (dark in listOf(false, true)) {
+                runBlocking {
+                    container.preferences.setThemePreset(preset)
+                    container.preferences.setDarkTheme(dark)
+                }
+                capture("theme_${preset.id}_${if (dark) "dark" else "light"}", width = 300)
+            }
+        }
     }
 
     private companion object {

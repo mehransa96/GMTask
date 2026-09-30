@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.activity.viewModels
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -79,7 +80,10 @@ class MainActivity : FragmentActivity() {
         if (savedInstanceState == null) handleLaunchIntent(intent)
 
         setContent {
-            val isDarkTheme by appViewModel.isDarkTheme.collectAsStateWithLifecycle()
+            val themeMode by appViewModel.themeMode.collectAsStateWithLifecycle()
+            val themePreset by appViewModel.themePreset.collectAsStateWithLifecycle()
+            val pureBlack by appViewModel.pureBlack.collectAsStateWithLifecycle()
+            val isDarkTheme = themeMode.isDark(systemDark = isSystemInDarkTheme())
             val launchAction by appViewModel.launchAction.collectAsStateWithLifecycle()
             val isSecureScreenEnabled by appViewModel.isSecureScreenEnabled.collectAsStateWithLifecycle()
             val isAppUnlocked by appViewModel.isAppUnlocked.collectAsStateWithLifecycle()
@@ -220,7 +224,7 @@ class MainActivity : FragmentActivity() {
                 if (isLocked) triggerAuthentication()
             }
 
-            TaskyarTheme(darkTheme = isDarkTheme) {
+            TaskyarTheme(darkTheme = isDarkTheme, preset = themePreset, pureBlack = pureBlack) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
