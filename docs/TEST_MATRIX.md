@@ -34,7 +34,8 @@ Firestore emulator, or the Android emulator in the CI job `instrumented`, API 34
 | App lock (locked shell composes no content, survives recreation, relocks after background; never locks out a device without credentials) | `AppLockInstrumentedTest` (temporary device PIN) | Android emulator | Runs |
 | Other Compose flows (edit/complete/undo, recurrence, reminders UI, backup UI) | — | Device | **Gap** — not automated yet |
 | Accessibility (semantics, touch targets, font scale) | — | Device | **Gap** — manual review + custom actions added |
-| Reminder rescheduling after reboot / timezone change (broadcast receivers), biometric prompt itself | — | Device | **Gap** |
+| Reminder rescheduling on time-zone / clock / date change and boot (receiver registration, wall-clock shift, lost job restored) | `TimeChangeInstrumentedTest` | Android emulator | Runs |
+| Delivery of the real system broadcasts (protected; only the OS can send them), biometric prompt itself | — | Device | **Gap** |
 | Release build / R8 | `release.yml` (`assembleRelease`) | CI | Runs on release dispatch |
 
 Commands: `./gradlew :app:testDebugUnitTest`; `./gradlew :app:connectedDebugAndroidTest` (device);
