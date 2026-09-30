@@ -488,9 +488,9 @@ fun TaskCrudScreen(
                                 )
                                 Text(
                                     text = if (state.searchQuery.isNotEmpty() || state.selectedCategory != null)
-                                        "هیچ وظیفه‌ای مطابق با این فیلترها یافت نشد."
+                                        stringResource(R.string.task_crud_screen_14)
                                     else
-                                        "هنوز هیچ وظیفه‌ای ثبت نشده است.",
+                                        stringResource(R.string.task_crud_screen_15),
                                     style = MaterialTheme.typography.bodyLarge,
                                     fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant

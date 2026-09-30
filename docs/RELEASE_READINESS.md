@@ -23,7 +23,7 @@ Classification: **Verified** (evidence exists) · **Limitation** (known, non-blo
 | Secret handling | Verified in review | no production AI key in release; user keys Keystore-encrypted |
 | App lock (cold start, background, rotation) | Verified | `AppLockInstrumentedTest` on the emulator; policy `AutoLockPolicyTest` |
 | Accessibility | Limitation | TalkBack actions on task cards; full audit needs a device |
-| Localization to resources | Open | system surfaces and ~470 screen texts (static, labels, content descriptions, templated) in `strings.xml`; ~580 Persian literals remain in UI code (ViewModel messages, snackbars, AI prompts, data lists) |
+| Localization to resources | Open | system surfaces, ~610 screen texts and the task/settings ViewModel messages in `strings.xml`; ~410 Persian literals remain in UI code (data lists such as categories and advice cards, assistant replies built in `AssistantViewModel`, AI prompts) |
 | Design tokens | Limitation | colours are tokenised in the theme; 13 feature literals remain (heatmap scale, brand gradient) |
 | Google sign-in | Open (blocked on web client id) | removed from UI until implemented |
 | Creator attribution | Owner decision | "Created by Mehran Sabzali" kept as branding (ADR-010) |

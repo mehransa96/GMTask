@@ -177,7 +177,7 @@ internal fun ImportStrategyDialog(
         title = { Text(stringResource(R.string.backup_settings_12)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val found = if (noteCount > 0) "$taskCount وظیفه و $noteCount یادداشت" else "$taskCount وظیفه"
+                val found = if (noteCount > 0) stringResource(R.string.backup_settings_15, taskCount, noteCount) else stringResource(R.string.settings_view_05, taskCount)
                 Text(
                     com.example.calendar.PersianText.toPersianDigits("$found در فایل پشتیبان شناسایی شد."),
                     fontWeight = FontWeight.Bold,
@@ -196,7 +196,7 @@ internal fun ImportStrategyDialog(
                 ) {
                     Icon(Icons.Default.DeleteSweep, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(if (noteCount > 0) "جایگزینی کامل (حذف وظایف و یادداشت‌های فعلی)" else "جایگزینی کامل (حذف وظایف فعلی)")
+                    Text(if (noteCount > 0) stringResource(R.string.backup_settings_16) else stringResource(R.string.backup_settings_17))
                 }
             }
         },

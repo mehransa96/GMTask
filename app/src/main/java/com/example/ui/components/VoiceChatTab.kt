@@ -123,8 +123,8 @@ fun VoiceChatTab(
             Spacer(Modifier.width(8.dp))
             Text(
                 when (ttsReady) {
-                    false -> "خواندن بلند پاسخ: صدای فارسی روی این دستگاه نصب نیست"
-                    else -> "خواندن بلند پاسخ"
+                    false -> stringResource(R.string.voice_chat_tab_06)
+                    else -> stringResource(R.string.voice_chat_tab_07)
                 },
                 style = MaterialTheme.typography.bodySmall
             )
@@ -139,7 +139,7 @@ fun VoiceChatTab(
             ) {
                 Column(Modifier.padding(12.dp)) {
                     Text(
-                        if (mine) "شما" else "دستیار",
+                        if (mine) stringResource(R.string.voice_chat_tab_08) else stringResource(R.string.voice_chat_tab_09),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold
                     )

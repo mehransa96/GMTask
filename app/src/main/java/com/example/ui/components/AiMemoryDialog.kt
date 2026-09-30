@@ -296,7 +296,7 @@ fun AiMemoryDialog(
         AlertDialog(
             onDismissRequest = { showAddEditSheet = false },
             title = {
-                Text(if (editingMemory == null) "افزودن شناخت به حافظه" else "ویرایش نکته حافظه")
+                Text(if (editingMemory == null) stringResource(R.string.ai_memory_dialog_19) else stringResource(R.string.ai_memory_dialog_20))
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

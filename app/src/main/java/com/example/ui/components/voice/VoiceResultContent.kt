@@ -141,7 +141,7 @@ internal fun VoiceDraftPreview(
                 )
                 if (draft.time != null) {
                     DraftChip(
-                        text = if (draft.hasAlarm) "یادآور روشن" else "یادآور خاموش",
+                        text = if (draft.hasAlarm) stringResource(R.string.voice_result_content_15) else stringResource(R.string.voice_result_content_16),
                         onClickLabel = stringResource(R.string.voice_result_content_11),
                         onTap = onToggleAlarm,
                         leading = {

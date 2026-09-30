@@ -170,7 +170,7 @@ internal fun CategoryFilterRow(
             onClick = onToggleSortByCategory,
             label = {
                 Text(
-                    text = if (isSortedByCategory) "مرتب‌شده با دسته‌بندی" else "مرتب‌سازی دسته‌ای",
+                    text = if (isSortedByCategory) stringResource(R.string.task_list_filters_03) else stringResource(R.string.task_list_filters_04),
                     fontSize = 11.5.sp,
                     fontWeight = if (isSortedByCategory) FontWeight.Bold else FontWeight.Normal
                 )

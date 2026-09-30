@@ -202,7 +202,7 @@ fun DailyPulseWidget(
                     ) {
                         Icon(
                             imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                            contentDescription = if (isExpanded) "کوچک کردن" else "جزئیات",
+                            contentDescription = if (isExpanded) stringResource(R.string.daily_pulse_widget_07) else stringResource(R.string.daily_pulse_widget_08),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp)
                         )

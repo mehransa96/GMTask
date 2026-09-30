@@ -157,10 +157,10 @@ fun FirebaseCloudSyncCard(
                 ) {
                     Text(
                         text = when (syncStatus.state) {
-                            SyncState.SYNCING -> "در حال هماهنگی..."
-                            SyncState.SUCCESS -> "متصل و به‌روز"
-                            SyncState.ERROR -> "خطا در اتصال"
-                            SyncState.IDLE -> "آماده اتصال"
+                            SyncState.SYNCING -> stringResource(R.string.firebase_cloud_sync_card_13)
+                            SyncState.SUCCESS -> stringResource(R.string.firebase_cloud_sync_card_14)
+                            SyncState.ERROR -> stringResource(R.string.firebase_cloud_sync_card_15)
+                            SyncState.IDLE -> stringResource(R.string.firebase_cloud_sync_card_16)
                         },
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -213,9 +213,9 @@ fun FirebaseCloudSyncCard(
                         )
                         Text(
                             text = when {
-                                !syncStatus.isCloudAvailable -> "سرویس ابری در این نسخه فعال نیست"
+                                !syncStatus.isCloudAvailable -> stringResource(R.string.firebase_cloud_sync_card_17)
                                 syncStatus.isSignedIn -> syncStatus.accountLabel.ifBlank { "حساب فعال" }
-                                else -> "برای همگام‌سازی، از بخش بالا وارد حساب شوید"
+                                else -> stringResource(R.string.firebase_cloud_sync_card_18)
                             },
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -314,7 +314,7 @@ fun FirebaseCloudSyncCard(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = if (syncStatus.state == SyncState.SYNCING) "در حال اتصال..." else "همگام‌سازی اکنون",
+                        text = if (syncStatus.state == SyncState.SYNCING) stringResource(R.string.firebase_cloud_sync_card_19) else stringResource(R.string.firebase_cloud_sync_card_20),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
                     )

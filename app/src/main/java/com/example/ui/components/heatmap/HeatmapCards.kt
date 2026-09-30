@@ -165,8 +165,8 @@ internal fun HeatmapEmptyCard(unplacedCount: Int, modifier: Modifier = Modifier)
                 Text(stringResource(R.string.heatmap_cards_03), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Text(
                     text = buildString {
-                        append("برای وظایف خود ساعتی بین ۸ صبح تا ۱۰ شب تعیین کنید تا الگوی هفتگی شما اینجا نمایش داده شود.")
-                        if (unplacedCount > 0) append(" ${fa(unplacedCount)} وظیفه ساعت ندارد یا خارج از این بازه است.")
+                        append(stringResource(R.string.heatmap_cards_15))
+                        if (unplacedCount > 0) append(stringResource(R.string.heatmap_cards_16, fa(unplacedCount)))
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -184,10 +184,10 @@ internal fun CellInspectorCard(
     modifier: Modifier = Modifier
 ) {
     val (statusBadge, badgeColor) = when {
-        cell.isPeak -> "اوج فعالیت" to UrgentRed
-        cell.intensity >= 3 -> "پرکار" to PrimaryBlue
-        cell.intensity >= 1 -> "فعالیت منظم" to LowEmerald
-        else -> "بازه آزاد" to MaterialTheme.colorScheme.onSurfaceVariant
+        cell.isPeak -> stringResource(R.string.heatmap_cards_17) to UrgentRed
+        cell.intensity >= 3 -> stringResource(R.string.heatmap_cards_18) to PrimaryBlue
+        cell.intensity >= 1 -> stringResource(R.string.heatmap_cards_19) to LowEmerald
+        else -> stringResource(R.string.heatmap_cards_20) to MaterialTheme.colorScheme.onSurfaceVariant
     }
 
     Card(
@@ -297,7 +297,7 @@ private fun InspectorTaskRow(task: TaskEntity, onTaskClick: ((TaskEntity) -> Uni
         ) {
             Icon(
                 imageVector = if (task.isCompleted) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                contentDescription = if (task.isCompleted) "انجام‌شده" else "انجام‌نشده",
+                contentDescription = if (task.isCompleted) stringResource(R.string.heatmap_cards_21) else stringResource(R.string.heatmap_cards_22),
                 tint = if (task.isCompleted) LowEmerald else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(16.dp)
             )

@@ -5,8 +5,8 @@
 - Device tests for reminders (scheduling and notification worker), the home-screen widget and
   the app lock now run on an Android emulator in CI; time-zone, clock and boot rescheduling
   of reminders too (26 instrumented tests).
-- About 470 on-screen texts, labels and accessibility descriptions moved from code to
-  `strings.xml` (groundwork for translations).
+- About 610 on-screen texts, labels, accessibility descriptions and task/settings messages
+  moved from code to `strings.xml` (groundwork for translations).
 
 ## 1.0.0 — 2026-09-29
 

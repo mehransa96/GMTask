@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.example.R
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -369,9 +372,9 @@ fun TaskListView(
                     state.isEmpty -> {
                         val searching = query.search.isNotBlank()
                         EmptyTasksState(
-                            title = if (searching) "هیچ نتیجه‌ای یافت نشد" else "وظیفه‌ای ثبت نشده است",
-                            subtitle = if (searching) "عبارت جستجوی دیگری را امتحان کنید" else "با دکمه زیر اولین وظیفه خود را اضافه کنید",
-                            actionText = if (searching) null else "افزودن وظیفه جدید",
+                            title = if (searching) stringResource(R.string.task_list_view_01) else stringResource(R.string.task_list_view_02),
+                            subtitle = if (searching) stringResource(R.string.task_list_view_03) else stringResource(R.string.task_list_view_04),
+                            actionText = if (searching) null else stringResource(R.string.task_edit_dialog_20),
                             onActionClick = if (searching) null else onAddNewTask
                         )
                     }

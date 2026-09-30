@@ -336,11 +336,11 @@ fun AiProviderSettingsScreen(
                     )
                     Text(
                         text = when (selectedProvider) {
-                            AiProviderType.GEMINI -> "اتصال رسمی به Google Gemini (پشتیبانی از API Key رایگان Google AI Studio یا اشتراک توسعه‌دهنده)."
-                            AiProviderType.OPENAI -> "اتصال مستقیم به سرورهای OpenAI با فرمت چت استاندارد (سازگار با کلید‌های اختصاصی sk-...). "
-                            AiProviderType.OPENROUTER -> "دسترسی یکپارچه به صدها مدل مانند Claude 3.5 Sonnet، DeepSeek R1، Llama 3.3 و Qwen با یک کلید واحد."
-                            AiProviderType.CLAUDE_COMPATIBLE -> "اتصال مستقیم به موتور قدرتمند هوش مصنوعی شرکت Anthropic (Claude Messages API)."
-                            AiProviderType.CUSTOM_OPENAI -> "اتصال به هر سرور محلی (مانند Ollama، vLLM، LocalAI) یا درگاه پراکسی سفارشی سازگار با استاندارد OpenAI."
+                            AiProviderType.GEMINI -> stringResource(R.string.ai_provider_settings_screen_15)
+                            AiProviderType.OPENAI -> stringResource(R.string.ai_provider_settings_screen_16)
+                            AiProviderType.OPENROUTER -> stringResource(R.string.ai_provider_settings_screen_17)
+                            AiProviderType.CLAUDE_COMPATIBLE -> stringResource(R.string.ai_provider_settings_screen_18)
+                            AiProviderType.CUSTOM_OPENAI -> stringResource(R.string.ai_provider_settings_screen_19)
                         },
                         style = MaterialTheme.typography.bodySmall,
                         fontSize = 11.5.sp,
@@ -386,11 +386,11 @@ fun AiProviderSettingsScreen(
                     placeholder = {
                         Text(
                             when (selectedProvider) {
-                                AiProviderType.GEMINI -> "کلید Gemini (مثال: AIzaSy...)"
-                                AiProviderType.OPENAI -> "کلید OpenAI (مثال: sk-proj-...)"
-                                AiProviderType.OPENROUTER -> "کلید OpenRouter (مثال: sk-or-v1-...)"
-                                AiProviderType.CLAUDE_COMPATIBLE -> "کلید Anthropic (مثال: sk-ant-api...)"
-                                AiProviderType.CUSTOM_OPENAI -> "کلید اختصاصی سرور سفارشی..."
+                                AiProviderType.GEMINI -> stringResource(R.string.ai_provider_settings_screen_20)
+                                AiProviderType.OPENAI -> stringResource(R.string.ai_provider_settings_screen_21)
+                                AiProviderType.OPENROUTER -> stringResource(R.string.ai_provider_settings_screen_22)
+                                AiProviderType.CLAUDE_COMPATIBLE -> stringResource(R.string.ai_provider_settings_screen_23)
+                                AiProviderType.CUSTOM_OPENAI -> stringResource(R.string.ai_provider_settings_screen_24)
                             },
                             fontSize = 12.sp
                         )
@@ -406,7 +406,7 @@ fun AiProviderSettingsScreen(
                         IconButton(onClick = { isPasswordVisible = !isPasswordVisible }) {
                             Icon(
                                 imageVector = if (isPasswordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                contentDescription = if (isPasswordVisible) "مخفی کردن کلید" else "نمایش کلید"
+                                contentDescription = if (isPasswordVisible) stringResource(R.string.ai_provider_settings_screen_25) else stringResource(R.string.ai_provider_settings_screen_26)
                             )
                         }
                     },
@@ -689,7 +689,7 @@ fun AiProviderSettingsScreen(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        if (isActiveSelected) "به‌روزرسانی و فعال" else "ذخیره و فعال‌سازی",
+                        if (isActiveSelected) stringResource(R.string.ai_provider_settings_screen_27) else stringResource(R.string.ai_provider_settings_screen_28),
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.Bold
                     )
