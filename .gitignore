@@ -21,3 +21,12 @@ debug.keystore
 firestore-tests/node_modules/
 firestore-debug.log
 firestore-tests/firestore-debug.log
+
+# Desktop (Windows) app build output
+desktop/build/
+desktop/.gradle/
+desktop/.kotlin/
+
+# Firebase project config is injected by CI from the GOOGLE_SERVICES_JSON secret, never committed
+app/google-services.json
+desktop/src/main/resources/firebase-config.json

@@ -38,7 +38,15 @@ Firestore emulator, or the Android emulator in the CI job `instrumented`, API 34
 | Delivery of the real system broadcasts (protected; only the OS can send them), biometric prompt itself | — | Device | **Gap** |
 | Theme presets: contrast (text, accents, outlines) and distinct selected containers, light/dark/black | `ThemePalettesTest` | JVM | Runs |
 | Every screen renders (light, dark, every preset) + screenshots for review | `UiScreenshotTest` | Android emulator (Pixel 6) | Runs |
+| Desktop storage and write path (stamps, tombstones, recurring next occurrence, notes) | `DesktopRepositoryTest` | JVM | Runs |
+| Desktop sync (push/pull, deletions, conflicts, paging, account switch, errors) against an in-memory Firebase | `DesktopSyncEngineTest` | JVM | Runs |
+| Desktop sync against the real Auth + Firestore emulators with `firestore.rules`; two installs converge | `EmulatorSyncTest` | Emulator | Runs (CI job `firestore-rules`) |
+| Desktop smart lists, search, grouping, reports, reminders | `DesktopLogicTest` | JVM | Runs |
+| Every desktop screen renders (light, dark, presets) + screenshots | `DesktopScreenshotTest` | JVM (headless) | Runs (CI job `desktop`) |
+| Windows installers (MSI, EXE, portable) | `windows-package` / release `windows` job | Windows runner | Runs |
+| Android ↔ Windows sync on real devices with a real Firebase project | — | Devices | **Gap** — needs the owner's Firebase project |
 | Release build / R8 | `release.yml` (`assembleRelease`) | CI | Runs on release dispatch |
 
 Commands: `./gradlew :app:testDebugUnitTest`; `./gradlew :app:connectedDebugAndroidTest` (device);
-`cd firestore-tests && npm ci && npm test` (Java 11+).
+`cd firestore-tests && npm ci && npm test` (Java 11+);
+`./gradlew -p desktop test` (Windows app); `cd firestore-tests && npm run test:desktop` (desktop sync on the emulators).

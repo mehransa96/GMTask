@@ -70,6 +70,27 @@ reserved for meaning (priority, category, done, holiday, provider branding). Pre
 preset id and mode as strings; unknown ids fall back to the default, so removing a preset never
 breaks a stored setting.
 
+## ADR-013 — Windows app: Compose Desktop sharing the Android domain code
+The Windows app (`desktop/`) is a separate Gradle build with Compose Multiplatform Desktop, so
+the Android build and its dependencies are untouched. It compiles the platform-free Android
+sources directly (entities, Jalali calendar and holidays, recurrence, sync wire format and
+conflict resolver, theme palettes) instead of copying them, so both apps keep one set of rules;
+shared files must stay free of `android.*` imports (the desktop compile enforces it). Room
+annotations resolve to no-op stubs on desktop; storage is plain SQLite with the same columns.
+Packaging uses jpackage via the Compose plugin (MSI, EXE, portable folder) with a bundled JRE,
+built on a Windows runner.
+
+## ADR-014 — Desktop cloud sync over Firebase REST, same protocol as Android
+There is no official Firebase SDK for desktop JVM, so the Windows app uses the public REST APIs
+(Identity Toolkit e-mail/password sign-in, Secure Token refresh, Firestore `commit`/`runQuery`)
+with the same data layout, dirty flags, tombstones, cursor overlap and last-write-wins resolver
+as `FirebaseSyncManager`. Writes set `serverUpdatedAt` with a server `REQUEST_TIME` transform so
+the unchanged `firestore.rules` accept them; this is tested against the real Auth and Firestore
+emulators (`EmulatorSyncTest`). Sync runs only when the user presses Sync (or F5/Ctrl+R), as
+requested. The Firebase web API key is a public project identifier, not a secret; it is
+injected at build time from the `GOOGLE_SERVICES_JSON` secret or imported by the user, never
+committed. The refresh token is stored in the user's own profile folder (`%APPDATA%\GMTask`).
+
 ## ADR-010 — Creator attribution stays (owner's decision pending)
 "Created by Mehran Sabzali" is deliberate, visible branding by the app's author, not leaked
 personal data (no e-mail or contact). Kept; flagged in `RELEASE_READINESS.md` for the owner to confirm.
