@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.0 — 2026-09-30
+
+- **Windows app** (`.msi` / `.exe` installer and a portable `.zip`): tasks with smart lists
+  (today, upcoming, overdue, all, done), categories, search, recurring tasks and reminders;
+  Jalali calendar with holidays; notes; weekly reports; the same eight themes in light and
+  dark. Designed for desktop: a navigation rail, three-pane task view with an inline editor,
+  hover actions, a menu bar, tray notifications and keyboard shortcuts (Ctrl+N, Ctrl+F, Ctrl+S,
+  F5, Ctrl+1…5).
+- **Sync between phone and Windows**: sign in with the same e-mail account on both and press
+  «همگام‌سازی»; tasks, notes and deletions merge both ways using the same rules as the Android
+  app. Setup guide: `docs/FIREBASE_SETUP.md`.
+- Android: no behaviour change (shared code made platform-neutral).
+
 ## 1.1.0 — 2026-09-30
 
 - Eight professional colour themes, each with light and dark versions, plus wallpaper colours on

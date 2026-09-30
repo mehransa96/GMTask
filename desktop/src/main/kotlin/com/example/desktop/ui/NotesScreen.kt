@@ -1,0 +1,210 @@
+package com.example.desktop.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.example.calendar.JalaliCalendar
+import com.example.calendar.JalaliDate
+import com.example.calendar.PersianText
+import com.example.data.NoteEntity
+import com.example.data.TaskCategories
+import com.example.desktop.AppState
+
+private val NOTE_COLORS = listOf("#3B82F6", "#10B981", "#F59E0B", "#EF4444", "#8B5CF6", "#EC4899", "#64748B")
+
+@Composable
+fun NotesScreen(state: AppState) {
+    val notes by state.repository.notes.collectAsState()
+    var query by remember { mutableStateOf("") }
+    var editing by remember { mutableStateOf<NoteEntity?>(null) }
+    val today = remember { JalaliCalendar.now() }
+    val visible = remember(notes, query) {
+        notes.filter { query.isBlank() || PersianText.matchesSearch("${it.title} ${it.content} ${it.tags}", query) }
+            .sortedByDescending { it.updatedAt }
+    }
+
+    Row(Modifier.fillMaxSize()) {
+        Column(Modifier.weight(1f).fillMaxHeight()) {
+            ScreenHeader("یادداشت‌ها", fa(notes.size) + " یادداشت") {
+                Button(onClick = { editing = NoteEntity(dateJalali = today.formatNumeric(false), content = "") }) {
+                    Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("یادداشت جدید")
+                }
+            }
+            OutlinedTextField(
+                value = query, onValueChange = { query = it },
+                placeholder = { Text("جستجو در عنوان، متن و برچسب‌ها…") },
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                singleLine = true, shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp)
+            )
+            Spacer(Modifier.height(16.dp))
+            if (visible.isEmpty()) {
+                EmptyState(Icons.Outlined.EditNote, "یادداشتی نیست", "ایده‌ها، صورت‌جلسه‌ها و فهرست‌هایتان را اینجا بنویسید.")
+            } else {
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(260.dp),
+                    contentPadding = PaddingValues(start = 28.dp, end = 28.dp, bottom = 28.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(visible, key = { it.syncId }) { n -> NoteCard(n, selected = editing?.id == n.id) { editing = n } }
+                }
+            }
+        }
+        editing?.let { n ->
+            VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            NoteEditor(
+                note = n,
+                onSave = { saved -> state.io { state.repository.saveNote(saved) }; editing = null },
+                onDelete = { state.io { state.repository.deleteNote(n) }; editing = null },
+                onClose = { editing = null },
+                modifier = Modifier.width(440.dp).fillMaxHeight()
+            )
+        }
+    }
+}
+
+@Composable
+private fun NoteCard(note: NoteEntity, selected: Boolean, onClick: () -> Unit) {
+    val accent = TaskCategories.parseHexColor(note.tagColorHex)?.let { Color(it) } ?: MaterialTheme.colorScheme.primary
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 150.dp)
+            .border(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ColorDot(accent)
+                Spacer(Modifier.width(8.dp))
+                Text(note.title.ifBlank { "بدون عنوان" }, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(note.content, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 5, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                JalaliDate.parse(note.dateJalali)?.let { MetaChip(fa("${it.day} ${it.getMonthName()}")) }
+                note.tags.split(',').map { it.trim() }.filter { it.isNotEmpty() }.take(3).forEach { MetaChip("#$it") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NoteEditor(note: NoteEntity, onSave: (NoteEntity) -> Unit, onDelete: () -> Unit, onClose: () -> Unit, modifier: Modifier) {
+    var title by remember(note.id, note.syncId) { mutableStateOf(note.title) }
+    var content by remember(note.id, note.syncId) { mutableStateOf(note.content) }
+    var tags by remember(note.id, note.syncId) { mutableStateOf(note.tags) }
+    var color by remember(note.id, note.syncId) { mutableStateOf(note.tagColorHex) }
+    var date by remember(note.id, note.syncId) { mutableStateOf(JalaliDate.parse(note.dateJalali) ?: JalaliCalendar.now()) }
+    fun save() {
+        if (content.isBlank() && title.isBlank()) return
+        onSave(note.copy(title = title.trim(), content = content.trim(), tags = tags.trim(), tagColorHex = color, dateJalali = date.formatNumeric(false)))
+    }
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = modifier.onPreviewKeyEvent { e ->
+        when {
+            e.type != KeyEventType.KeyDown -> false
+            e.isCtrlPressed && e.key == Key.S -> { save(); true }
+            e.key == Key.Escape -> { onClose(); true }
+            else -> false
+        }
+    }) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(if (note.id == 0L) "یادداشت جدید" else "ویرایش یادداشت", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, contentDescription = "بستن (Esc)") }
+            }
+            Spacer(Modifier.height(16.dp))
+            OutlinedTextField(title, { title = it }, label = { Text("عنوان") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(content, { content = it }, label = { Text("متن") }, minLines = 10, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(tags, { tags = it }, label = { Text("برچسب‌ها (با ویرگول جدا کنید)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(16.dp))
+            FieldLabel("تاریخ")
+            DateField(date) { date = it }
+            Spacer(Modifier.height(16.dp))
+            FieldLabel("رنگ")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                NOTE_COLORS.forEach { hex ->
+                    val c = Color(TaskCategories.parseHexColor(hex)!!)
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = c,
+                        modifier = Modifier.size(28.dp)
+                            .border(if (hex.equals(color, true)) 3.dp else 0.dp, MaterialTheme.colorScheme.onSurface, RoundedCornerShape(50))
+                            .clickable { color = hex }
+                    ) {}
+                }
+            }
+            Spacer(Modifier.height(24.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Button(onClick = ::save) { Text("ذخیره  (Ctrl+S)") }
+                OutlinedButton(onClick = onClose) { Text("انصراف") }
+                Spacer(Modifier.weight(1f))
+                if (note.id != 0L) {
+                    TextButton(onClick = onDelete) {
+                        Icon(Icons.Outlined.DeleteOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                        Text("حذف", color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
+        }
+    }
+}
