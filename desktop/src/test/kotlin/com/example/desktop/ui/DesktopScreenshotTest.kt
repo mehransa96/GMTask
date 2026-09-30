@@ -68,9 +68,13 @@ class DesktopScreenshotTest {
         val distinct = HashSet<Int>().apply {
             for (x in 0 until buffered.width step 48) for (y in 0 until buffered.height step 30) add(buffered.getRGB(x, y))
         }
-        assertTrue("$name rendered blank", distinct.size > 12)
-        if (outDir == null) return
-        val out = File(outDir).apply { mkdirs() }
+        // Written before the check so a blank render can be inspected in the CI log.
+        if (outDir != null) writeJpeg(buffered, name)
+        assertTrue("$name rendered blank (${distinct.size} distinct sampled colours)", distinct.size > 12)
+    }
+
+    private fun writeJpeg(buffered: BufferedImage, name: String) {
+        val out = File(outDir!!).apply { mkdirs() }
         // 960 px wide JPEGs keep the CI log small while staying readable.
         val scaled = BufferedImage(960, 600, BufferedImage.TYPE_INT_RGB)
         scaled.createGraphics().apply {

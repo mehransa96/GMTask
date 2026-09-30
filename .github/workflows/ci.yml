@@ -105,6 +105,24 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
+      # The same tests as the release build, on Windows itself (rendering, paths, SQLite).
+      - name: Tests on Windows
+        shell: bash
+        env:
+          GMTASK_SCREENSHOTS: ${{ github.workspace }}/desktop/build/screens
+        run: ./gradlew --no-daemon --stacktrace -p desktop test
+      - name: Print Windows screenshots
+        if: always()
+        shell: bash
+        run: |
+          for f in desktop/build/screens/*.jpg; do
+            [ -f "$f" ] || continue
+            echo "=====SCREEN win_$(basename "$f")====="; base64 -w0 "$f"; echo; echo "=====END====="
+          done
+          for f in desktop/build/test-results/test/*.xml; do
+            grep -q "<failure" "$f" && sed -n '/<failure/,/<\/failure>/p' "$f" | head -20
+          done
+          true
       - name: Package
         shell: bash
         run: ./gradlew --no-daemon --stacktrace -p desktop packageMsi packageExe createDistributable
