@@ -54,6 +54,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -230,12 +231,14 @@ private fun DayCell(date: JalaliDate, isSelected: Boolean, isToday: Boolean, tas
             .then(border)
             .pressScaleEffect(pressedScale = 0.92f)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            // The tag goes inside: a testTag modifier after clearAndSetSemantics is cleared with
+            // the rest of the cell's inner semantics, so tests could never find a day.
             .clearAndSetSemantics {
                 contentDescription = description
                 role = Role.Button
                 selected = isSelected
-            }
-            .testTag("calendar_day_${date.day}"),
+                testTag = "calendar_day_${date.day}"
+            },
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {

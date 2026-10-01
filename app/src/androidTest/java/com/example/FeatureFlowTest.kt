@@ -47,8 +47,8 @@ class FeatureFlowTest {
     private val timeoutMs = 15_000L
     private val repository get() = AppContainer.from(compose.activity.applicationContext).taskRepository
 
-    private fun waitFor(matcher: SemanticsMatcher) =
-        compose.waitUntil(timeoutMs) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+    private fun waitFor(matcher: SemanticsMatcher, unmerged: Boolean = false) =
+        compose.waitUntil(timeoutMs) { compose.onAllNodes(matcher, useUnmergedTree = unmerged).fetchSemanticsNodes().isNotEmpty() }
 
     private fun passWelcomeIfShown() {
         compose.waitForIdle()
@@ -102,7 +102,8 @@ class FeatureFlowTest {
         compose.onNodeWithTag("note_menu_${note.id}").performClick()
         waitFor(hasTestTag("note_pin_${note.id}"))
         compose.onNodeWithTag("note_pin_${note.id}").performClick()
-        waitFor(hasTestTag("note_pinned_${note.id}"))
+        // The pin icon is merged into the card's node; look for it in the unmerged tree.
+        waitFor(hasTestTag("note_pinned_${note.id}"), unmerged = true)
         assertTrue(runBlocking { repository.getAllNotesSync().single { it.title == title }.isPinned })
 
         runBlocking { repository.deleteNote(repository.getAllNotesSync().single { it.title == title }) }
