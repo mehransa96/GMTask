@@ -50,6 +50,10 @@ Firestore emulator, or the Android emulator in the CI job `instrumented`, API 34
 | Calendar converter and assistant chat on a device; task list has no AI widgets | `AppSmokeTest` | Emulator | Runs (CI job `instrumented`) |
 | Assistant reply formatting (Markdown subset, Persian digits outside code, plain-text copy); live greeting counts | `ChatMarkdownTest`, `SecretaryGreetingTest` | JVM | Runs |
 | Windows undo of task/note deletion (sync ids kept, tombstones cancelled, no duplicates) | `DesktopRepositoryTest` | JVM | Runs |
+| Task sections by day, section-ordered paging, overdue list follows filters | `TaskListStateBuilderTest` | JVM | Runs |
+| Notes: pinned first and three sort orders; checklist parsing/toggling; pin survives sync rules, backup and the v7→v8 migration | `NoteListTest`, `NoteChecklistTest`, `MigrationChainTest`, `rules.test.mjs`, `DesktopRepositoryTest` | JVM / Emulator | Runs |
+| Report for 7/30 days: rate, change, streak, overdue, busiest weekday | `PeriodReportTest`, `DesktopLogicTest` | JVM | Runs |
+| On a device with data entered first: overdue → today and undo; note checklist tick and pin; report period switch; long-press a calendar day to add a task | `FeatureFlowTest` | Emulator | Runs (CI job `instrumented`) |
 | Windows installers (MSI, EXE, portable) | `windows-package` / release `windows` job | Windows runner | Runs |
 | Android ↔ Windows sync on real devices with a real Firebase project | — | Devices | **Gap** — needs the owner's Firebase project |
 | Release build / R8 | `release.yml` (`assembleRelease`) | CI | Runs on release dispatch |

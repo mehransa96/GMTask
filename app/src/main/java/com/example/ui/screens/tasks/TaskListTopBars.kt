@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.EventRepeat
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudOff
@@ -82,6 +83,7 @@ internal fun SelectionTopBar(
     onToggleSelectAll: () -> Unit,
     onCompleteSelected: () -> Unit,
     onMarkSelectedPending: () -> Unit,
+    onRescheduleSelected: (daysFromToday: Int) -> Unit,
     onDeleteSelected: () -> Unit
 ) {
     TopAppBar(
@@ -110,6 +112,21 @@ internal fun SelectionTopBar(
             IconButton(onClick = onMarkSelectedPending, modifier = Modifier.testTag("btn_batch_pending")) {
                 Icon(Icons.Default.RemoveDone, contentDescription = stringResource(R.string.task_list_top_bars_05))
             }
+            var rescheduleOpen by remember { mutableStateOf(false) }
+            Box {
+                IconButton(onClick = { rescheduleOpen = true }, modifier = Modifier.testTag("btn_batch_reschedule")) {
+                    Icon(Icons.Outlined.EventRepeat, contentDescription = "انتقال به روز دیگر")
+                }
+                DropdownMenu(expanded = rescheduleOpen, onDismissRequest = { rescheduleOpen = false }) {
+                    listOf(0 to "امروز", 1 to "فردا", 7 to "هفته بعد").forEach { (days, label) ->
+                        DropdownMenuItem(
+                            text = { Text(label) },
+                            onClick = { rescheduleOpen = false; onRescheduleSelected(days) },
+                            modifier = Modifier.testTag("btn_reschedule_$days")
+                        )
+                    }
+                }
+            }
             IconButton(onClick = onDeleteSelected, modifier = Modifier.testTag("btn_batch_delete")) {
                 Icon(
                     imageVector = Icons.Default.Delete,
@@ -133,15 +150,10 @@ internal fun SelectionTopBar(
 internal fun TaskListTopBar(
     today: JalaliDate,
     isFocusMode: Boolean,
-    isTwoColumn: Boolean,
-    isMinimalMode: Boolean,
     /** null when cloud sync is not available or the user is signed out. */
     syncState: SyncState?,
     onToggleFocusMode: () -> Unit,
     onSyncNow: () -> Unit,
-    onToggleColumns: () -> Unit,
-    onToggleMinimalMode: () -> Unit,
-    onOpenTaskCrudManager: (() -> Unit)?,
     onOpenSettings: () -> Unit
 ) {
     CenterAlignedTopAppBar(
@@ -186,43 +198,6 @@ internal fun TaskListTopBar(
         },
         actions = {
             SyncButton(syncState = syncState, onSyncNow = onSyncNow, onOpenSettings = onOpenSettings)
-            // Layout toggles and the task manager live in a menu so the title has room on phones
-            // (with five buttons the brand header wrapped and the date was cut off).
-            var menuOpen by remember { mutableStateOf(false) }
-            Box {
-                TopBarIconButton(
-                    icon = Icons.Default.MoreVert,
-                    contentDescription = stringResource(R.string.task_list_more_options),
-                    onClick = { menuOpen = true },
-                    tintNeutral = true,
-                    modifier = Modifier.testTag("btn_task_list_more")
-                )
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DropdownMenuItem(
-                        text = { Text(if (isTwoColumn) stringResource(R.string.task_list_top_bars_14) else stringResource(R.string.task_list_top_bars_15)) },
-                        leadingIcon = { Icon(if (isTwoColumn) Icons.Outlined.ViewAgenda else Icons.Outlined.GridView, contentDescription = null) },
-                        onClick = { menuOpen = false; onToggleColumns() },
-                        modifier = Modifier.testTag("btn_toggle_column_layout")
-                    )
-                    DropdownMenuItem(
-                        text = { Text(if (isMinimalMode) stringResource(R.string.task_list_top_bars_16) else stringResource(R.string.task_list_top_bars_17)) },
-                        leadingIcon = { Icon(if (isMinimalMode) Icons.Default.FormatListBulleted else Icons.Outlined.Checklist, contentDescription = null) },
-                        trailingIcon = if (isMinimalMode) {
-                            { Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
-                        } else null,
-                        onClick = { menuOpen = false; onToggleMinimalMode() },
-                        modifier = Modifier.testTag("btn_toggle_minimal_mode")
-                    )
-                    if (onOpenTaskCrudManager != null) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.task_list_top_bars_07)) },
-                            leadingIcon = { Icon(Icons.Outlined.ChecklistRtl, contentDescription = null) },
-                            onClick = { menuOpen = false; onOpenTaskCrudManager() },
-                            modifier = Modifier.testTag("btn_open_crud_manager")
-                        )
-                    }
-                }
-            }
             TopBarIconButton(
                 icon = Icons.Outlined.Settings,
                 contentDescription = stringResource(R.string.task_list_top_bars_08),

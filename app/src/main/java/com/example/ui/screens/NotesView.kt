@@ -30,6 +30,10 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.material.icons.automirrored.filled.Sort
+import com.example.util.NoteList
+import com.example.util.NoteSortOrder
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -100,28 +104,37 @@ fun NotesView(
     val noteSearchQuery by viewModel.noteSearchQuery.collectAsState()
     val noteSelectedTag by viewModel.noteSelectedTag.collectAsState()
     val noteColumnCount by viewModel.noteColumnCount.collectAsState()
+    val noteSortOrder by viewModel.noteSortOrder.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    // Deleting asks nothing; the snackbar brings the note back.
+    fun deleteWithUndo(note: NoteEntity) {
+        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+        viewModel.deleteNote(note)
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar(
+                message = "یادداشت «${note.title.ifBlank { note.content.take(20) }}» حذف شد",
+                actionLabel = "بازگردانی",
+                duration = SnackbarDuration.Short
+            )
+            if (result == SnackbarResult.ActionPerformed) viewModel.restoreNote(note)
+        }
+    }
 
     var showAddNoteDialog by remember { mutableStateOf(false) }
     var editingNote by remember { mutableStateOf<NoteEntity?>(null) }
-    var noteToDelete by remember { mutableStateOf<NoteEntity?>(null) }
 
     // Every tag in use with its count, most used first (lenient parsing, letter-variant aware).
     val tagCounts = remember(allNotes) { com.example.util.Tags.counts(allNotes.map { it.tags }) }
 
-    val filteredNotes = remember(allNotes, noteSearchQuery, noteSelectedTag) {
-        allNotes.filter { note ->
-            val matchesSearch = if (noteSearchQuery.isBlank()) true else {
-                com.example.calendar.PersianText.matchesSearch(note.title, noteSearchQuery) ||
-                        com.example.calendar.PersianText.matchesSearch(note.content, noteSearchQuery) ||
-                        com.example.calendar.PersianText.matchesSearch(note.dateJalali, noteSearchQuery) ||
-                        com.example.calendar.PersianText.matchesSearch(note.tags, noteSearchQuery)
-            }
-            val matchesTag = noteSelectedTag.isNullOrBlank() || com.example.util.Tags.has(note.tags, noteSelectedTag!!)
-            matchesSearch && matchesTag
-        }
+    val filteredNotes = remember(allNotes, noteSearchQuery, noteSelectedTag, noteSortOrder) {
+        NoteList.build(allNotes, noteSearchQuery, noteSelectedTag, noteSortOrder)
     }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = {
@@ -145,131 +158,60 @@ fun NotesView(
                 .padding(innerPadding)
                 .padding(horizontal = 14.dp, vertical = 6.dp)
         ) {
-            // Top Brand Header Row with Column Layout Toggles
+            // Header: title with the count, sort order and layout.
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 6.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(7.dp),
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                text = "GM",
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Black,
-                                color = MaterialTheme.colorScheme.onPrimary
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.notes_view_01),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        text = com.example.calendar.PersianText.toPersianDigits("${allNotes.size} یادداشت") +
+                            (allNotes.count { it.isPinned }.takeIf { it > 0 }?.let { " · " + com.example.calendar.PersianText.toPersianDigits("$it سنجاق‌شده") } ?: ""),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                var sortMenuOpen by remember { mutableStateOf(false) }
+                Box {
+                    IconButton(onClick = { sortMenuOpen = true }, modifier = Modifier.testTag("btn_note_sort")) {
+                        Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = "مرتب‌سازی: ${noteSortOrder.titleFa}")
+                    }
+                    DropdownMenu(expanded = sortMenuOpen, onDismissRequest = { sortMenuOpen = false }) {
+                        NoteSortOrder.entries.forEach { order ->
+                            DropdownMenuItem(
+                                text = { Text(order.titleFa) },
+                                trailingIcon = if (order == noteSortOrder) {
+                                    { Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+                                } else null,
+                                onClick = { sortMenuOpen = false; viewModel.setNoteSortOrder(order) },
+                                modifier = Modifier.testTag("note_sort_${order.name.lowercase()}")
                             )
                         }
                     }
-                    Column {
-                        Text(
-                            text = stringResource(R.string.notes_view_01),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 15.sp,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = "Created by Mehran Sabzali",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
                 }
-
-                // 1-Col / 2-Col / 3-Col Toggle Group
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                    border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-                    modifier = Modifier.testTag("note_column_toggle_group")
+                // One button cycles 1 → 2 → 3 columns (it showed three buttons before).
+                IconButton(
+                    onClick = {
+                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                        viewModel.setNoteColumnCount(noteColumnCount % 3 + 1)
+                    },
+                    modifier = Modifier.testTag("btn_notes_columns")
                 ) {
-                    Row(
-                        modifier = Modifier.padding(2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        // 1 Column
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = if (noteColumnCount == 1) MaterialTheme.colorScheme.primary else Color.Transparent,
-                            modifier = Modifier
-                                .size(30.dp)
-                                .pressScaleEffect(0.92f)
-                                .clickable {
-                                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                                    viewModel.setNoteColumnCount(1)
-                                }
-                                .testTag("btn_notes_1_col")
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.ViewAgenda,
-                                    contentDescription = stringResource(R.string.notes_view_06),
-                                    tint = if (noteColumnCount == 1) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                            }
+                    Icon(
+                        imageVector = when (noteColumnCount) { 1 -> Icons.Default.ViewAgenda; 2 -> Icons.Default.GridView; else -> Icons.Default.ViewCompact },
+                        contentDescription = when (noteColumnCount) {
+                            1 -> stringResource(R.string.notes_view_06)
+                            2 -> stringResource(R.string.notes_view_07)
+                            else -> stringResource(R.string.notes_view_08)
                         }
-
-                        // 2 Columns
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = if (noteColumnCount == 2) MaterialTheme.colorScheme.primary else Color.Transparent,
-                            modifier = Modifier
-                                .size(30.dp)
-                                .pressScaleEffect(0.92f)
-                                .clickable {
-                                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                                    viewModel.setNoteColumnCount(2)
-                                }
-                                .testTag("btn_notes_2_col")
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.GridView,
-                                    contentDescription = stringResource(R.string.notes_view_07),
-                                    tint = if (noteColumnCount == 2) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                            }
-                        }
-
-                        // 3 Columns
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = if (noteColumnCount == 3) MaterialTheme.colorScheme.primary else Color.Transparent,
-                            modifier = Modifier
-                                .size(30.dp)
-                                .pressScaleEffect(0.92f)
-                                .clickable {
-                                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                                    viewModel.setNoteColumnCount(3)
-                                }
-                                .testTag("btn_notes_3_col")
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.ViewCompact,
-                                    contentDescription = stringResource(R.string.notes_view_08),
-                                    tint = if (noteColumnCount == 3) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                            }
-                        }
-                    }
+                    )
                 }
             }
 
@@ -372,7 +314,9 @@ fun NotesView(
                                 columnCount = colCount,
                                 modifier = Modifier.animateItem(),
                                 onEdit = { editingNote = note },
-                                onDelete = { noteToDelete = note },
+                                onDelete = { deleteWithUndo(note) },
+                                onTogglePin = { viewModel.togglePinned(note) },
+                                onToggleChecklistItem = { line -> viewModel.toggleChecklistItem(note, line) },
                                 onTagClick = { clickedTag ->
                                     viewModel.setNoteSelectedTag(clickedTag)
                                 },
@@ -455,32 +399,6 @@ fun NotesView(
                 editingNote = null
             },
             onDismiss = { editingNote = null }
-        )
-    }
-
-    // Delete Confirmation Dialog
-    noteToDelete?.let { note ->
-        AlertDialog(
-            onDismissRequest = { noteToDelete = null },
-            title = { Text(stringResource(R.string.notes_view_04), fontWeight = FontWeight.Bold) },
-            text = { Text("آیا از حذف یادداشت «${note.title.ifBlank { note.content.take(25) }}» اطمینان دارید؟") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                        viewModel.deleteNote(note)
-                        noteToDelete = null
-                    },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) {
-                    Text(stringResource(R.string.task_edit_dialog_10))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { noteToDelete = null }) {
-                    Text(stringResource(R.string.add_task_bottom_sheet_18))
-                }
-            }
         )
     }
 }

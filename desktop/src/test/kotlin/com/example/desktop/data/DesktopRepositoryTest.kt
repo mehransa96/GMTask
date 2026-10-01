@@ -234,4 +234,23 @@ class DesktopRepositoryTest {
         assertEquals(listOf(savedNote.syncId), store.allNotes().filter { it.title == "n" }.map { it.syncId })
         assertTrue(store.tombstones().isEmpty())
     }
+
+    @Test
+    fun notesKeepTheirPinAndAnOldDatabaseGainsTheColumn() {
+        repo.saveNote(com.example.data.NoteEntity(title = "p", content = "- [ ] a", dateJalali = "1405/07/08", isPinned = true))
+        assertTrue(store.allNotes().single().isPinned)
+
+        val legacyFile = File(dir, "legacy-notes.db")
+        java.sql.DriverManager.getConnection("jdbc:sqlite:${legacyFile.absolutePath}").use { c ->
+            c.createStatement().use { st ->
+                st.execute("""CREATE TABLE notes (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, dateJalali TEXT NOT NULL,
+                    content TEXT NOT NULL, tags TEXT NOT NULL, tagColorHex TEXT NOT NULL, updatedAt INTEGER NOT NULL,
+                    syncId TEXT NOT NULL, isDirty INTEGER NOT NULL)""")
+                st.execute("INSERT INTO notes (title, dateJalali, content, tags, tagColorHex, updatedAt, syncId, isDirty) VALUES ('old', '1405/07/01', 'x', '', '#3B82F6', 1, 's-old-note', 0)")
+            }
+        }
+        val legacy = DesktopStore(legacyFile)
+        assertEquals(listOf("old" to false), legacy.allNotes().map { it.title to it.isPinned })
+        legacy.close()
+    }
 }

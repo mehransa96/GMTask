@@ -114,4 +114,51 @@ class TaskListStateBuilderTest {
         assertEquals(listOf("فوری" to 2, "پروژه آلفا" to 1), state.tagCounts)
         assertEquals(listOf("a"), TaskListStateBuilder.build(tasks, today, TaskListQuery(search = "آلفا")).filteredTasks.map { it.title })
     }
+
+    @Test
+    fun tasksAreGroupedByDueDateRelativeToToday() {
+        val tasks = listOf(
+            task("later", due = "1405/07/20"),
+            task("week", due = "1405/07/12"),
+            task("tomorrow", due = tomorrow),
+            task("today"),
+            task("overdue-old", due = "1405/06/30", priority = TaskPriority.LOW),
+            task("overdue-new", due = "1405/07/05"),
+            task("done-yesterday", due = "1405/07/06", done = true),
+            task("done-long-ago", due = "1405/05/01", done = true),
+            task("week-edge", due = "1405/07/14") // today + 7
+        )
+        val s = TaskListStateBuilder.build(tasks, today, TaskListQuery())
+        assertEquals(
+            listOf(
+                TaskSectionKind.OVERDUE to listOf("overdue-old", "overdue-new"),
+                TaskSectionKind.TODAY to listOf("today"),
+                TaskSectionKind.TOMORROW to listOf("tomorrow"),
+                TaskSectionKind.NEXT_7_DAYS to listOf("week", "week-edge"),
+                TaskSectionKind.LATER to listOf("later"),
+                TaskSectionKind.PAST_DONE to listOf("done-yesterday", "done-long-ago")
+            ),
+            s.sections.map { it.kind to it.tasks.map { t -> t.title } }
+        )
+        assertEquals(listOf("overdue-old", "overdue-new"), s.overdueTasks.map { it.title })
+    }
+
+    @Test
+    fun pagingFollowsSectionOrderSoOverdueTasksAreNeverHidden() {
+        // 25 urgent tasks next month and one low-priority overdue task: the overdue one is first.
+        val tasks = (1..25).map { task("later$it", due = "1405/08/10", priority = TaskPriority.URGENT) } +
+            task("forgotten", due = "1405/07/01", priority = TaskPriority.LOW)
+        val s = TaskListStateBuilder.build(tasks, today, TaskListQuery(visibleLimit = 20))
+        assertEquals("forgotten", s.sections.first().tasks.single().title)
+        assertEquals(20, s.visibleCount)
+        assertEquals(19, s.sections[1].tasks.size)
+        assertTrue(s.hasMore)
+    }
+
+    @Test
+    fun aFilteredOutOverdueTaskIsNotOffered() {
+        val tasks = listOf(task("work", due = "1405/07/01"), task("home", due = "1405/07/01", category = "شخصی"))
+        val s = TaskListStateBuilder.build(tasks, today, TaskListQuery(category = "شخصی"))
+        assertEquals(listOf("home"), s.overdueTasks.map { it.title })
+    }
 }

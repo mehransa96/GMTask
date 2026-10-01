@@ -22,6 +22,19 @@ sync). Every finding below was fixed in 1.5.0; the test column names the regress
 | 13 | Low | Android | Settings: the top bar was white above a grey page. | Top bar uses the page colour. | screenshot |
 | 14 | Low | Android | Assistant bubbles repeated "دستیار هوشمند GMTask" with a divider in every reply. | Removed; the avatar identifies the assistant, copy sits next to the time. | screenshot |
 
+## Second round: per-tab review
+
+| # | Severity | Platform | Finding | Fix | Test |
+|---|---|---|---|---|---|
+| 15 | High (UX) | Android | Overdue tasks were mixed into "other tasks" in priority order, and paging could hide a low-priority overdue task behind tasks due next month. | Day sections (overdue → past done); paging follows section order; one-tap "move all to today" with undo. | `TaskListStateBuilderTest` (3 new), `FeatureFlowTest.overdueTasksMoveToTodayAndCanBePutBack` |
+| 16 | Medium (clutter) | Android | Three parallel task screens (list, "minimal mode", a demo task manager) and two selection bars with the same buttons. | One list; selection actions only in the top bar. | `AppSmokeTest` |
+| 17 | Medium (gap) | Both | Notes could not be pinned or sorted; checklists had to be edited as text. | Pin (Room v8, sync, backup, rules), three sort orders, tappable checklists. | `NoteListTest`, `NoteChecklistTest`, `MigrationChainTest`, rules suite, `notesKeepTheirPinAndAnOldDatabaseGainsTheColumn`, `FeatureFlowTest` |
+| 18 | Medium (data) | Android | Deleting a note asked for confirmation but could not be undone. | No dialog; undo restores the note and cancels its tombstone. | code path shared with tasks |
+| 19 | Medium | Both | The report covered only the last 7 days, with a generic advice text; a second title repeated the first. | 7/30 days, rate change, streak, busiest weekday, overdue; facts instead of advice. | `PeriodReportTest`, `DesktopLogicTest`, `FeatureFlowTest` |
+| 20 | Medium (bug) | Windows | The report's category breakdown listed only the built-in categories; tasks in custom categories were missing. | All categories in use. | screenshot |
+| 21 | Low | Android | Calendar: an empty "no holidays this month" card took space every month; changing month needed the arrows; adding a task needed two taps. | Card only when there are holidays; swipe; long-press a day. | `FeatureFlowTest.longPressingACalendarDayAddsATaskOnThatDay` |
+| 22 | Low | Android | 190 string resources were left over from removed screens. | Removed; every referenced string checked to exist. | script in the PR |
+
 Checked and found correct: task create/edit/complete/undo, recurring series, tag filters on the
 phone, date converter, holiday data, backup/restore, account switch isolation, reminders
 scheduling, both apps' themes in light and dark.

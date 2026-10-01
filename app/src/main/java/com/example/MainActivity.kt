@@ -42,7 +42,6 @@ import com.example.ui.AssistantViewModel
 import com.example.ui.CalendarViewModel
 import com.example.ui.NotesViewModel
 import com.example.ui.SettingsViewModel
-import com.example.ui.TaskCrudViewModel
 import com.example.ui.TaskViewModel
 import com.example.ui.components.AddTaskBottomSheet
 import com.example.ui.components.AuthWelcomeDialog
@@ -69,7 +68,6 @@ class MainActivity : FragmentActivity() {
     private val notesViewModel: NotesViewModel by viewModels()
     private val calendarViewModel: CalendarViewModel by viewModels()
     private val assistantViewModel: AssistantViewModel by viewModels()
-    private val taskCrudViewModel: TaskCrudViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -100,7 +98,7 @@ class MainActivity : FragmentActivity() {
             val currentRoute = backStackEntry?.destination?.route
             val selectedTab = tabForRoute(currentRoute)
             val screenModels = remember {
-                AppScreenModels(viewModel, settingsViewModel, notesViewModel, calendarViewModel, assistantViewModel, taskCrudViewModel)
+                AppScreenModels(viewModel, settingsViewModel, notesViewModel, calendarViewModel, assistantViewModel)
             }
 
             // Dialog state is saveable: the open task is stored by id and reloaded after

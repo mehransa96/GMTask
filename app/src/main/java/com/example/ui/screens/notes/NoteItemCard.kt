@@ -58,6 +58,8 @@ internal fun NoteItemCard(
     onDelete: () -> Unit,
     onCopy: () -> Unit,
     onTagClick: (String) -> Unit,
+    onTogglePin: () -> Unit = {},
+    onToggleChecklistItem: (lineIndex: Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
@@ -150,55 +152,101 @@ internal fun NoteItemCard(
                     }
                 }
 
-                if (columnCount < 3) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(
-                            onClick = {
-                                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                                onCopy()
-                            },
-                            modifier = Modifier
-                                .size(24.dp)
-                                .pressScaleEffect(0.9f)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.ContentCopy,
-                                contentDescription = stringResource(R.string.secretary_advisor_tab_18),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(14.dp)
-                            )
-                        }
-                        IconButton(
-                            onClick = {
-                                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                                onDelete()
-                            },
-                            modifier = Modifier
-                                .size(24.dp)
-                                .pressScaleEffect(0.9f)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Delete,
-                                contentDescription = stringResource(R.string.ai_memory_dialog_18),
-                                tint = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.size(14.dp)
-                            )
-                        }
+                if (note.isPinned) {
+                    Icon(
+                        Icons.Filled.PushPin,
+                        contentDescription = "سنجاق‌شده",
+                        tint = accentColor,
+                        modifier = Modifier.size(14.dp).testTag("note_pinned_${note.id}")
+                    )
+                }
+                // One menu instead of separate copy / delete icons on every card.
+                var menuOpen by remember { mutableStateOf(false) }
+                Box {
+                    IconButton(
+                        onClick = { menuOpen = true },
+                        modifier = Modifier.size(28.dp).testTag("note_menu_${note.id}")
+                    ) {
+                        Icon(Icons.Default.MoreVert, contentDescription = "گزینه‌های یادداشت", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                    }
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(
+                            text = { Text(if (note.isPinned) "برداشتن سنجاق" else "سنجاق کردن") },
+                            leadingIcon = { Icon(if (note.isPinned) Icons.Outlined.PushPin else Icons.Filled.PushPin, contentDescription = null) },
+                            onClick = { menuOpen = false; onTogglePin() },
+                            modifier = Modifier.testTag("note_pin_${note.id}")
+                        )
+                        DropdownMenuItem(
+                            text = { Text("کپی متن") },
+                            leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null) },
+                            onClick = { menuOpen = false; onCopy() }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("حذف", color = MaterialTheme.colorScheme.error) },
+                            leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                            onClick = { menuOpen = false; onDelete() },
+                            modifier = Modifier.testTag("note_delete_${note.id}")
+                        )
                     }
                 }
             }
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            // Note Body Content
-            Text(
-                text = note.content,
-                fontSize = bodyFontSize,
-                color = MaterialTheme.colorScheme.onSurface,
-                lineHeight = if (columnCount >= 3) 16.sp else 19.sp,
-                maxLines = maxBodyLines,
-                overflow = TextOverflow.Ellipsis
-            )
+            // Body: the text, with checklist lines as tappable checkboxes.
+            val checklist = remember(note.content) { com.example.util.NoteChecklist.items(note.content) }
+            if (checklist.isEmpty()) {
+                Text(
+                    text = note.content,
+                    fontSize = bodyFontSize,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    lineHeight = if (columnCount >= 3) 16.sp else 19.sp,
+                    maxLines = maxBodyLines,
+                    overflow = TextOverflow.Ellipsis
+                )
+            } else {
+                val itemLines = remember(checklist) { checklist.associateBy { it.lineIndex } }
+                val done = checklist.count { it.done }
+                Text(
+                    text = com.example.calendar.PersianText.toPersianDigits("$done از ${checklist.size} انجام شد"),
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (done == checklist.size) com.example.ui.theme.AppTheme.status.success else MaterialTheme.colorScheme.primary
+                )
+                note.content.lines().take(maxBodyLines + 2).forEachIndexed { index, line ->
+                    val item = itemLines[index]
+                    if (item != null) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                    onToggleChecklistItem(index)
+                                }
+                                .testTag("note_check_${note.id}_$index")
+                        ) {
+                            Icon(
+                                imageVector = if (item.done) Icons.Filled.CheckBox else Icons.Outlined.CheckBoxOutlineBlank,
+                                contentDescription = if (item.done) "انجام شده" else "انجام نشده",
+                                tint = if (item.done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(if (columnCount >= 3) 14.dp else 18.dp)
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = item.text,
+                                fontSize = bodyFontSize,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textDecoration = if (item.done) androidx.compose.ui.text.style.TextDecoration.LineThrough else null,
+                                color = if (item.done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    } else if (line.isNotBlank()) {
+                        Text(text = line, fontSize = bodyFontSize, maxLines = 2, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurface)
+                    }
+                }
+            }
 
             Spacer(modifier = Modifier.height(6.dp))
 

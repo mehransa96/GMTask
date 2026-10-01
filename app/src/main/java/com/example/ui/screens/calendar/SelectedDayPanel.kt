@@ -56,7 +56,6 @@ internal fun SelectedDayHeader(
     isHoliday: Boolean,
     taskCount: Int,
     hasNote: Boolean,
-    onVoiceAdd: () -> Unit,
     onToggleNote: () -> Unit,
     onAddTask: () -> Unit
 ) {
@@ -79,9 +78,8 @@ internal fun SelectedDayHeader(
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            ActionIcon(Icons.Default.Mic, "ثبت صوتی وظیفه برای این تاریخ", onVoiceAdd, Modifier.testTag("btn_calendar_voice_add"))
             ActionIcon(if (hasNote) Icons.Default.EditNote else Icons.Default.NoteAdd, "یادداشت روزانه", onToggleNote)
-            FilledIconButton(onClick = onAddTask, modifier = Modifier.pressScaleEffect(0.92f)) {
+            FilledIconButton(onClick = onAddTask, modifier = Modifier.pressScaleEffect(0.92f).testTag("btn_calendar_add_task")) {
                 Icon(Icons.Default.Add, contentDescription = stringResource(R.string.selected_day_panel_06), modifier = Modifier.size(20.dp))
             }
         }

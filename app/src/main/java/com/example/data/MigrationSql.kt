@@ -31,6 +31,11 @@ object MigrationSql {
         "ALTER TABLE tasks ADD COLUMN tags TEXT NOT NULL DEFAULT ''"
     )
 
+    /** v8: notes can be pinned (additive; existing notes are not pinned). */
+    val V7_TO_V8 = listOf(
+        "ALTER TABLE daily_notes ADD COLUMN isPinned INTEGER NOT NULL DEFAULT 0"
+    )
+
     const val V5_TO_V6_SELECT_TASKS = "SELECT id, title, dueDateJalali, createdAt, completedTimestamp FROM tasks"
     const val V5_TO_V6_SELECT_NOTES = "SELECT id, dateJalali, content FROM daily_notes"
 

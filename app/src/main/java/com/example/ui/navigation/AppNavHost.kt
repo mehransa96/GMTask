@@ -26,13 +26,11 @@ import com.example.ui.CalendarViewModel
 import com.example.ui.MainTab
 import com.example.ui.NotesViewModel
 import com.example.ui.SettingsViewModel
-import com.example.ui.TaskCrudViewModel
 import com.example.ui.TaskViewModel
 import com.example.ui.screens.AiPlannerView
 import com.example.ui.screens.CalendarView
 import com.example.ui.screens.NotesView
 import com.example.ui.screens.SettingsView
-import com.example.ui.screens.TaskCrudScreen
 import com.example.ui.screens.TaskListView
 import com.example.ui.screens.WeeklyReportView
 import com.example.ui.util.mainTabTransitionSpec
@@ -43,8 +41,7 @@ class AppScreenModels(
     val settings: SettingsViewModel,
     val notes: NotesViewModel,
     val calendar: CalendarViewModel,
-    val assistant: AssistantViewModel,
-    val taskManager: TaskCrudViewModel
+    val assistant: AssistantViewModel
 )
 
 /**
@@ -75,7 +72,6 @@ fun AppNavHost(
                 onEditTask = onEditTask,
                 onAddNewTask = { onAddTask(null) },
                 onOpenSettings = { navController.navigate(AppRoute.SETTINGS) { launchSingleTop = true } },
-                onOpenTaskCrudManager = { navController.navigate(AppRoute.TASK_MANAGER) { launchSingleTop = true } },
             )
         }
         composable(AppRoute.CALENDAR) {
@@ -93,9 +89,6 @@ fun AppNavHost(
         composable(AppRoute.REPORT) { WeeklyReportView(viewModel = models.tasks) }
         composable(AppRoute.SETTINGS) {
             SettingsView(viewModel = models.settings, onBack = { navController.popBackStack() })
-        }
-        composable(AppRoute.TASK_MANAGER) {
-            TaskCrudScreen(viewModel = models.taskManager, onBack = { navController.popBackStack() })
         }
     }
 }

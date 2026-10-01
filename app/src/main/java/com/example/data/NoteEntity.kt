@@ -27,5 +27,8 @@ data class NoteEntity(
     val syncId: String = UUID.randomUUID().toString(),
     /** True while the row has local changes that have not been uploaded yet. */
     @ColumnInfo(defaultValue = "1")
-    val isDirty: Boolean = true
+    val isDirty: Boolean = true,
+    /** Pinned notes are listed first. */
+    @ColumnInfo(defaultValue = "0")
+    val isPinned: Boolean = false
 )

@@ -18,7 +18,6 @@ import com.example.data.TaskPriority
 import com.example.data.TaskRecurrence
 import com.example.data.TaskSortOrder
 import com.example.sync.SyncStatus
-import com.example.ui.components.DayProgressData
 import com.example.util.SoundEffectManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -86,16 +85,12 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
     // Layout preferences shown on the task list
     // ---------------------------------------------------------------------------------------------
 
-    val isMinimalMode: StateFlow<Boolean> = preferences.minimalMode.state(false)
     val isTwoColumnLayout: StateFlow<Boolean> = preferences.twoColumnLayout.state(false)
 
     fun setTwoColumnLayout(enabled: Boolean) {
         viewModelScope.launch { preferences.setTwoColumnLayout(enabled) }
     }
 
-    fun toggleMinimalMode() {
-        viewModelScope.launch { preferences.setMinimalMode(!isMinimalMode.value) }
-    }
 
     // ---------------------------------------------------------------------------------------------
     // Filters, sorting, focus mode and pagination
@@ -323,6 +318,15 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Moves tasks to today (+[daysFromToday]); used by "overdue → today" and the selection bar. */
+    fun rescheduleTasks(tasks: List<TaskEntity>, daysFromToday: Int) = runSafely("reschedule") {
+        repository.rescheduleTasks(tasks, today.value.plusDays(daysFromToday).formatNumeric(false))
+    }
+
+    fun rescheduleTasksTo(tasks: List<TaskEntity>, dateJalali: String) = runSafely("reschedule") {
+        repository.rescheduleTasks(tasks, dateJalali)
+    }
+
     fun batchSetCompleted(tasks: List<TaskEntity>, isCompleted: Boolean) = runSafely("batch toggle") {
         repository.setTasksCompleted(tasks, isCompleted)
         if (isCompleted) celebrateCompletion()
@@ -338,17 +342,6 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Completed vs total tasks for each of the last seven days, oldest first. */
-    fun getWeeklyReportData(): List<DayProgressData> {
-        val todayDate = today.value
-        val all = allTasks.value
-        return (6 downTo 0).map { offset ->
-            val day = todayDate.plusDays(-offset)
-            val dateStr = day.formatNumeric(false)
-            val onDay = all.filter { it.dueDateJalali == dateStr }
-            DayProgressData(WEEKDAY_INITIALS[day.dayOfWeek()], onDay.count { it.isCompleted }, onDay.size)
-        }
-    }
-
     private fun runSafely(action: String, block: suspend () -> Unit) {
         viewModelScope.launch {
             try {
@@ -364,8 +357,5 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         private const val TAG = "TaskViewModel"
         private const val STOP_TIMEOUT_MS = 5_000L
         private const val PULSE_DEBOUNCE_MS = 300L
-
-        /** Saturday-first single-letter weekday labels. */
-        private val WEEKDAY_INITIALS = listOf("ش", "ی", "د", "س", "چ", "پ", "ج")
     }
 }

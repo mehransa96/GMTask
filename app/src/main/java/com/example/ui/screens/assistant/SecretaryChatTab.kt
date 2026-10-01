@@ -246,6 +246,14 @@ internal fun SecretaryChatTab(
                             )
                         },
                         maxLines = 4,
+                        // The keyboard's send key sends, like the button.
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Send),
+                        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSend = {
+                            val busyNow = if (taskMode) isCreatingTask else isThinking
+                            if (input.isNotBlank() && !busyNow) {
+                                if (taskMode) onCreateTask(input) else onSendMessage(input)
+                            }
+                        }),
                         shape = RoundedCornerShape(22.dp),
                         modifier = Modifier.weight(1f).testTag("input_secretary_chat")
                     )

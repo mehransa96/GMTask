@@ -34,8 +34,11 @@ data class DayProgressData(
 @Composable
 fun WeeklyTaskBarChart(
     daysData: List<DayProgressData>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    title: String? = null
 ) {
+    // Seven bars get their counts; thirty narrow bars only their labels.
+    val dense = daysData.size > 10
     val maxTasks = (daysData.maxOfOrNull { it.totalCount } ?: 1).coerceAtLeast(1)
 
     Surface(
@@ -50,7 +53,7 @@ fun WeeklyTaskBarChart(
                 .padding(16.dp)
         ) {
             Text(
-                text = stringResource(R.string.weekly_task_bar_chart_01),
+                text = title ?: stringResource(R.string.weekly_task_bar_chart_01),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -61,7 +64,7 @@ fun WeeklyTaskBarChart(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(160.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(if (dense) 2.dp else 6.dp),
                 verticalAlignment = Alignment.Bottom
             ) {
                 daysData.forEachIndexed { index, day ->
@@ -85,11 +88,16 @@ fun WeeklyTaskBarChart(
 
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.width(36.dp)
+                        modifier = Modifier.weight(1f)
                     ) {
                         Text(
-                            text = if (day.totalCount == 0) "–" else PersianText.toPersianDigits("${day.completedCount}/${day.totalCount}"),
+                            text = when {
+                                dense -> ""
+                                day.totalCount == 0 -> "–"
+                                else -> PersianText.toPersianDigits("${day.completedCount}/${day.totalCount}")
+                            },
                             fontSize = 10.sp,
+                            maxLines = 1,
                             fontWeight = if (day.completedCount > 0) FontWeight.Bold else FontWeight.Normal,
                             color = if (isAllDone) LowEmerald else MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -98,7 +106,7 @@ fun WeeklyTaskBarChart(
 
                         Box(
                             modifier = Modifier
-                                .width(22.dp)
+                                .fillMaxWidth(if (dense) 0.85f else 0.6f)
                                 .height(100.dp)
                                 .clip(RoundedCornerShape(7.dp))
                                 .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)),
@@ -128,7 +136,8 @@ fun WeeklyTaskBarChart(
 
                         Text(
                             text = day.dayName,
-                            fontSize = 11.sp,
+                            fontSize = if (dense) 9.sp else 11.sp,
+                            maxLines = 1,
                             fontWeight = if (isToday) FontWeight.ExtraBold else FontWeight.Bold,
                             color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center

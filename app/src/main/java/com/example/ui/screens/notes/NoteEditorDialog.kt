@@ -118,7 +118,7 @@ internal fun NoteEditorDialog(
                             Column {
                                 Text(stringResource(R.string.note_editor_dialog_03), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text(
-                                    text = "${selectedDate.day} ${selectedDate.getMonthName()} ${selectedDate.year}",
+                                    text = com.example.calendar.PersianText.toPersianDigits("${selectedDate.day} ${selectedDate.getMonthName()} ${selectedDate.year}"),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp
                                 )
@@ -141,6 +141,14 @@ internal fun NoteEditorDialog(
                         .fillMaxWidth()
                         .testTag("note_content_input")
                 )
+                TextButton(
+                    onClick = { content = com.example.util.NoteChecklist.appendItem(content) },
+                    modifier = Modifier.testTag("btn_note_add_checklist")
+                ) {
+                    Icon(Icons.Outlined.CheckBox, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("افزودن مورد چک‌لیست", fontSize = 12.sp)
+                }
 
                 // Tags Field
                 OutlinedTextField(

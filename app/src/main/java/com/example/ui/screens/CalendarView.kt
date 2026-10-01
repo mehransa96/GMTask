@@ -48,7 +48,6 @@ import com.example.ui.CalendarViewModel
 import com.example.ui.TaskViewModel
 import com.example.ui.components.EmptyTasksState
 import com.example.ui.components.TaskItemCard
-import com.example.ui.components.VoiceToTaskDialog
 import com.example.ui.screens.calendar.CalendarBrandHeader
 import com.example.ui.screens.calendar.DailyNoteSection
 import com.example.ui.screens.calendar.DateConverterDialog
@@ -88,7 +87,6 @@ fun CalendarView(
     var isEditingNote by rememberSaveable { mutableStateOf(false) }
     // Draft is keyed on the date only, so a sync update of the note does not wipe typing.
     var noteDraft by rememberSaveable(selectedDate.formatNumeric(false)) { mutableStateOf(dailyNote?.content.orEmpty()) }
-    var showVoiceDialog by rememberSaveable { mutableStateOf(false) }
     var showConverter by rememberSaveable { mutableStateOf(false) }
     var recurringTaskToDelete by remember { mutableStateOf<TaskEntity?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -155,16 +153,26 @@ fun CalendarView(
             selectedDate = selectedDate,
             today = today,
             taskSummary = taskSummary,
-            onSelectDate = ::selectDate
+            onSelectDate = ::selectDate,
+            // Long press: a new task on that day, without selecting it first.
+            onLongPressDate = { date ->
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                calendarViewModel.setSelectedDate(date)
+                onAddNewTaskWithDate(date)
+            },
+            onSwipeMonth = ::showMonth
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
-        MonthHolidaysCard(
-            month = visibleMonth,
-            holidays = monthHolidays,
-            selectedDay = selectedDate.day.takeIf { selectedDate.year == visibleYear && selectedDate.month == visibleMonth },
-            onSelectDay = { day -> selectDate(JalaliDate(visibleYear, visibleMonth, day)) }
-        )
+        // Only months with official holidays show the list (the badge in the title has the count).
+        if (monthHolidays.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            MonthHolidaysCard(
+                month = visibleMonth,
+                holidays = monthHolidays,
+                selectedDay = selectedDate.day.takeIf { selectedDate.year == visibleYear && selectedDate.month == visibleMonth },
+                onSelectDay = { day -> selectDate(JalaliDate(visibleYear, visibleMonth, day)) }
+            )
+        }
 
         Spacer(modifier = Modifier.height(8.dp))
         SelectedDayHeader(
@@ -172,7 +180,6 @@ fun CalendarView(
             isHoliday = selectedHoliday != null || isSelectedFriday,
             taskCount = selectedDateTasks.size,
             hasNote = !dailyNote?.content.isNullOrBlank(),
-            onVoiceAdd = { showVoiceDialog = true },
             onToggleNote = {
                 if (!isEditingNote) noteDraft = dailyNote?.content.orEmpty()
                 isEditingNote = !isEditingNote
@@ -267,15 +274,4 @@ fun CalendarView(
         )
     }
 
-    if (showVoiceDialog) {
-        VoiceToTaskDialog(
-            isOpen = true,
-            initialDate = selectedDate,
-            onDismiss = { showVoiceDialog = false },
-            onSaveTask = { task ->
-                viewModel.saveTask(task)
-                showVoiceDialog = false
-            }
-        )
-    }
 }
