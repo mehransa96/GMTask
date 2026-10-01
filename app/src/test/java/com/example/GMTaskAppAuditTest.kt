@@ -8,7 +8,6 @@ import com.example.data.TaskCategories
 import com.example.data.TaskEntity
 import com.example.data.TaskPriority
 import com.example.data.TaskRecurrence
-import com.example.ui.TaskStatistics
 import com.example.util.RecurringTaskHelper
 import org.junit.Assert.*
 import org.junit.Test
@@ -246,20 +245,22 @@ class GMTaskAppAuditTest {
     // =========================================================================
 
     @Test
-    fun testTaskStatisticsCalculations() {
-        val stats = TaskStatistics(
-            totalCount = 10,
-            completedCount = 7,
-            pendingCount = 3,
-            overdueCount = 1,
-            todayPendingCount = 2,
-            highPriorityPendingCount = 1,
-            completionPercentage = 70.0f
-        )
-
-        assertEquals(10, stats.totalCount)
-        assertEquals(7, stats.completedCount)
-        assertEquals(3, stats.pendingCount)
-        assertEquals(70.0f, stats.completionPercentage, 0.01f)
+    fun testWorkloadStatisticsFromRealTasks() {
+        // The report's figures are computed from tasks (the old test only read back the fields
+        // of a data class that belonged to the removed demo screen).
+        val today = JalaliDate(1405, 7, 8)
+        fun day(back: Int) = today.plusDays(-back).formatNumeric(false)
+        val tasks = (0 until 7).map { TaskEntity(title = "done$it", dueDateJalali = day(it % 3), isCompleted = true) } +
+            listOf(
+                TaskEntity(title = "open-today", dueDateJalali = day(0)),
+                TaskEntity(title = "open-late", dueDateJalali = day(2)),
+                TaskEntity(title = "open-later", dueDateJalali = today.plusDays(3).formatNumeric(false))
+            )
+        val report = com.example.util.PeriodReport.build(tasks, today, 7)
+        assertEquals(9, report.planned) // the future task is outside the last 7 days
+        assertEquals(7, report.completed)
+        assertEquals(77, report.rate)
+        assertEquals(1, report.overdue)
+        assertEquals(3, report.streak)
     }
 }
