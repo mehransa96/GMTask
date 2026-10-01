@@ -15,6 +15,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToLog
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
 import com.example.calendar.JalaliCalendar
@@ -47,14 +49,25 @@ class FeatureFlowTest {
     private val timeoutMs = 15_000L
     private val repository get() = AppContainer.from(compose.activity.applicationContext).taskRepository
 
-    private fun waitFor(matcher: SemanticsMatcher, unmerged: Boolean = false) =
-        compose.waitUntil(timeoutMs) { compose.onAllNodes(matcher, useUnmergedTree = unmerged).fetchSemanticsNodes().isNotEmpty() }
+    /** Waits for a node; on timeout the failure names it and the screen's tree is logged. */
+    private fun waitFor(matcher: SemanticsMatcher, unmerged: Boolean = false) = waitUntil("node ${matcher.description}") {
+        compose.onAllNodes(matcher, useUnmergedTree = unmerged).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    private fun waitUntil(what: String, condition: () -> Boolean) {
+        try {
+            compose.waitUntil(timeoutMs, condition)
+        } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
+            compose.onRoot(useUnmergedTree = true).printToLog("FeatureFlowTest")
+            throw AssertionError("Timed out waiting for $what", e)
+        }
+    }
 
     private fun passWelcomeIfShown() {
         compose.waitForIdle()
         if (compose.onAllNodesWithTag("auth_welcome_dialog").fetchSemanticsNodes().isNotEmpty()) {
             compose.onNodeWithTag("btn_guest_mode").performClick()
-            compose.waitUntil(timeoutMs) { compose.onAllNodesWithTag("auth_welcome_dialog").fetchSemanticsNodes().isEmpty() }
+            waitUntil("the welcome dialog closed") { compose.onAllNodesWithTag("auth_welcome_dialog").fetchSemanticsNodes().isEmpty() }
         }
     }
 
@@ -71,13 +84,13 @@ class FeatureFlowTest {
 
         waitFor(hasTestTag("btn_overdue_to_today"))
         compose.onNodeWithTag("btn_overdue_to_today").performClick()
-        compose.waitUntil(timeoutMs) {
+        waitUntil("the overdue task moved to today") {
             runBlocking { repository.getAllTasksSync().single { it.title == title }.dueDateJalali } == today.formatNumeric(false)
         }
         // «بازگردانی» on the snackbar puts it back on its old day.
         waitFor(hasText("بازگردانی"))
         compose.onNode(hasText("بازگردانی")).performClick()
-        compose.waitUntil(timeoutMs) {
+        waitUntil("the task back on its old day") {
             runBlocking { repository.getAllTasksSync().single { it.title == title }.dueDateJalali } == lateDate
         }
         runBlocking { repository.deleteTasks(repository.getAllTasksSync().filter { it.title == title }) }
@@ -95,7 +108,7 @@ class FeatureFlowTest {
         compose.onNode(tab(MainTab.NOTES)).performClick()
         waitFor(hasTestTag("note_check_${note.id}_0"))
         compose.onNodeWithTag("note_check_${note.id}_0").performClick()
-        compose.waitUntil(timeoutMs) {
+        waitUntil("the checklist item ticked") {
             runBlocking { repository.getAllNotesSync().single { it.title == title }.content } == "- [x] نان\n- [ ] شیر"
         }
 
@@ -132,7 +145,7 @@ class FeatureFlowTest {
         val title = "روز پانزدهم ${System.currentTimeMillis()}"
         compose.onNodeWithTag("new_task_title_input").performTextInput(title)
         compose.onNodeWithTag("save_task_button").performClick()
-        compose.waitUntil(timeoutMs) { runBlocking { repository.getAllTasksSync().any { it.title == title } } }
+        waitUntil("the task saved") { runBlocking { repository.getAllTasksSync().any { it.title == title } } }
         val saved = runBlocking { repository.getAllTasksSync().single { it.title == title } }
         assertEquals(15, com.example.calendar.JalaliDate.parse(saved.dueDateJalali)!!.day)
         runBlocking { repository.deleteTask(saved) }
