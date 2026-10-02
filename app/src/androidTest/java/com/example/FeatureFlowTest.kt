@@ -15,8 +15,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.printToLog
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
 import com.example.calendar.JalaliCalendar
@@ -58,8 +56,12 @@ class FeatureFlowTest {
         try {
             compose.waitUntil(timeoutMs, condition)
         } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
-            compose.onRoot(useUnmergedTree = true).printToLog("FeatureFlowTest")
-            throw AssertionError("Timed out waiting for $what", e)
+            // Every window's test tags go into the failure message itself (dialogs and sheets are
+            // separate roots, and logcat is not part of the CI output).
+            val tags = compose.onAllNodes(androidx.compose.ui.test.isRoot(), useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .joinToString(" | ") { root -> collectTags(root).joinToString(",") }
+            throw AssertionError("Timed out waiting for $what. Tags on screen: $tags", e)
         }
     }
 
@@ -187,4 +189,8 @@ class FeatureFlowTest {
 
         runBlocking { repository.deleteTask(repository.getAllTasksSync().single { it.title == title }) }
     }
+
+    private fun collectTags(node: androidx.compose.ui.semantics.SemanticsNode): List<String> =
+        listOfNotNull(node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)) +
+            node.children.flatMap { collectTags(it) }
 }
