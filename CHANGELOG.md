@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.6.0 — 2026-10-02
+
+- **Tasks:** one filter row instead of three — status and sort open small menus (all four sort
+  orders: default, category, time, priority), followed by only the categories your tasks use
+  and your tags. **Subtasks:** «افزودن زیرکار» in the add and edit forms adds `- [ ]` lines to
+  the description; the card shows «زیرکارها ۲ از ۵» and unfolds them to tick in place.
+- **Calendar:** months without holidays show the next official holiday with its distance;
+  tap it to open that day. Windows shows it under the month title.
+- **Reports:** the category breakdown follows the chosen 7/30-day period.
+- **Windows:** «انتقال عقب‌افتاده‌ها به امروز» (with undo) in Today and Overdue; subtask
+  progress on task rows and «افزودن زیرکار» in the editor.
+
 ## 1.5.0 — 2026-09-30
 
 Every tab reworked for daily use, plus a product QA pass of both apps (`docs/QA_AUDIT_1.5.md`).

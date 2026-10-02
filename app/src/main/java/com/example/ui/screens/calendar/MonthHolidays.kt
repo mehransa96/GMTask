@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Celebration
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.remember
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -126,5 +127,30 @@ private fun HolidayChip(holiday: MonthHolidayItem, isSelected: Boolean, onClick:
                 overflow = TextOverflow.Ellipsis
             )
         }
+    }
+}
+
+/** "تعطیلی بعدی: ۲۲ آبان، شهادت حضرت فاطمه زهرا (س)، ۴۴ روز دیگر"; tap to open that day. */
+@Composable
+internal fun NextHolidayLine(today: com.example.calendar.JalaliDate, onOpen: (com.example.calendar.JalaliDate) -> Unit) {
+    val next = remember(today) { com.example.calendar.PersianHolidays.nextHoliday(today) } ?: return
+    val (date, info) = next
+    val days = (date.toEpochDay() - today.toEpochDay()).toInt()
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = HolidayColor.copy(alpha = 0.07f),
+        onClick = { onOpen(date) },
+        modifier = Modifier.fillMaxWidth().testTag("calendar_next_holiday")
+    ) {
+        Text(
+            text = com.example.calendar.PersianText.toPersianDigits(
+                "تعطیلی بعدی: ${date.day} ${date.getMonthName()}، ${info.title}، ${if (days == 1) "فردا" else "$days روز دیگر"}"
+            ),
+            style = MaterialTheme.typography.labelMedium,
+            color = HolidayColor,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+        )
     }
 }

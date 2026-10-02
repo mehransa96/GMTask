@@ -4,6 +4,7 @@ import android.Manifest
 import android.os.Build
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasTestTag
@@ -13,10 +14,9 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.printToLog
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
 import com.example.calendar.JalaliCalendar
@@ -58,8 +58,12 @@ class FeatureFlowTest {
         try {
             compose.waitUntil(timeoutMs, condition)
         } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
-            compose.onRoot(useUnmergedTree = true).printToLog("FeatureFlowTest")
-            throw AssertionError("Timed out waiting for $what", e)
+            // Every window's test tags go into the failure message itself (dialogs and sheets are
+            // separate roots, and logcat is not part of the CI output).
+            val tags = compose.onAllNodes(androidx.compose.ui.test.isRoot(), useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .joinToString(" | ") { root -> collectTags(root).joinToString(",") }
+            throw AssertionError("Timed out waiting for $what. Tags on screen: $tags", e)
         }
     }
 
@@ -144,10 +148,53 @@ class FeatureFlowTest {
         waitFor(hasTestTag("new_task_title_input"))
         val title = "روز پانزدهم ${System.currentTimeMillis()}"
         compose.onNodeWithTag("new_task_title_input").performTextInput(title)
-        compose.onNodeWithTag("save_task_button").performClick()
+        waitFor(hasText(title, substring = true))
+        // The sheet is taller than the screen with the keyboard open: bring the button in view.
+        compose.onNodeWithTag("save_task_button").performScrollTo().performClick()
         waitUntil("the task saved") { runBlocking { repository.getAllTasksSync().any { it.title == title } } }
         val saved = runBlocking { repository.getAllTasksSync().single { it.title == title } }
         assertEquals(15, com.example.calendar.JalaliDate.parse(saved.dueDateJalali)!!.day)
         runBlocking { repository.deleteTask(saved) }
     }
+
+    @Test
+    fun subtasksAreTickedFromTheCardAndTheFilterBarFilters() {
+        passWelcomeIfShown()
+        val title = "سفر ${System.currentTimeMillis()}"
+        runBlocking {
+            repository.saveTask(
+                TaskEntity(
+                    title = title,
+                    dueDateJalali = JalaliCalendar.now().formatNumeric(false),
+                    description = "فهرست\n- [ ] بلیت\n- [ ] هتل",
+                    category = "شخصی"
+                )
+            )
+        }
+        val task = runBlocking { repository.getAllTasksSync().single { it.title == title } }
+
+        waitFor(hasTestTag("subtasks_${task.id}"))
+        compose.onNodeWithTag("subtasks_${task.id}").performClick()
+        waitFor(hasTestTag("subtask_${task.id}_1"))
+        compose.onNodeWithTag("subtask_${task.id}_1").performClick()
+        waitUntil("the first subtask ticked") {
+            runBlocking { repository.getAllTasksSync().single { it.title == title }.description } == "فهرست\n- [x] بلیت\n- [ ] هتل"
+        }
+
+        // Status menu: «انجام‌شده» hides the open task, «همه» brings it back.
+        compose.onNodeWithTag("chip_status_filter").performClick()
+        waitFor(hasTestTag("status_option_completed"))
+        compose.onNodeWithTag("status_option_completed").performClick()
+        compose.waitUntil(timeoutMs) { compose.onAllNodes(hasTestTag("subtasks_${task.id}")).fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("chip_status_filter").performClick()
+        waitFor(hasTestTag("status_option_all"))
+        compose.onNodeWithTag("status_option_all").performClick()
+        waitFor(hasTestTag("subtasks_${task.id}"))
+
+        runBlocking { repository.deleteTask(repository.getAllTasksSync().single { it.title == title }) }
+    }
+
+    private fun collectTags(node: androidx.compose.ui.semantics.SemanticsNode): List<String> =
+        listOfNotNull(node.config.getOrNull(SemanticsProperties.TestTag)) +
+            node.children.flatMap { collectTags(it) }
 }

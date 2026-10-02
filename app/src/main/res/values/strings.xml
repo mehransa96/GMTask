@@ -176,7 +176,6 @@
     <string name="notes_view_03">یادداشت GMTask</string>
     <string name="settings_view_01">تنظیمات GMTask</string>
     <string name="settings_view_02">حساب کاربری و همگام‌سازی ابری</string>
-    <string name="weekly_report_view_08">توزیع وظایف بر اساس دسته‌بندی</string>
     <string name="weekly_report_view_09">وظایف در انتظار بر اساس اولویت</string>
     <string name="secretary_chat_tab_02">دستیار هوشمند GMTask در حال پردازش و استخراج اقدامات...</string>
     <string name="secretary_chat_tab_03">از منشی بپرسید یا قرار جدید ثبت کنید...</string>
@@ -424,8 +423,6 @@
     <string name="security_settings_08">احراز هویت هنگام باز کردن برنامه</string>
     <string name="security_settings_09">برای استفاده، ابتدا قفل صفحه یا اثر انگشت را در تنظیمات گوشی تعریف کنید</string>
     <string name="security_settings_10">این دستگاه از احراز هویت پشتیبانی نمی‌کند</string>
-    <string name="task_list_filters_03">مرتب‌شده با دسته‌بندی</string>
-    <string name="task_list_filters_04">مرتب‌سازی دسته‌ای</string>
     <string name="task_list_top_bars_10">لغو انتخاب همه</string>
     <string name="task_list_top_bars_11">انتخاب همه</string>
     <string name="task_list_top_bars_12">خروج از حالت تمرکز</string>

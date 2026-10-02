@@ -78,6 +78,8 @@ rounds are in `ENGINEERING_AUDIT.md`; decisions in `ARCHITECTURE_DECISIONS.md`; 
 
 | 1.5.0: every tab reworked (task day sections and rescheduling, note pins/sort/checklists, calendar swipe and long-press add, 7/30-day report with streak and trend) and clutter removed; product QA pass of both apps; 14 findings fixed (assistant formatting and live greeting, undo on calendar and Windows, calendar FAB, Persian digits, weekly chart, Windows note tags, forecast-holiday note, neutral sync icon) | `docs/QA_AUDIT_1.5.md` |
 
+| 1.6.0: single task filter row with all sort orders, subtasks in tasks (phone and Windows), next-holiday line, period-based category report, Windows overdue → today | `FeatureFlowTest`, `PersianHolidaysTest`, `PeriodReportTest`, `DesktopRepositoryTest` |
+
 ## Active milestone
 
 M5 (UI/UX system): remaining strings in non-composable code (ViewModel messages, snackbars, data lists; AI prompts stay in code); heatmap scale into theme tokens.

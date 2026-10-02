@@ -69,6 +69,9 @@ import com.example.calendar.JalaliDate
 import com.example.data.TaskCategories
 import com.example.data.TaskEntity
 import com.example.data.TaskRecurrence
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.ui.graphics.Color
 import com.example.desktop.AppState
 
 @Composable
@@ -130,6 +133,14 @@ fun TasksScreen(state: AppState) {
                 title = category ?: filter.title,
                 subtitle = fa(today.formatDetailed()) + "، " + fa(visible.size) + " وظیفه"
             ) {
+                // Overdue tasks (shown in «امروز» and «عقب‌افتاده») move to today in one click.
+                val overdue = visible.filter { isOverdue(it, today) }
+                if (overdue.isNotEmpty() && (filter == TaskFilter.TODAY || filter == TaskFilter.OVERDUE)) {
+                    OutlinedButton(onClick = { state.moveToTodayWithUndo(overdue, today.formatNumeric(false)) }) {
+                        Text(fa("انتقال ${overdue.size} عقب‌افتاده به امروز"))
+                    }
+                    Spacer(Modifier.width(8.dp))
+                }
                 Button(onClick = { editing = TaskEntity(title = "", dueDateJalali = today.formatNumeric(false), category = category ?: "کاری") }) {
                     Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
@@ -274,6 +285,9 @@ fun TaskRow(
                         if (isOverdue(task, today)) MetaChip("عقب‌افتاده", color = scheme.error)
                         if (task.recurrence != TaskRecurrence.NONE) MetaChip(task.recurrence.titleFa, Icons.Outlined.Repeat)
                         if (task.hasAlarm) Icon(Icons.Outlined.AlarmOn, contentDescription = "یادآور", tint = scheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                        com.example.util.NoteChecklist.progress(task.description)?.let { (done, total) ->
+                            MetaChip(fa("زیرکار $done/$total"), Icons.Outlined.Checklist, color = if (done == total) Color(0xFF059669) else scheme.primary)
+                        }
                         com.example.util.Tags.parse(task.tags).take(3).forEach { MetaChip("#$it", color = scheme.primary) }
                     }
                 }

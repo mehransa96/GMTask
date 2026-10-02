@@ -72,5 +72,13 @@ object PeriodReport {
         )
     }
 
+    /** Tasks due in the last [days] days ending today (what the period's breakdowns count). */
+    fun tasksInPeriod(tasks: List<TaskEntity>, today: JalaliDate, days: Int): List<TaskEntity> {
+        val first = today.plusDays(-(days - 1)).formatNumeric(false)
+        val last = today.formatNumeric(false)
+        // yyyy/MM/dd strings sort like dates.
+        return tasks.filter { it.dueDateJalali in first..last }
+    }
+
     private fun rateOf(done: Int, total: Int): Int? = if (total == 0) null else (done * 100) / total
 }

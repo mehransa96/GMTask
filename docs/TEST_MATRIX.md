@@ -54,6 +54,9 @@ Firestore emulator, or the Android emulator in the CI job `instrumented`, API 34
 | Notes: pinned first and three sort orders; checklist parsing/toggling; pin survives sync rules, backup and the v7→v8 migration | `NoteListTest`, `NoteChecklistTest`, `MigrationChainTest`, `rules.test.mjs`, `DesktopRepositoryTest` | JVM / Emulator | Runs |
 | Report for 7/30 days: rate, change, streak, overdue, busiest weekday | `PeriodReportTest`, `DesktopLogicTest` | JVM | Runs |
 | On a device with data entered first: overdue → today and undo; note checklist tick and pin; report period switch; long-press a calendar day to add a task | `FeatureFlowTest` | Emulator | Runs (CI job `instrumented`) |
+| Next official holiday after a day (strict, across the new year, bounded window); period filter of the report | `PersianHolidaysTest`, `PeriodReportTest` | JVM | Runs |
+| Windows reschedule keeps the current row's other fields and can be undone | `DesktopRepositoryTest` | JVM | Runs |
+| On a device: subtasks ticked from the card; status filter menu hides and shows tasks | `FeatureFlowTest` | Emulator | Runs (CI job `instrumented`) |
 | Windows installers (MSI, EXE, portable) | `windows-package` / release `windows` job | Windows runner | Runs |
 | Android ↔ Windows sync on real devices with a real Firebase project | — | Devices | **Gap** — needs the owner's Firebase project |
 | Release build / R8 | `release.yml` (`assembleRelease`) | CI | Runs on release dispatch |

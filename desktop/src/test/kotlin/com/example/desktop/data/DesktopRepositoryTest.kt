@@ -253,4 +253,21 @@ class DesktopRepositoryTest {
         assertEquals(listOf("old" to false), legacy.allNotes().map { it.title to it.isPinned })
         legacy.close()
     }
+
+    @Test
+    fun rescheduleChangesOnlyTheDateOfTheCurrentRow() {
+        val id = repo.saveTask(TaskEntity(title = "late", dueDateJalali = "1405/07/01"))
+        val snapshot = store.taskById(id)!!
+        // Ticked done elsewhere after the list was drawn: the move must keep that.
+        repo.setCompleted(snapshot, true)
+        now += 5
+        repo.rescheduleTasks(listOf(snapshot), "1405/07/08")
+        val moved = store.taskById(id)!!
+        assertEquals("1405/07/08", moved.dueDateJalali)
+        assertTrue(moved.isCompleted)
+        assertTrue(moved.isDirty)
+        // Moving back restores the old day.
+        repo.rescheduleTasks(listOf(moved), "1405/07/01")
+        assertEquals("1405/07/01", store.taskById(id)!!.dueDateJalali)
+    }
 }

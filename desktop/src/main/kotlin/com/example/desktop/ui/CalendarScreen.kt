@@ -69,9 +69,11 @@ fun CalendarScreen(state: AppState) {
 
     Row(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).fillMaxHeight()) {
+            val nextHoliday = remember(today) { PersianHolidays.nextHoliday(today) }
             ScreenHeader(
                 title = "${month.getMonthName()} ${fa(month.year)}",
-                subtitle = "${DateConverter.gregorianSpanOfJalaliMonth(month.year, month.month)} · تقویم شمسی با تعطیلات رسمی"
+                subtitle = DateConverter.gregorianSpanOfJalaliMonth(month.year, month.month) +
+                    (nextHoliday?.let { (d, info) -> fa(" · تعطیلی بعدی: ${d.day} ${d.getMonthName()} (${info.title})") } ?: "")
             ) {
                 OutlinedButton(onClick = { showConverter = true }) { Text("تبدیل تاریخ") }
                 OutlinedButton(onClick = { month = JalaliDate(today.year, today.month, 1); selected = today }) { Text("امروز") }

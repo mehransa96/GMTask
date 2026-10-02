@@ -708,6 +708,14 @@ fun AddTaskBottomSheet(
                     .fillMaxWidth()
                     .testTag("new_task_description_input")
             )
+            TextButton(
+                onClick = { description = com.example.util.NoteChecklist.appendItem(description) },
+                modifier = Modifier.testTag("btn_add_subtask")
+            ) {
+                Icon(Icons.Default.Checklist, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("افزودن زیرکار", fontSize = 12.sp)
+            }
 
             Spacer(modifier = Modifier.height(10.dp))
             TagInputField(value = tags, onValueChange = { tags = it }, suggestions = tagSuggestions)

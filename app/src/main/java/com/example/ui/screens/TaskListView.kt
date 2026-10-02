@@ -46,9 +46,7 @@ import com.example.ui.TaskViewModel
 import com.example.ui.components.EmptyTasksState
 import com.example.ui.components.FocusModeBanner
 import com.example.ui.components.FocusModeEmptyState
-import com.example.ui.components.TagFilterRow
 import com.example.ui.screens.tasks.BatchDeleteConfirmDialog
-import com.example.ui.screens.tasks.CategoryFilterRow
 import com.example.ui.screens.tasks.FocusModeBackdrop
 import com.example.ui.screens.tasks.RecurringDeleteDialog
 import com.example.ui.screens.tasks.SelectionTopBar
@@ -57,7 +55,7 @@ import com.example.ui.screens.tasks.TaskListContent
 import com.example.ui.screens.tasks.TaskListFabs
 import com.example.ui.screens.tasks.TaskListTopBar
 import com.example.ui.screens.tasks.TaskSearchField
-import com.example.ui.screens.tasks.TaskStatusFilterRow
+import com.example.ui.screens.tasks.TaskFilterBar
 import com.example.ui.screens.tasks.rememberCategoryChips
 import kotlinx.coroutines.launch
 
@@ -160,7 +158,11 @@ fun TaskListView(
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 toggleSelection(task)
             },
-            onDelete = { task -> requestDelete(task) }
+            onDelete = { task -> requestDelete(task) },
+            onToggleSubtask = { task, line ->
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                viewModel.toggleSubtask(task, line)
+            }
         )
     }
 
@@ -278,44 +280,29 @@ fun TaskListView(
                     Spacer(modifier = Modifier.height(6.dp))
                 }
 
-                TaskStatusFilterRow(
-                    selected = query.status,
-                    counts = state.statusCounts,
-                    onSelect = { status ->
+                TaskFilterBar(
+                    status = query.status,
+                    statusCounts = state.statusCounts,
+                    onStatusChange = { status ->
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         viewModel.setStatusFilter(status)
-                    }
+                    },
+                    sortOrder = query.sortOrder,
+                    onSortChange = viewModel::setTaskSortOrder,
+                    categories = categoryChips,
+                    selectedCategory = query.category,
+                    onSelectCategory = { category ->
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        viewModel.setCategoryFilter(category)
+                    },
+                    tags = state.tagCounts,
+                    selectedTag = query.tag,
+                    onSelectTag = { tag ->
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        viewModel.setTagFilter(tag)
+                    },
+                    showCategoriesAndTags = !isFocusMode
                 )
-
-                if (!isFocusMode) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    CategoryFilterRow(
-                        categories = categoryChips,
-                        selectedCategory = query.category,
-                        todayCounts = state.todayCategoryCounts,
-                        isSortedByCategory = query.sortOrder == TaskSortOrder.CATEGORY,
-                        onToggleSortByCategory = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            viewModel.toggleCategorySorting()
-                        },
-                        onSelectCategory = { category ->
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            viewModel.setCategoryFilter(category)
-                        }
-                    )
-                    if (state.tagCounts.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        TagFilterRow(
-                            tags = state.tagCounts,
-                            selected = query.tag,
-                            onSelect = { tag ->
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                viewModel.setTagFilter(tag)
-                            },
-                            testTagPrefix = "task_tag_filter"
-                        )
-                    }
-                }
 
                 Spacer(modifier = Modifier.height(6.dp))
 

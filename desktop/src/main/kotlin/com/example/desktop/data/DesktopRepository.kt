@@ -132,6 +132,18 @@ class DesktopRepository(
 
     fun deleteTask(task: TaskEntity) = deleteTasks(listOf(task))
 
+    /** Moves tasks to [dateJalali], changing only the date of each row as stored now. */
+    fun rescheduleTasks(tasks: List<TaskEntity>, dateJalali: String) {
+        if (tasks.isEmpty()) return
+        store.transaction {
+            for (t in tasks) {
+                val current = taskById(t.id) ?: continue
+                if (current.dueDateJalali != dateJalali) upsertTask(stamp(current.copy(dueDateJalali = dateJalali)))
+            }
+        }
+        changed()
+    }
+
     /**
      * Undo of [deleteTasks]: puts the rows back under their sync ids (new local ids) and drops
      * their tombstones, so no other device deletes them. A recurring occurrence is re-linked to its
