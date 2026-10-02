@@ -14,6 +14,7 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -147,7 +148,9 @@ class FeatureFlowTest {
         waitFor(hasTestTag("new_task_title_input"))
         val title = "روز پانزدهم ${System.currentTimeMillis()}"
         compose.onNodeWithTag("new_task_title_input").performTextInput(title)
-        compose.onNodeWithTag("save_task_button").performClick()
+        waitFor(hasText(title, substring = true))
+        // The sheet is taller than the screen with the keyboard open: bring the button in view.
+        compose.onNodeWithTag("save_task_button").performScrollTo().performClick()
         waitUntil("the task saved") { runBlocking { repository.getAllTasksSync().any { it.title == title } } }
         val saved = runBlocking { repository.getAllTasksSync().single { it.title == title } }
         assertEquals(15, com.example.calendar.JalaliDate.parse(saved.dueDateJalali)!!.day)
