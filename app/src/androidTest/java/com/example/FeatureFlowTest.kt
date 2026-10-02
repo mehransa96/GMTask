@@ -150,4 +150,41 @@ class FeatureFlowTest {
         assertEquals(15, com.example.calendar.JalaliDate.parse(saved.dueDateJalali)!!.day)
         runBlocking { repository.deleteTask(saved) }
     }
+
+    @Test
+    fun subtasksAreTickedFromTheCardAndTheFilterBarFilters() {
+        passWelcomeIfShown()
+        val title = "سفر ${System.currentTimeMillis()}"
+        runBlocking {
+            repository.saveTask(
+                TaskEntity(
+                    title = title,
+                    dueDateJalali = JalaliCalendar.now().formatNumeric(false),
+                    description = "فهرست\n- [ ] بلیت\n- [ ] هتل",
+                    category = "شخصی"
+                )
+            )
+        }
+        val task = runBlocking { repository.getAllTasksSync().single { it.title == title } }
+
+        waitFor(hasTestTag("subtasks_${task.id}"))
+        compose.onNodeWithTag("subtasks_${task.id}").performClick()
+        waitFor(hasTestTag("subtask_${task.id}_1"))
+        compose.onNodeWithTag("subtask_${task.id}_1").performClick()
+        waitUntil("the first subtask ticked") {
+            runBlocking { repository.getAllTasksSync().single { it.title == title }.description } == "فهرست\n- [x] بلیت\n- [ ] هتل"
+        }
+
+        // Status menu: «انجام‌شده» hides the open task, «همه» brings it back.
+        compose.onNodeWithTag("chip_status_filter").performClick()
+        waitFor(hasTestTag("status_option_completed"))
+        compose.onNodeWithTag("status_option_completed").performClick()
+        compose.waitUntil(timeoutMs) { compose.onAllNodes(hasTestTag("subtasks_${task.id}")).fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("chip_status_filter").performClick()
+        waitFor(hasTestTag("status_option_all"))
+        compose.onNodeWithTag("status_option_all").performClick()
+        waitFor(hasTestTag("subtasks_${task.id}"))
+
+        runBlocking { repository.deleteTask(repository.getAllTasksSync().single { it.title == title }) }
+    }
 }

@@ -134,6 +134,14 @@ class TaskRepository(
         afterSave(moved)
     }
 
+    /** Changes one task as it is stored now (a subtask tick), keeping edits made meanwhile. */
+    suspend fun editTask(task: TaskEntity, change: (TaskEntity) -> TaskEntity) {
+        val current = taskDao.getTaskById(task.id) ?: return
+        val updated = stamp(change(current))
+        taskDao.updateTask(updated)
+        afterSave(listOf(updated))
+    }
+
     /** Inserts new tasks (id == 0) and updates existing ones. Returns the row id. */
     suspend fun saveTask(task: TaskEntity): Long =
         if (task.id == 0L) insertTask(task) else task.id.also { updateTask(task) }

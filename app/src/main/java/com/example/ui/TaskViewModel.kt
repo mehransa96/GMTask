@@ -123,10 +123,6 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setTaskSortOrder(sortOrder: TaskSortOrder) = updateQuery(resetPaging = false) { it.copy(sortOrder = sortOrder) }
 
-    fun toggleCategorySorting() = updateQuery(resetPaging = false) {
-        it.copy(sortOrder = if (it.sortOrder == TaskSortOrder.CATEGORY) TaskSortOrder.DEFAULT else TaskSortOrder.CATEGORY)
-    }
-
     fun toggleFocusMode() = updateQuery { it.copy(focusMode = !it.focusMode) }
 
     fun setFocusMode(enabled: Boolean) = updateQuery { it.copy(focusMode = enabled) }
@@ -321,6 +317,11 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
     /** Moves tasks to today (+[daysFromToday]); used by "overdue → today" and the selection bar. */
     fun rescheduleTasks(tasks: List<TaskEntity>, daysFromToday: Int) = runSafely("reschedule") {
         repository.rescheduleTasks(tasks, today.value.plusDays(daysFromToday).formatNumeric(false))
+    }
+
+    /** Ticks or unticks the subtask on [lineIndex] of the task's description. */
+    fun toggleSubtask(task: TaskEntity, lineIndex: Int) = runSafely("subtask") {
+        repository.editTask(task) { it.copy(description = com.example.util.NoteChecklist.toggle(it.description, lineIndex)) }
     }
 
     fun rescheduleTasksTo(tasks: List<TaskEntity>, dateJalali: String) = runSafely("reschedule") {
