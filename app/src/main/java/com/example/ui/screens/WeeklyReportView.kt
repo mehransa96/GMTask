@@ -160,7 +160,7 @@ fun WeeklyReportView(
         val insight = when {
             report.planned == 0 -> "در این بازه وظیفه‌ای ثبت نشده است."
             report.bestWeekday != null -> "پربارترین روز شما در این بازه: ${report.bestWeekday}" +
-                (if (report.overdue > 0) PersianText.toPersianDigits(" · ${report.overdue} وظیفه عقب‌افتاده منتظر شماست.") else "")
+                (if (report.overdue > 0) PersianText.toPersianDigits("، ${report.overdue} وظیفه عقب‌افتاده منتظر شماست.") else "")
             else -> "هنوز وظیفه‌ای در این بازه انجام نشده است."
         }
         Spacer(modifier = Modifier.height(10.dp))

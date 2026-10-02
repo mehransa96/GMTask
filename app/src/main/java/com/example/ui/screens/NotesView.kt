@@ -173,7 +173,7 @@ fun NotesView(
                     )
                     Text(
                         text = com.example.calendar.PersianText.toPersianDigits("${allNotes.size} یادداشت") +
-                            (allNotes.count { it.isPinned }.takeIf { it > 0 }?.let { " · " + com.example.calendar.PersianText.toPersianDigits("$it سنجاق‌شده") } ?: ""),
+                            (allNotes.count { it.isPinned }.takeIf { it > 0 }?.let { "، " + com.example.calendar.PersianText.toPersianDigits("$it سنجاق‌شده") } ?: ""),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

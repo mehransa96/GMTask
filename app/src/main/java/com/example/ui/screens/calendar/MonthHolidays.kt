@@ -130,7 +130,7 @@ private fun HolidayChip(holiday: MonthHolidayItem, isSelected: Boolean, onClick:
     }
 }
 
-/** "تعطیلی بعدی: ۲۲ آبان · شهادت حضرت فاطمه زهرا (س) · ۴۴ روز دیگر"; tap to open that day. */
+/** "تعطیلی بعدی: ۲۲ آبان، شهادت حضرت فاطمه زهرا (س)، ۴۴ روز دیگر"; tap to open that day. */
 @Composable
 internal fun NextHolidayLine(today: com.example.calendar.JalaliDate, onOpen: (com.example.calendar.JalaliDate) -> Unit) {
     val next = remember(today) { com.example.calendar.PersianHolidays.nextHoliday(today) } ?: return
@@ -144,7 +144,7 @@ internal fun NextHolidayLine(today: com.example.calendar.JalaliDate, onOpen: (co
     ) {
         Text(
             text = com.example.calendar.PersianText.toPersianDigits(
-                "تعطیلی بعدی: ${date.day} ${date.getMonthName()} · ${info.title} · ${if (days == 1) "فردا" else "$days روز دیگر"}"
+                "تعطیلی بعدی: ${date.day} ${date.getMonthName()}، ${info.title}، ${if (days == 1) "فردا" else "$days روز دیگر"}"
             ),
             style = MaterialTheme.typography.labelMedium,
             color = HolidayColor,
