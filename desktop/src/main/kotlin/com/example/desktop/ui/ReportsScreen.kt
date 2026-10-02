@@ -33,51 +33,43 @@ import com.example.data.TaskCategories
 import com.example.data.TaskEntity
 import com.example.data.TaskPriority
 import com.example.desktop.AppState
-
-/** Figures for the report screen (pure, unit tested). */
-object ReportMath {
-    data class Day(val date: JalaliDate, val total: Int, val done: Int)
-    data class Summary(val weekTotal: Int, val weekDone: Int, val overdue: Int, val openTotal: Int) {
-        val rate: Int get() = if (weekTotal == 0) 0 else weekDone * 100 / weekTotal
-    }
-
-    fun lastSevenDays(tasks: List<TaskEntity>, today: JalaliDate): List<Day> = (6 downTo 0).map { back ->
-        val d = today.plusDays(-back)
-        val key = d.formatNumeric(false)
-        val onDay = tasks.filter { it.dueDateJalali == key }
-        Day(d, onDay.size, onDay.count { it.isCompleted })
-    }
-
-    fun summary(tasks: List<TaskEntity>, today: JalaliDate): Summary {
-        val days = lastSevenDays(tasks, today)
-        return Summary(
-            weekTotal = days.sumOf { it.total },
-            weekDone = days.sumOf { it.done },
-            overdue = tasks.count { isOverdue(it, today) },
-            openTotal = tasks.count { !it.isCompleted }
-        )
-    }
-}
+import com.example.util.PeriodReport
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
 @Composable
 fun ReportsScreen(state: AppState) {
     val tasks by state.repository.tasks.collectAsState()
     val today = remember { JalaliCalendar.now() }
-    val summary = remember(tasks) { ReportMath.summary(tasks, today) }
-    val days = remember(tasks) { ReportMath.lastSevenDays(tasks, today) }
+    var periodDays by remember { mutableStateOf(7) }
+    // Same figures as the phone (shared PeriodReport).
+    val report = remember(tasks, periodDays) { PeriodReport.build(tasks, today, periodDays) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        ScreenHeader("گزارش عملکرد", "هفت روز اخیر تا " + fa(today.formatDetailed()))
+        ScreenHeader("گزارش عملکرد", fa("$periodDays روز اخیر تا ") + fa(today.formatDetailed())) {
+            SingleChoiceSegmentedButtonRow {
+                listOf(7, 30).forEachIndexed { i, d ->
+                    SegmentedButton(periodDays == d, { periodDays = d }, SegmentedButtonDefaults.itemShape(i, 2)) { Text(fa("$d روز")) }
+                }
+            }
+        }
         Row(Modifier.padding(horizontal = 28.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            StatCard("وظایف هفته", fa(summary.weekTotal), MaterialTheme.colorScheme.primary, Modifier.weight(1f))
-            StatCard("انجام‌شده", fa(summary.weekDone), Color(0xFF059669), Modifier.weight(1f))
-            StatCard("نرخ موفقیت", fa("${summary.rate}٪"), MaterialTheme.colorScheme.tertiary, Modifier.weight(1f))
-            StatCard("عقب‌افتاده", fa(summary.overdue), MaterialTheme.colorScheme.error, Modifier.weight(1f))
+            StatCard("انجام‌شده", fa("${report.completed} از ${report.planned}"), MaterialTheme.colorScheme.primary, Modifier.weight(1f))
+            StatCard(
+                "نرخ انجام", report.rate?.let { fa("$it٪") } ?: "–", Color(0xFF059669), Modifier.weight(1f),
+                detail = report.rateChange?.let { c -> if (c > 0) fa("▲ $c٪ نسبت به دوره قبل") else if (c < 0) fa("▼ ${-c}٪ نسبت به دوره قبل") else "بدون تغییر" }
+            )
+            StatCard("زنجیره روزهای فعال", fa("${report.streak} روز"), MaterialTheme.colorScheme.tertiary, Modifier.weight(1f),
+                detail = report.bestWeekday?.let { "پربارترین روز: $it" })
+            StatCard("عقب‌افتاده", fa(report.overdue), MaterialTheme.colorScheme.error, Modifier.weight(1f))
         }
         Spacer(Modifier.height(16.dp))
         Row(Modifier.padding(horizontal = 28.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            SectionCard("انجام وظایف در ۷ روز اخیر", Modifier.weight(3f)) {
-                WeekBars(days, today)
+            SectionCard(fa("انجام وظایف در $periodDays روز اخیر"), Modifier.weight(3f)) {
+                PeriodBars(report.days, today)
             }
             SectionCard("بر اساس اولویت", Modifier.weight(2f)) {
                 val open = tasks.filter { !it.isCompleted }
@@ -89,41 +81,50 @@ fun ReportsScreen(state: AppState) {
         Spacer(Modifier.height(16.dp))
         SectionCard("بر اساس دسته (وظایف باز)", Modifier.padding(start = 28.dp, end = 28.dp, bottom = 28.dp).fillMaxWidth()) {
             val open = tasks.filter { !it.isCompleted }
-            TaskCategories.ALL_CATEGORIES.forEach { c ->
-                BreakdownRow(c.titleFa, open.count { it.category == c.titleFa }, open.size.coerceAtLeast(1), c.color)
+            // Built-in categories plus custom ones from the phone (only built-ins were listed before).
+            TaskFilters.categoryNames(tasks).forEach { name ->
+                val color = TaskCategories.getColor(name, tasks.firstOrNull { it.category == name }?.categoryColor)
+                BreakdownRow(name, open.count { it.category == name }, open.size.coerceAtLeast(1), color)
             }
         }
     }
 }
 
 @Composable
-private fun StatCard(label: String, value: String, accent: Color, modifier: Modifier) {
+private fun StatCard(label: String, value: String, accent: Color, modifier: Modifier, detail: String? = null) {
     SectionCard(modifier = modifier) {
         Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(8.dp))
-        Text(value, style = MaterialTheme.typography.displaySmall, color = accent, fontWeight = FontWeight.Bold)
+        Text(value, style = MaterialTheme.typography.headlineMedium, color = accent, fontWeight = FontWeight.Bold)
+        if (detail != null) Text(detail, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
-private fun WeekBars(days: List<ReportMath.Day>, today: JalaliDate) {
+private fun PeriodBars(days: List<PeriodReport.Day>, today: JalaliDate) {
     val max = (days.maxOfOrNull { it.total } ?: 0).coerceAtLeast(1)
-    Row(Modifier.fillMaxWidth().height(220.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
-        days.forEach { d ->
+    val dense = days.size > 10
+    Row(Modifier.fillMaxWidth().height(220.dp), horizontalArrangement = Arrangement.spacedBy(if (dense) 4.dp else 12.dp), verticalAlignment = Alignment.Bottom) {
+        days.forEachIndexed { index, d ->
             Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
-                Text(fa("${d.done}/${d.total}"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (!dense) Text(fa("${d.done}/${d.total}"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(4.dp))
-                Box(Modifier.width(36.dp).weight(1f, fill = false).fillMaxHeight(0.8f), contentAlignment = Alignment.BottomCenter) {
+                Box(Modifier.fillMaxWidth(if (dense) 0.9f else 0.6f).weight(1f, fill = false).fillMaxHeight(0.8f), contentAlignment = Alignment.BottomCenter) {
                     // Track for the total, filled part for completed.
-                    Box(Modifier.fillMaxWidth().fillMaxHeight(d.total.toFloat() / max).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(8.dp)))
+                    Box(Modifier.fillMaxWidth().fillMaxHeight(d.total.toFloat() / max).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(6.dp)))
                     if (d.total > 0) {
-                        Box(Modifier.fillMaxWidth().fillMaxHeight(d.done.toFloat() / max).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp)))
+                        Box(Modifier.fillMaxWidth().fillMaxHeight(d.done.toFloat() / max).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(6.dp)))
                     }
                 }
                 Spacer(Modifier.height(6.dp))
+                val label = when {
+                    d.date == today -> "امروز"
+                    !dense -> d.date.getDayOfWeekName()
+                    index % 5 == 4 -> fa(d.date.day)
+                    else -> ""
+                }
                 Text(
-                    if (d.date == today) "امروز" else d.date.getDayOfWeekName(),
-                    style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
+                    label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 1,
                     fontWeight = if (d.date == today) FontWeight.Bold else FontWeight.Normal
                 )
             }

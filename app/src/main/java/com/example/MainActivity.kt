@@ -42,7 +42,6 @@ import com.example.ui.AssistantViewModel
 import com.example.ui.CalendarViewModel
 import com.example.ui.NotesViewModel
 import com.example.ui.SettingsViewModel
-import com.example.ui.TaskCrudViewModel
 import com.example.ui.TaskViewModel
 import com.example.ui.components.AddTaskBottomSheet
 import com.example.ui.components.AuthWelcomeDialog
@@ -69,7 +68,6 @@ class MainActivity : FragmentActivity() {
     private val notesViewModel: NotesViewModel by viewModels()
     private val calendarViewModel: CalendarViewModel by viewModels()
     private val assistantViewModel: AssistantViewModel by viewModels()
-    private val taskCrudViewModel: TaskCrudViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -100,7 +98,7 @@ class MainActivity : FragmentActivity() {
             val currentRoute = backStackEntry?.destination?.route
             val selectedTab = tabForRoute(currentRoute)
             val screenModels = remember {
-                AppScreenModels(viewModel, settingsViewModel, notesViewModel, calendarViewModel, assistantViewModel, taskCrudViewModel)
+                AppScreenModels(viewModel, settingsViewModel, notesViewModel, calendarViewModel, assistantViewModel)
             }
 
             // Dialog state is saveable: the open task is stored by id and reloaded after
@@ -240,7 +238,6 @@ class MainActivity : FragmentActivity() {
                             biometricCapability = biometricCap
                         )
                     } else {
-                        val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
                         Scaffold(
                             bottomBar = {
                                 MainBottomBar(
@@ -249,29 +246,6 @@ class MainActivity : FragmentActivity() {
                                     onSelectTab = navController::navigateToTab
                                 )
                             },
-                            floatingActionButton = {
-                                AnimatedVisibility(
-                                    visible = currentRoute == AppRoute.CALENDAR,
-                                    enter = scaleIn() + fadeIn(),
-                                    exit = scaleOut() + fadeOut()
-                                ) {
-                                    ExtendedFloatingActionButton(
-                                        onClick = {
-                                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                                            openAddTask(null)
-                                        },
-                                        icon = { Icon(imageVector = Icons.Default.Add, contentDescription = null) },
-                                        text = { Text(text = stringResource(R.string.add_task_bottom_sheet_01), fontWeight = FontWeight.Bold, fontSize = 14.sp) },
-                                        containerColor = MaterialTheme.colorScheme.primary,
-                                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                                        elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),
-                                        modifier = Modifier
-                                            .pressScaleEffect(pressedScale = 0.94f)
-                                            .testTag("fab_add_task_calendar")
-                                    )
-                                }
-                            },
-                            floatingActionButtonPosition = FabPosition.End,
                             contentWindowInsets = WindowInsets.systemBars
                         ) { innerPadding ->
                             Box(

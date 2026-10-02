@@ -121,6 +121,19 @@ class TaskRepository(
         return TaskIdentity.keep(stored, task)
     }
 
+    /**
+     * Moves tasks to [dateJalali], changing only the date of each row as stored now (a sync or a
+     * tick since the list was drawn is kept). Reminders follow through [afterSave].
+     */
+    suspend fun rescheduleTasks(tasks: List<TaskEntity>, dateJalali: String) {
+        val moved = tasks.mapNotNull { taskDao.getTaskById(it.id) }
+            .filter { it.dueDateJalali != dateJalali }
+            .map { stamp(it.copy(dueDateJalali = dateJalali)) }
+        if (moved.isEmpty()) return
+        taskDao.updateTasks(moved)
+        afterSave(moved)
+    }
+
     /** Inserts new tasks (id == 0) and updates existing ones. Returns the row id. */
     suspend fun saveTask(task: TaskEntity): Long =
         if (task.id == 0L) insertTask(task) else task.id.also { updateTask(task) }
@@ -311,6 +324,25 @@ class TaskRepository(
         }
         effects.onDataChanged()
         return notes.size
+    }
+
+    /**
+     * Changes one note as it is stored now (pin, checklist tick), so a sync or an edit since the
+     * list was drawn is not overwritten by the list's snapshot.
+     */
+    suspend fun editNote(note: NoteEntity, change: (NoteEntity) -> NoteEntity) {
+        val current = noteDao.getNoteBySyncId(note.syncId) ?: return
+        saveNote(change(current))
+    }
+
+    /** Undo of [deleteNote]: the note comes back under its sync id and its tombstone is dropped. */
+    suspend fun restoreNote(note: NoteEntity) {
+        db.withTransaction {
+            if (noteDao.getNoteBySyncId(note.syncId) != null) return@withTransaction
+            tombstoneDao.delete(note.syncId)
+            noteDao.insertOrUpdateNote(note.copy(id = 0L, updatedAt = maxOf(clock(), note.updatedAt + 1), isDirty = true))
+        }
+        effects.onDataChanged()
     }
 
     suspend fun deleteNote(note: NoteEntity) {

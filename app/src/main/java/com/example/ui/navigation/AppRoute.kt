@@ -10,7 +10,6 @@ object AppRoute {
     const val ASSISTANT = "assistant"
     const val REPORT = "report"
     const val SETTINGS = "settings"
-    const val TASK_MANAGER = "task_manager"
 
     const val START = TASKS
 }

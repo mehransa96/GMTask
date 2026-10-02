@@ -72,6 +72,7 @@ internal data class ChatStarter(val label: String, val prompt: String)
 @Composable
 internal fun SecretaryChatTab(
     messages: List<AssistantChatMessage>,
+    greeting: String,
     isThinking: Boolean,
     starters: List<ChatStarter>,
     input: String,
@@ -108,6 +109,16 @@ internal fun SecretaryChatTab(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             contentPadding = PaddingValues(vertical = 12.dp)
         ) {
+            if (isFresh && greeting.isNotBlank()) {
+                item(key = "greeting") {
+                    ChatMessageBubble(
+                        message = remember(greeting) { AssistantChatMessage(id = "greeting", role = ChatRole.ASSISTANT, content = greeting) },
+                        onSaveTask = {},
+                        showTime = false,
+                        modifier = Modifier.testTag("chat_greeting")
+                    )
+                }
+            }
             items(messages, key = { it.id }) { msg ->
                 ChatMessageBubble(
                     message = msg,
@@ -235,6 +246,14 @@ internal fun SecretaryChatTab(
                             )
                         },
                         maxLines = 4,
+                        // The keyboard's send key sends, like the button.
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Send),
+                        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSend = {
+                            val busyNow = if (taskMode) isCreatingTask else isThinking
+                            if (input.isNotBlank() && !busyNow) {
+                                if (taskMode) onCreateTask(input) else onSendMessage(input)
+                            }
+                        }),
                         shape = RoundedCornerShape(22.dp),
                         modifier = Modifier.weight(1f).testTag("input_secretary_chat")
                     )
@@ -265,7 +284,8 @@ internal fun SecretaryChatTab(
 private fun ChatMessageBubble(
     message: AssistantChatMessage,
     onSaveTask: (TaskEntity) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showTime: Boolean = true
 ) {
     val isUser = message.role == ChatRole.USER
     val alignment = if (isUser) Alignment.End else Alignment.Start
@@ -315,49 +335,19 @@ private fun ChatMessageBubble(
                 modifier = if (isUser) Modifier.widthIn(max = 320.dp) else Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
-                    if (!isUser) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 6.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = stringResource(R.string.secretary_chat_tab_04),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 11.sp
-                            )
-                            IconButton(
-                                onClick = {
-                                    clipboardManager.setText(AnnotatedString(message.content))
-                                    Toast.makeText(context, "متن در کلیپ‌بورد کپی شد", Toast.LENGTH_SHORT).show()
-                                },
-                                modifier = Modifier.size(24.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.ContentCopy,
-                                    contentDescription = stringResource(R.string.secretary_chat_tab_09),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                                    modifier = Modifier.size(15.dp)
-                                )
-                            }
-                        }
-                        HorizontalDivider(
-                            modifier = Modifier.padding(bottom = 8.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
-                            thickness = 0.5.dp
+                    if (isUser) {
+                        Text(
+                            text = message.content,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            lineHeight = 22.sp
+                        )
+                    } else {
+                        com.example.ui.components.ChatMarkdownText(
+                            text = message.content,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
-
-                    Text(
-                        text = message.content,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (isUser) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                        lineHeight = 22.sp
-                    )
 
                     // If assistant drafted a task/meeting to create:
                     message.suggestedTask?.let { task ->
@@ -369,13 +359,36 @@ private fun ChatMessageBubble(
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = formatTime(message.timestamp),
-                        fontSize = 9.sp,
-                        color = if (isUser) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                        modifier = Modifier.align(Alignment.End)
-                    )
+                    if (showTime || !isUser) {
+                        Row(
+                            modifier = Modifier.align(Alignment.End).padding(top = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (!isUser) {
+                                IconButton(
+                                    onClick = {
+                                        clipboardManager.setText(AnnotatedString(com.example.util.ChatMarkdown.toPlainText(message.content)))
+                                        Toast.makeText(context, "متن در کلیپ‌بورد کپی شد", Toast.LENGTH_SHORT).show()
+                                    },
+                                    modifier = Modifier.size(28.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.ContentCopy,
+                                        contentDescription = stringResource(R.string.secretary_chat_tab_09),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
+                            }
+                            if (showTime) {
+                                Text(
+                                    text = formatTime(message.timestamp),
+                                    fontSize = 10.sp,
+                                    color = if (isUser) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -483,6 +496,6 @@ private fun DraftedTaskCard(
 }
 
 private fun formatTime(millis: Long): String {
-    val sdf = SimpleDateFormat("HH:mm", Locale.getDefault())
-    return sdf.format(Date(millis))
+    val sdf = SimpleDateFormat("HH:mm", Locale.US)
+    return com.example.calendar.PersianText.toPersianDigits(sdf.format(Date(millis)))
 }

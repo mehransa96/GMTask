@@ -72,6 +72,7 @@ fun AiPlannerView(
     modifier: Modifier = Modifier
 ) {
     val messages by assistantViewModel.secretaryMessages.collectAsState()
+    val greeting by assistantViewModel.secretaryGreeting.collectAsState()
     val isThinking by assistantViewModel.isSecretaryThinking.collectAsState()
     val aiConfig by assistantViewModel.aiConfig.collectAsState()
     val isCreatingTask by viewModel.isAiTaskCreating.collectAsState()
@@ -138,6 +139,7 @@ fun AiPlannerView(
 
         SecretaryChatTab(
             messages = messages,
+            greeting = greeting,
             isThinking = isThinking,
             starters = CHAT_STARTERS,
             input = input,

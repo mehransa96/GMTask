@@ -52,6 +52,7 @@ object SyncMapper {
         "content" to note.content,
         "tags" to note.tags,
         "tagColorHex" to note.tagColorHex,
+        "isPinned" to note.isPinned,
         FIELD_UPDATED_AT to note.updatedAt,
         FIELD_DELETED to false
     )
@@ -119,6 +120,7 @@ object SyncMapper {
             content = data["content"] as? String ?: "",
             tags = data["tags"] as? String ?: "",
             tagColorHex = data["tagColorHex"] as? String ?: "#3B82F6",
+            isPinned = data["isPinned"] as? Boolean ?: false,
             updatedAt = h.updatedAt,
             syncId = h.syncId,
             isDirty = false
@@ -140,7 +142,8 @@ object SyncMapper {
     )
 
     fun fingerprint(note: NoteEntity): String =
-        digest(listOf(note.title, note.dateJalali, note.content, note.tags, note.tagColorHex))
+        // Unpinned notes keep their old digest.
+        digest(listOf(note.title, note.dateJalali, note.content, note.tags, note.tagColorHex) + listOfNotNull(true.takeIf { note.isPinned }))
 
     private fun digest(fields: List<Any?>): String {
         // Length-prefixed so ("ab","c") and ("a","bc") cannot collide.

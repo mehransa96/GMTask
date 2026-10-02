@@ -14,6 +14,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -95,6 +96,7 @@ class MigrationTest {
             assertEquals("#EF4444", note.tagColorHex)
             assertEquals(LegacySyncIds.forNote(1, "1403/07/01", "متن"), note.syncId)
             assertTrue(note.isDirty)
+            assertFalse("v8 adds unpinned notes", note.isPinned)
 
             assertEquals(1, room.aiMemoryDao().getAllMemoriesSync().size)
             assertTrue(room.syncTombstoneDao().getAll().isEmpty())

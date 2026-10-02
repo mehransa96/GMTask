@@ -28,6 +28,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Alignment
@@ -40,6 +41,8 @@ import androidx.compose.ui.unit.sp
 import com.example.data.TaskEntity
 import com.example.ui.TaskListQuery
 import com.example.ui.TaskListState
+import com.example.ui.TaskSection
+import com.example.ui.TaskSectionKind
 import com.example.ui.components.TaskItemCard
 
 /** Card callbacks; selection-vs-normal behaviour is decided by the screen. */
@@ -53,7 +56,7 @@ internal class TaskCardActions(
 
 private val FabClearance = 76.dp
 
-/** Today's section and the rest, as a single-column list or a two-column grid. */
+/** Sections (overdue, today, tomorrow, …) as a single-column list or a two-column grid. */
 @Composable
 internal fun TaskListContent(
     state: TaskListState,
@@ -63,12 +66,10 @@ internal fun TaskListContent(
     actions: TaskCardActions,
     listState: LazyListState,
     gridState: LazyGridState,
-    onLoadMore: () -> Unit
+    onLoadMore: () -> Unit,
+    onMoveOverdueToToday: () -> Unit
 ) {
     val isSelectionMode = selectedTaskIds.isNotEmpty()
-    val todayCount = PersianText.toPersianDigits(state.todaySection.size.toString())
-    val todayTitle = if (isFocusMode) stringResource(R.string.task_list_content_04, todayCount) else stringResource(R.string.task_list_content_05, todayCount)
-    val otherTitle = "سایر وظایف (${PersianText.toPersianDigits(state.otherSection.size.toString())})"
 
     @Composable
     fun Card(task: TaskEntity, isGrid: Boolean, modifier: Modifier) {
@@ -85,6 +86,17 @@ internal fun TaskListContent(
         )
     }
 
+    @Composable
+    fun Header(section: TaskSection) {
+        SectionHeader(
+            kind = section.kind,
+            title = if (isFocusMode) stringResource(R.string.focus_mode_banner_01) else section.kind.titleFa,
+            // The overdue count is the full one, so the action says how many it will move.
+            count = if (section.kind == TaskSectionKind.OVERDUE) state.overdueTasks.size else section.tasks.size,
+            onMoveToToday = if (section.kind == TaskSectionKind.OVERDUE && !isSelectionMode) onMoveOverdueToToday else null
+        )
+    }
+
     if (isTwoColumn) {
         LazyVerticalGrid(
             state = gridState,
@@ -93,13 +105,9 @@ internal fun TaskListContent(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxSize()
         ) {
-            if (state.todaySection.isNotEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle(todayTitle, primary = true, compact = true) }
-                items(state.todaySection, key = { it.id }) { Card(it, isGrid = true, modifier = Modifier.animateItem()) }
-            }
-            if (state.otherSection.isNotEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle(otherTitle, primary = false, compact = true) }
-                items(state.otherSection, key = { it.id }) { Card(it, isGrid = true, modifier = Modifier.animateItem()) }
+            state.sections.forEach { section ->
+                item(key = "header_${section.kind}", span = { GridItemSpan(maxLineSpan) }) { Header(section) }
+                items(section.tasks, key = { it.id }) { Card(it, isGrid = true, modifier = Modifier.animateItem()) }
             }
             item(span = { GridItemSpan(maxLineSpan) }) { PagingFooter(state, onLoadMore, "btn_load_more_grid") }
             item(span = { GridItemSpan(maxLineSpan) }) { Spacer(modifier = Modifier.height(FabClearance)) }
@@ -110,13 +118,9 @@ internal fun TaskListContent(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxSize()
         ) {
-            if (state.todaySection.isNotEmpty()) {
-                item { SectionTitle(todayTitle, primary = true, compact = false) }
-                items(state.todaySection, key = { it.id }) { Card(it, isGrid = false, modifier = Modifier.animateItem()) }
-            }
-            if (state.otherSection.isNotEmpty()) {
-                item { SectionTitle(otherTitle, primary = false, compact = false) }
-                items(state.otherSection, key = { it.id }) { Card(it, isGrid = false, modifier = Modifier.animateItem()) }
+            state.sections.forEach { section ->
+                item(key = "header_${section.kind}") { Header(section) }
+                items(section.tasks, key = { it.id }) { Card(it, isGrid = false, modifier = Modifier.animateItem()) }
             }
             item { PagingFooter(state, onLoadMore, "btn_load_more_list") }
             item { Spacer(modifier = Modifier.height(FabClearance)) }
@@ -124,15 +128,37 @@ internal fun TaskListContent(
     }
 }
 
+/** Section title with its count; the overdue one offers to move everything to today. */
 @Composable
-private fun SectionTitle(text: String, primary: Boolean, compact: Boolean) {
-    Text(
-        text = text,
-        style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        color = if (primary) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.padding(top = if (primary) 4.dp else 8.dp, bottom = 4.dp)
-    )
+private fun SectionHeader(kind: TaskSectionKind, title: String, count: Int, onMoveToToday: (() -> Unit)?) {
+    val color = when (kind) {
+        TaskSectionKind.OVERDUE -> MaterialTheme.colorScheme.error
+        TaskSectionKind.TODAY -> MaterialTheme.colorScheme.primary
+        TaskSectionKind.PAST_DONE -> MaterialTheme.colorScheme.onSurfaceVariant
+        else -> MaterialTheme.colorScheme.onSurface
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp).testTag("task_section_${kind.name.lowercase()}")
+    ) {
+        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = color)
+        Spacer(Modifier.width(6.dp))
+        Surface(shape = RoundedCornerShape(8.dp), color = color.copy(alpha = 0.12f)) {
+            Text(
+                PersianText.toPersianDigits(count.toString()),
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = color,
+                modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp)
+            )
+        }
+        Spacer(Modifier.weight(1f))
+        if (onMoveToToday != null) {
+            TextButton(onClick = onMoveToToday, modifier = Modifier.height(32.dp).testTag("btn_overdue_to_today")) {
+                Text("انتقال همه به امروز", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
 }
 
 /** "Loading more" row while pages remain; an "all shown" note once a long list is complete. */

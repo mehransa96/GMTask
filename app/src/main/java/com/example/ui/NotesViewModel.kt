@@ -5,6 +5,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.AppContainer
 import com.example.data.NoteEntity
+import com.example.util.NoteChecklist
+import com.example.util.NoteSortOrder
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -23,6 +26,10 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
 
     val noteColumnCount: StateFlow<Int> = preferences.noteColumnCount
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), 2)
+
+    val noteSortOrder: StateFlow<NoteSortOrder> = preferences.noteSortOrder
+        .map { name -> NoteSortOrder.entries.firstOrNull { it.name == name } ?: NoteSortOrder.UPDATED }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), NoteSortOrder.UPDATED)
 
     private val _noteSearchQuery = MutableStateFlow("")
     val noteSearchQuery: StateFlow<String> = _noteSearchQuery.asStateFlow()
@@ -55,6 +62,23 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
 
     fun deleteNote(note: NoteEntity) {
         viewModelScope.launch { repository.deleteNote(note) }
+    }
+
+    fun restoreNote(note: NoteEntity) {
+        viewModelScope.launch { repository.restoreNote(note) }
+    }
+
+    fun setNoteSortOrder(order: NoteSortOrder) {
+        viewModelScope.launch { preferences.setNoteSortOrder(order.name) }
+    }
+
+    fun togglePinned(note: NoteEntity) {
+        viewModelScope.launch { repository.editNote(note) { it.copy(isPinned = !it.isPinned) } }
+    }
+
+    /** Ticks or unticks the checklist item on [lineIndex] of the note's text. */
+    fun toggleChecklistItem(note: NoteEntity, lineIndex: Int) {
+        viewModelScope.launch { repository.editNote(note) { it.copy(content = NoteChecklist.toggle(it.content, lineIndex)) } }
     }
 
     private companion object {
