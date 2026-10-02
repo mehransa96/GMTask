@@ -48,15 +48,15 @@ class DesktopLogicTest {
 
     @Test
     fun weekReportCountsTheLastSevenDays() {
-        val s = ReportMath.summary(tasks, today)
-        assertEquals(5, s.weekTotal) // overdue (07/05) + three today + done today
-        assertEquals(1, s.weekDone)
-        assertEquals(20, s.rate)
-        assertEquals(1, s.overdue)
-        val days = ReportMath.lastSevenDays(tasks, today)
-        assertEquals(7, days.size)
-        assertEquals(today, days.last().date)
-        assertEquals(4, days.last().total)
+        // The desktop screen uses the shared PeriodReport; same data, same figures as before.
+        val r = com.example.util.PeriodReport.build(tasks, today, 7)
+        assertEquals(5, r.planned) // overdue (07/05) + three today + done today
+        assertEquals(1, r.completed)
+        assertEquals(20, r.rate)
+        assertEquals(1, r.overdue)
+        assertEquals(7, r.days.size)
+        assertEquals(today, r.days.last().date)
+        assertEquals(4, r.days.last().total)
     }
 
     @Test

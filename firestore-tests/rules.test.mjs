@@ -22,7 +22,7 @@ const task = (id, extra = {}) => ({
 });
 const note = (id, extra = {}) => ({
   syncId: id, schemaVersion: 1, title: '', dateJalali: '1403/07/01', content: 'متن', tags: '',
-  tagColorHex: '#3B82F6', updatedAt: 2000, deleted: false, serverUpdatedAt: serverTimestamp(), ...extra,
+  tagColorHex: '#3B82F6', isPinned: false, updatedAt: 2000, deleted: false, serverUpdatedAt: serverTimestamp(), ...extra,
 });
 const tomb = (id) => ({ syncId: id, schemaVersion: 1, updatedAt: 3000, deleted: true, serverUpdatedAt: serverTimestamp() });
 
@@ -40,6 +40,8 @@ await check('owner writes a tagged task', assertSucceeds(setDoc(doc(alice, 'user
 await check('task written before tags existed still accepted', assertSucceeds(setDoc(doc(alice, 'users/alice/tasks/t10'), (({ tags, ...rest }) => rest)(task('t10')))));
 await check('non-string tags rejected', assertFails(setDoc(doc(alice, 'users/alice/tasks/t11'), task('t11', { tags: 5 }))));
 await check('owner writes a note', assertSucceeds(setDoc(doc(alice, 'users/alice/notes/n1'), note('n1'))));
+await check('owner writes a pinned note', assertSucceeds(setDoc(doc(alice, 'users/alice/notes/n3'), note('n3', { isPinned: true }))));
+await check('non-boolean isPinned rejected', assertFails(setDoc(doc(alice, 'users/alice/notes/n4'), note('n4', { isPinned: 'yes' }))));
 await check('owner reads own task', assertSucceeds(getDoc(doc(alice, 'users/alice/tasks/t1'))));
 
 await check('other user cannot read', assertFails(getDoc(doc(bob, 'users/alice/tasks/t1'))));

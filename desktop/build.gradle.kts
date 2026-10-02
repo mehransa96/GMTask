@@ -28,6 +28,9 @@ val sharedFromAndroid = listOf(
     "com/example/util/RecurringTaskHelper.kt",
     "com/example/util/TaskBackupManager.kt",
     "com/example/util/Tags.kt",
+    "com/example/util/NoteChecklist.kt",
+    "com/example/util/NoteList.kt",
+    "com/example/util/PeriodReport.kt",
     "com/example/util/TaskTimeInput.kt",
     "com/example/util/TodayClock.kt",
     "com/example/util/BoundedRead.kt",
@@ -80,7 +83,7 @@ compose.desktop {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe)
             packageName = "GMTask"
             // Release builds pass -PappVersion from the tag (MSI needs a plain MAJOR.MINOR.BUILD).
-            packageVersion = (findProperty("appVersion") as String?) ?: "1.4.0"
+            packageVersion = (findProperty("appVersion") as String?) ?: "1.5.0"
             description = "GMTask — Persian task manager"
             vendor = "Mehran Sabzali"
             // Modules the JRE image needs (JDBC for SQLite, HTTP client for sync).

@@ -127,6 +127,18 @@ official announcement may move it by a day. Outside the table only fixed solar h
 To add a year: copy the published list into `PersianHolidays.religiousHolidays` and move
 `FIRST_PROVISIONAL_YEAR`.
 
+## ADR-020 — The task list is grouped by day, then paged
+Sections (overdue, today, tomorrow, next 7 days, later, done in the past) are computed in
+`TaskListStateBuilder` and the page limit is applied to the section-ordered list, so the first
+page always starts with what needs attention. Rescheduling changes only the date of the row as
+stored at that moment (`TaskRepository.rescheduleTasks`).
+
+## ADR-021 — Note pins and checklists
+`isPinned` is a column (Room v8, additive) and a synced field, because pinning is a deliberate
+choice the user expects on every device. Checklists are not a schema: `- [ ]` / `- [x]` lines in
+the note text (parsed by the shared `NoteChecklist`), so they sync, back up and show on older
+app versions as readable text.
+
 ## ADR-010 — Creator attribution stays (owner's decision pending)
 "Created by Mehran Sabzali" is deliberate, visible branding by the app's author, not leaked
 personal data (no e-mail or contact). Kept; flagged in `RELEASE_READINESS.md` for the owner to confirm.

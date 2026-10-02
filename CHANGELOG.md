@@ -1,5 +1,39 @@
 # Changelog
 
+## 1.5.0 — 2026-09-30
+
+Every tab reworked for daily use, plus a product QA pass of both apps (`docs/QA_AUDIT_1.5.md`).
+
+- **Tasks:** the list is grouped by day — overdue, today, tomorrow, next 7 days, later, done in
+  the past — with counts; «انتقال همه به امروز» moves every overdue task in one tap, and selected
+  tasks can be moved to today, tomorrow or next week (all with undo). Overdue tasks are never
+  pushed off the first page. Removed: the demo task-manager screen, "minimal mode", the
+  duplicate bottom selection bar, the menu, and the red bin on every card (swipe or select to
+  delete).
+- **Notes:** pin notes to the top; sort by last edit, note date or title; checklists inside
+  notes (`- [ ]` lines, a button in the editor) ticked straight from the card; delete with
+  undo; one menu per card instead of separate icons; simpler header. Same on Windows. **Owner
+  action:** re-publish `firestore.rules` (a new `isPinned` note field).
+- **Calendar:** swipe the month left/right; long-press a day to add a task on it; the holiday
+  list only appears in months that have holidays; the voice button moved out (voice input lives
+  in the assistant).
+- **Reports:** 7- or 30-day period; done of planned, completion rate with the change against
+  the previous period, streak of active days, overdue count and the busiest weekday; one
+  title instead of two. Windows shows the same figures and now lists custom categories too.
+- **Assistant:** the keyboard's send key sends.
+
+- **Assistant:** replies are formatted (headings, lists, bold, code) instead of showing raw
+  Markdown; the greeting always reflects today's tasks; cleaner bubbles; Persian digits.
+- **Undo everywhere:** deleting a task from the phone's calendar, or a task or note on Windows,
+  can be undone.
+- **Calendar (phone):** no floating button over the task list; adding from the day header uses
+  the selected day. Forecast holidays say so on both apps; Windows shows holiday names in cells.
+- **Reports (phone):** the weekly chart shows planned and done tasks per day with a legend.
+- **Notes:** tag filter on Windows; consistent tag rules on both apps; untitled notes no longer
+  repeat the date.
+- **Details:** Persian digits in dates and summaries; a neutral cloud icon when sync is not set
+  up; tags on Windows task rows; settings top bar matches the page.
+
 ## 1.4.0 — 2026-09-30
 
 - **Assistant tab:** every AI feature now lives here, as one minimal chat with the secretary:

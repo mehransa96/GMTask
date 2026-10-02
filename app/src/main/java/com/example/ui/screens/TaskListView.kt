@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.compose.ui.res.stringResource
 import com.example.R
+import com.example.calendar.PersianText
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
@@ -45,9 +46,7 @@ import com.example.ui.TaskViewModel
 import com.example.ui.components.EmptyTasksState
 import com.example.ui.components.FocusModeBanner
 import com.example.ui.components.FocusModeEmptyState
-import com.example.ui.components.MinimalTaskList
 import com.example.ui.components.TagFilterRow
-import com.example.ui.screens.tasks.BatchActionBar
 import com.example.ui.screens.tasks.BatchDeleteConfirmDialog
 import com.example.ui.screens.tasks.CategoryFilterRow
 import com.example.ui.screens.tasks.FocusModeBackdrop
@@ -72,7 +71,6 @@ fun TaskListView(
     onEditTask: (TaskEntity) -> Unit,
     onAddNewTask: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenTaskCrudManager: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.taskListState.collectAsState()
@@ -80,7 +78,6 @@ fun TaskListView(
     val allCategories by viewModel.allCategories.collectAsState()
     val today by viewModel.today.collectAsState()
     val isTwoColumn by viewModel.isTwoColumnLayout.collectAsState()
-    val isMinimalMode by viewModel.isMinimalMode.collectAsState()
     val syncStatus by viewModel.syncStatus.collectAsState()
     val recurringNotification by viewModel.recurringNotification.collectAsState()
 
@@ -128,6 +125,26 @@ fun TaskListView(
                 duration = SnackbarDuration.Short
             )
             if (result == SnackbarResult.ActionPerformed) viewModel.restoreTask(task)
+        }
+    }
+
+    /** Moves tasks to another day and offers to put them back on their old days. */
+    fun rescheduleWithUndo(tasks: List<TaskEntity>, daysFromToday: Int) {
+        if (tasks.isEmpty()) return
+        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        val previous = tasks.groupBy { it.dueDateJalali }
+        viewModel.rescheduleTasks(tasks, daysFromToday)
+        val target = when (daysFromToday) { 0 -> "امروز"; 1 -> "فردا"; else -> "هفته بعد" }
+        coroutineScope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar(
+                message = "${PersianText.toPersianDigits(tasks.size.toString())} وظیفه به $target منتقل شد",
+                actionLabel = "بازگردانی",
+                duration = SnackbarDuration.Short
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                previous.forEach { (date, group) -> viewModel.rescheduleTasksTo(group, date) }
+            }
         }
     }
 
@@ -211,72 +228,34 @@ fun TaskListView(
                             viewModel.batchSetCompleted(selectedTasks(), false)
                             selectedTaskIds = emptySet()
                         },
+                        onRescheduleSelected = { days ->
+                            rescheduleWithUndo(selectedTasks(), days)
+                            selectedTaskIds = emptySet()
+                        },
                         onDeleteSelected = { showBatchDeleteConfirm = true }
                     )
                 } else {
                     TaskListTopBar(
                         today = today,
                         isFocusMode = isFocusMode,
-                        isTwoColumn = isTwoColumn,
-                        isMinimalMode = isMinimalMode,
-                        syncState = syncStatus.state,
+                        // Cloud not set up or signed out: a neutral icon that leads to settings, not a red error.
+                        syncState = syncStatus.state.takeIf { syncStatus.isCloudAvailable && syncStatus.isSignedIn },
                         onToggleFocusMode = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             viewModel.toggleFocusMode()
                         },
                         onSyncNow = viewModel::syncNow,
-                        onToggleColumns = { viewModel.setTwoColumnLayout(!isTwoColumn) },
-                        onToggleMinimalMode = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            viewModel.toggleMinimalMode()
-                        },
-                        onOpenTaskCrudManager = onOpenTaskCrudManager,
                         onOpenSettings = onOpenSettings
                     )
                 }
             },
+            // Selection actions live in the top bar; no add button while selecting.
             floatingActionButton = {
-                if (isSelectionMode) {
-                    BatchActionBar(
-                        selectedCount = selectedTaskIds.size,
-                        onComplete = {
-                            viewModel.batchSetCompleted(selectedTasks(), true)
-                            selectedTaskIds = emptySet()
-                        },
-                        onMarkPending = {
-                            viewModel.batchSetCompleted(selectedTasks(), false)
-                            selectedTaskIds = emptySet()
-                        },
-                        onDelete = { showBatchDeleteConfirm = true }
-                    )
-                } else {
-                    TaskListFabs(
-                        expanded = isFabExpanded,
-                        onAddTask = onAddNewTask
-                    )
-                }
+                if (!isSelectionMode) TaskListFabs(expanded = isFabExpanded, onAddTask = onAddNewTask)
             },
-            floatingActionButtonPosition = if (isSelectionMode) FabPosition.Center else FabPosition.End,
+            floatingActionButtonPosition = FabPosition.End,
             modifier = Modifier.fillMaxSize()
         ) { padding ->
-            if (isMinimalMode && !isFocusMode) {
-                Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-                    MinimalTaskList(
-                        tasks = state.filteredTasks,
-                        onToggleTask = cardActions.onToggle,
-                        onClickTask = cardActions.onClick,
-                        onDeleteTask = cardActions.onDelete,
-                        onQuickAddTask = { title -> viewModel.quickAddTask(title) },
-                        selectedStatus = query.status,
-                        onStatusFilterChange = viewModel::setStatusFilter,
-                        lazyListState = listState,
-                        showQuickAddBar = true,
-                        showHeader = true
-                    )
-                }
-                return@Scaffold
-            }
-
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -362,7 +341,8 @@ fun TaskListView(
                         actions = cardActions,
                         listState = listState,
                         gridState = gridState,
-                        onLoadMore = viewModel::loadMoreTasks
+                        onLoadMore = viewModel::loadMoreTasks,
+                        onMoveOverdueToToday = { rescheduleWithUndo(state.overdueTasks, 0) }
                     )
                 }
             }

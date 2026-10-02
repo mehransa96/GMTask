@@ -100,6 +100,7 @@ fun CalendarScreen(state: AppState) {
                                         isToday = d == today,
                                         isSelected = d == selected,
                                         isHoliday = i == 6 || PersianHolidays.getHoliday(d.year, d.month, d.day)?.isOfficialHoliday == true,
+                                        holidayTitle = PersianHolidays.getHoliday(d.year, d.month, d.day)?.title,
                                         tasks = byDate[d.formatNumeric(false)].orEmpty(),
                                         onClick = { selected = d }
                                     )
@@ -125,7 +126,7 @@ fun CalendarScreen(state: AppState) {
                 task = open,
                 // Capture the task: `editing` is cleared before the background write runs.
                 onSave = { edit -> state.io { state.repository.saveEdits(open, edit) }; editing = null },
-                onDelete = { state.io { state.repository.deleteTask(open) }; editing = null },
+                onDelete = { state.deleteTasksWithUndo(listOf(open)); editing = null },
                 onClose = { editing = null },
                 modifier = Modifier.width(420.dp).fillMaxHeight()
             )
@@ -138,7 +139,7 @@ fun CalendarScreen(state: AppState) {
 }
 
 @Composable
-private fun DayCell(date: JalaliDate, isToday: Boolean, isSelected: Boolean, isHoliday: Boolean, tasks: List<TaskEntity>, onClick: () -> Unit) {
+private fun DayCell(date: JalaliDate, isToday: Boolean, isSelected: Boolean, isHoliday: Boolean, holidayTitle: String?, tasks: List<TaskEntity>, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val scheme = MaterialTheme.colorScheme
@@ -170,7 +171,12 @@ private fun DayCell(date: JalaliDate, isToday: Boolean, isSelected: Boolean, isH
                 if (open > 0) Text(fa(open), style = MaterialTheme.typography.labelSmall, color = scheme.onPrimary, modifier = Modifier.background(scheme.primary, RoundedCornerShape(8.dp)).padding(horizontal = 6.dp))
             }
             Spacer(Modifier.height(4.dp))
-            tasks.sortedBy { it.dueTime ?: "99" }.take(3).forEach { t ->
+            // The holiday's name takes one of the three lines, so the cell keeps its height.
+            if (holidayTitle != null) {
+                Text(holidayTitle, style = MaterialTheme.typography.labelSmall, color = AppTheme.status.holiday, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            val shown = if (holidayTitle != null) 2 else 3
+            tasks.sortedBy { it.dueTime ?: "99" }.take(shown).forEach { t ->
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 1.dp)) {
                     ColorDot(priorityColor(t.priority), 6)
                     Spacer(Modifier.width(4.dp))
@@ -180,7 +186,7 @@ private fun DayCell(date: JalaliDate, isToday: Boolean, isSelected: Boolean, isH
                     )
                 }
             }
-            if (tasks.size > 3) Text("+" + fa(tasks.size - 3), style = MaterialTheme.typography.labelSmall, color = scheme.primary)
+            if (tasks.size > shown) Text("+" + fa(tasks.size - shown), style = MaterialTheme.typography.labelSmall, color = scheme.primary)
         }
     }
 }
@@ -194,6 +200,7 @@ private fun DayPanel(state: AppState, date: JalaliDate, today: JalaliDate, tasks
         if (holiday != null) {
             Spacer(Modifier.height(8.dp))
             Text(holiday.title, style = MaterialTheme.typography.labelLarge, color = AppTheme.status.holiday)
+            holiday.description?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
         Spacer(Modifier.height(16.dp))
         Button(onClick = onAdd, modifier = Modifier.fillMaxWidth()) {
@@ -211,7 +218,7 @@ private fun DayPanel(state: AppState, date: JalaliDate, today: JalaliDate, tasks
                         task = t, today = today, selected = false,
                         onToggle = { state.io { state.repository.setCompleted(t, !t.isCompleted) } },
                         onOpen = { onOpen(t) },
-                        onDelete = { state.io { state.repository.deleteTask(t) } },
+                        onDelete = { state.deleteTasksWithUndo(listOf(t)) },
                         compact = true
                     )
                 }

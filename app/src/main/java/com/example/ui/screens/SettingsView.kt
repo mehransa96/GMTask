@@ -153,6 +153,11 @@ fun SettingsView(
                         CreatorTagBadge()
                     }
                 },
+                // Same colour as the page, so no white band sits above the sections.
+                colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
+                ),
                 navigationIcon = {
                     if (onBack != null) {
                         IconButton(onClick = onBack) {

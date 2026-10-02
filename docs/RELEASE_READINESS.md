@@ -11,7 +11,7 @@ Classification: **Verified** (evidence exists) · **Limitation** (known, non-blo
 | Release signing | Env-blocked | Add `GMTASK_KEYSTORE_*` secrets; otherwise APKs use the debug key and updates need a reinstall |
 | Room migrations | Verified | `MigrationChainTest` (3→6, SQLite + Room schema equality) and `MigrationTest` on the emulator |
 | Backup / restore | Verified (format, notes, bounded read, no secrets in backup) | `TaskBackupManagerTest` |
-| Firestore rules | Verified | emulator suite, CI job. 1.4.0 adds `tags`: the owner must re-publish `firestore.rules`, or syncing a tagged task is refused |
+| Firestore rules | Verified | emulator suite, CI job. 1.4.0 adds `tags` and 1.5.0 `isPinned`: the owner must re-publish `firestore.rules`, or syncing a tagged task or a pinned note is refused |
 | Official holidays | Verified 1402–1406; 1407–1408 forecast (marked in the app) | `PersianHolidaysTest`; update yearly from the published calendar (ADR-019) |
 | Account isolation on sign-out | Verified | `LocalAccountDataCleanerTest` on the emulator |
 | Sync conflicts | Verified (unit) | `SyncMergeTest` |

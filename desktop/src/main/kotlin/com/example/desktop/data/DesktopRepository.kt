@@ -132,6 +132,24 @@ class DesktopRepository(
 
     fun deleteTask(task: TaskEntity) = deleteTasks(listOf(task))
 
+    /**
+     * Undo of [deleteTasks]: puts the rows back under their sync ids (new local ids) and drops
+     * their tombstones, so no other device deletes them. A recurring occurrence is re-linked to its
+     * series when the series is still here.
+     */
+    fun restoreTasks(tasks: List<TaskEntity>) {
+        if (tasks.isEmpty()) return
+        store.transaction {
+            for (t in tasks) {
+                if (taskBySyncId(t.syncId) != null) continue
+                removeTombstone(t.syncId)
+                val parent = t.parentRecurringTaskId?.takeIf { taskById(it) != null }
+                upsertTask(stamp(t.copy(id = 0L, parentRecurringTaskId = parent)))
+            }
+        }
+        changed()
+    }
+
     // ---------------------------------------------------------------------------------------------
     // Notes
     // ---------------------------------------------------------------------------------------------
@@ -155,6 +173,12 @@ class DesktopRepository(
         if (snapshot.id == 0L) return saveNote(edit(snapshot))
         val current = store.noteBySyncId(snapshot.syncId)
         return saveNote(if (current != null) edit(current) else edit(snapshot).copy(id = 0L))
+    }
+
+    /** Undo of [deleteNote]. */
+    fun restoreNote(note: NoteEntity) {
+        if (store.noteBySyncId(note.syncId) != null) return
+        saveNote(note.copy(id = 0L))
     }
 
     fun deleteNote(note: NoteEntity) {

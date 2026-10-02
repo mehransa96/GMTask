@@ -6,10 +6,15 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.example.data.NoteEntity
+import com.example.data.TaskEntity
 import com.example.desktop.data.DesktopRepository
 import com.example.desktop.data.DesktopStore
 import com.example.desktop.sync.DesktopSyncEngine
@@ -67,6 +72,30 @@ class AppState(
     }
 
     fun syncNow() = io { sync.syncNow() }
+
+    /** Messages at the bottom of the window (deletions with «بازگردانی»). */
+    val snackbar = SnackbarHostState()
+
+    /** Deletes and offers to bring the tasks back, like the phone app. */
+    fun deleteTasksWithUndo(tasks: List<TaskEntity>) {
+        if (tasks.isEmpty()) return
+        io { repository.deleteTasks(tasks) }
+        val label = if (tasks.size == 1) "«${tasks.single().title}» حذف شد" else "${com.example.calendar.PersianText.toPersianDigits(tasks.size.toString())} وظیفه حذف شد"
+        offerUndo(label) { io { repository.restoreTasks(tasks) } }
+    }
+
+    fun deleteNoteWithUndo(note: NoteEntity) {
+        io { repository.deleteNote(note) }
+        offerUndo("یادداشت «${note.title.ifBlank { "بدون عنوان" }}» حذف شد") { io { repository.restoreNote(note) } }
+    }
+
+    private fun offerUndo(message: String, undo: () -> Unit) {
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            val result = snackbar.showSnackbar(message, actionLabel = "بازگردانی", duration = SnackbarDuration.Short)
+            if (result == SnackbarResult.ActionPerformed) undo()
+        }
+    }
 
     companion object {
         private const val KEY_PRESET = "ui.themePreset"

@@ -307,25 +307,6 @@ fun TaskItemCard(
                                 )
                             }
 
-                            if (!isSelectionMode) {
-                                IconButton(
-                                    onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        onDelete()
-                                    },
-                                    modifier = Modifier
-                                        .size(24.dp)
-                                        .pressScaleEffect(0.9f)
-                                        .testTag("delete_task_${task.id}")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Delete,
-                                        contentDescription = stringResource(R.string.ai_memory_dialog_18),
-                                        tint = MaterialTheme.colorScheme.error.copy(alpha = 0.6f),
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            }
                         }
                     }
 
@@ -730,24 +711,6 @@ fun TaskItemCard(
                         }
                     }
 
-                    if (!isSelectionMode) {
-                        IconButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                onDelete()
-                            },
-                            modifier = Modifier
-                                .pressScaleEffect(0.9f)
-                                .testTag("delete_task_${task.id}")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Delete,
-                                contentDescription = stringResource(R.string.minimal_task_list_04),
-                                tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f),
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
                 }
             }
         }

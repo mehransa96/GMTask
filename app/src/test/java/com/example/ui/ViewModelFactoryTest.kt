@@ -15,7 +15,6 @@ class ViewModelFactoryTest {
     private val viewModels: List<Class<out AndroidViewModel>> = listOf(
         AppViewModel::class.java,
         TaskViewModel::class.java,
-        TaskCrudViewModel::class.java,
         NotesViewModel::class.java,
         CalendarViewModel::class.java,
         SettingsViewModel::class.java,

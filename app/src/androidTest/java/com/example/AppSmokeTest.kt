@@ -76,6 +76,8 @@ class AppSmokeTest {
         passWelcomeIfShown()
         compose.onNode(tab(MainTab.AI_PLANNER)).performClick()
         waitFor(hasTestTag("input_secretary_chat"))
+        // The greeting is live (built from today's tasks), not a stale stored message.
+        waitFor(hasTestTag("chat_greeting"))
         waitFor(hasTestTag("chat_starter"))
         compose.onNodeWithTag("chat_mode_task").performClick()
         compose.onNodeWithTag("chat_mode_chat").performClick()
@@ -100,6 +102,8 @@ class AppSmokeTest {
         compose.onNode(tab(MainTab.CALENDAR)).performClick()
         waitFor(hasTestTag("btn_open_date_converter"))
         compose.onNodeWithTag("calendar_gregorian_span").assertExists()
+        // One way to add a task on the calendar: the day header's button (no FAB over the list).
+        compose.onAllNodes(hasTestTag("fab_add_task_calendar")).assertCountEquals(0)
         compose.onNodeWithTag("btn_open_date_converter").performClick()
         waitFor(hasTestTag("converter_year"))
         // Jalali 1405/1/1 is 21 March 2026.

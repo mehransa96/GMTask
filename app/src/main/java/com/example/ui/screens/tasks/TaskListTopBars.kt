@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.EventRepeat
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudOff
@@ -82,6 +83,7 @@ internal fun SelectionTopBar(
     onToggleSelectAll: () -> Unit,
     onCompleteSelected: () -> Unit,
     onMarkSelectedPending: () -> Unit,
+    onRescheduleSelected: (daysFromToday: Int) -> Unit,
     onDeleteSelected: () -> Unit
 ) {
     TopAppBar(
@@ -110,6 +112,21 @@ internal fun SelectionTopBar(
             IconButton(onClick = onMarkSelectedPending, modifier = Modifier.testTag("btn_batch_pending")) {
                 Icon(Icons.Default.RemoveDone, contentDescription = stringResource(R.string.task_list_top_bars_05))
             }
+            var rescheduleOpen by remember { mutableStateOf(false) }
+            Box {
+                IconButton(onClick = { rescheduleOpen = true }, modifier = Modifier.testTag("btn_batch_reschedule")) {
+                    Icon(Icons.Outlined.EventRepeat, contentDescription = "انتقال به روز دیگر")
+                }
+                DropdownMenu(expanded = rescheduleOpen, onDismissRequest = { rescheduleOpen = false }) {
+                    listOf(0 to "امروز", 1 to "فردا", 7 to "هفته بعد").forEach { (days, label) ->
+                        DropdownMenuItem(
+                            text = { Text(label) },
+                            onClick = { rescheduleOpen = false; onRescheduleSelected(days) },
+                            modifier = Modifier.testTag("btn_reschedule_$days")
+                        )
+                    }
+                }
+            }
             IconButton(onClick = onDeleteSelected, modifier = Modifier.testTag("btn_batch_delete")) {
                 Icon(
                     imageVector = Icons.Default.Delete,
@@ -133,14 +150,10 @@ internal fun SelectionTopBar(
 internal fun TaskListTopBar(
     today: JalaliDate,
     isFocusMode: Boolean,
-    isTwoColumn: Boolean,
-    isMinimalMode: Boolean,
-    syncState: SyncState,
+    /** null when cloud sync is not available or the user is signed out. */
+    syncState: SyncState?,
     onToggleFocusMode: () -> Unit,
     onSyncNow: () -> Unit,
-    onToggleColumns: () -> Unit,
-    onToggleMinimalMode: () -> Unit,
-    onOpenTaskCrudManager: (() -> Unit)?,
     onOpenSettings: () -> Unit
 ) {
     CenterAlignedTopAppBar(
@@ -184,44 +197,7 @@ internal fun TaskListTopBar(
             }
         },
         actions = {
-            SyncButton(syncState = syncState, onSyncNow = onSyncNow)
-            // Layout toggles and the task manager live in a menu so the title has room on phones
-            // (with five buttons the brand header wrapped and the date was cut off).
-            var menuOpen by remember { mutableStateOf(false) }
-            Box {
-                TopBarIconButton(
-                    icon = Icons.Default.MoreVert,
-                    contentDescription = stringResource(R.string.task_list_more_options),
-                    onClick = { menuOpen = true },
-                    tintNeutral = true,
-                    modifier = Modifier.testTag("btn_task_list_more")
-                )
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DropdownMenuItem(
-                        text = { Text(if (isTwoColumn) stringResource(R.string.task_list_top_bars_14) else stringResource(R.string.task_list_top_bars_15)) },
-                        leadingIcon = { Icon(if (isTwoColumn) Icons.Outlined.ViewAgenda else Icons.Outlined.GridView, contentDescription = null) },
-                        onClick = { menuOpen = false; onToggleColumns() },
-                        modifier = Modifier.testTag("btn_toggle_column_layout")
-                    )
-                    DropdownMenuItem(
-                        text = { Text(if (isMinimalMode) stringResource(R.string.task_list_top_bars_16) else stringResource(R.string.task_list_top_bars_17)) },
-                        leadingIcon = { Icon(if (isMinimalMode) Icons.Default.FormatListBulleted else Icons.Outlined.Checklist, contentDescription = null) },
-                        trailingIcon = if (isMinimalMode) {
-                            { Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
-                        } else null,
-                        onClick = { menuOpen = false; onToggleMinimalMode() },
-                        modifier = Modifier.testTag("btn_toggle_minimal_mode")
-                    )
-                    if (onOpenTaskCrudManager != null) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.task_list_top_bars_07)) },
-                            leadingIcon = { Icon(Icons.Outlined.ChecklistRtl, contentDescription = null) },
-                            onClick = { menuOpen = false; onOpenTaskCrudManager() },
-                            modifier = Modifier.testTag("btn_open_crud_manager")
-                        )
-                    }
-                }
-            }
+            SyncButton(syncState = syncState, onSyncNow = onSyncNow, onOpenSettings = onOpenSettings)
             TopBarIconButton(
                 icon = Icons.Outlined.Settings,
                 contentDescription = stringResource(R.string.task_list_top_bars_08),
@@ -273,7 +249,7 @@ private fun TopBarIconButton(
 }
 
 @Composable
-private fun SyncButton(syncState: SyncState, onSyncNow: () -> Unit) {
+private fun SyncButton(syncState: SyncState?, onSyncNow: () -> Unit, onOpenSettings: () -> Unit) {
     val isSyncing = syncState == SyncState.SYNCING
     val spin by rememberInfiniteTransition(label = "sync_spin").animateFloat(
         initialValue = 0f,
@@ -283,17 +259,18 @@ private fun SyncButton(syncState: SyncState, onSyncNow: () -> Unit) {
     )
     val colors = MaterialTheme.colorScheme
     val (container, tint, icon) = when (syncState) {
+        null -> Triple(colors.surfaceVariant.copy(alpha = 0.5f), colors.onSurfaceVariant.copy(alpha = 0.7f), Icons.Default.CloudOff)
         SyncState.SYNCING -> Triple(colors.primaryContainer.copy(alpha = 0.8f), colors.primary, Icons.Default.Sync)
         SyncState.SUCCESS -> Triple(AppTheme.status.successContainer, AppTheme.status.success, Icons.Default.CloudDone)
         SyncState.ERROR -> Triple(colors.errorContainer.copy(alpha = 0.8f), colors.error, Icons.Default.CloudOff)
         SyncState.IDLE -> Triple(colors.surfaceVariant.copy(alpha = 0.7f), colors.primary, Icons.Default.CloudSync)
     }
-    IconButton(onClick = onSyncNow, enabled = !isSyncing, modifier = Modifier.testTag("btn_quick_cloud_sync")) {
+    IconButton(onClick = if (syncState == null) onOpenSettings else onSyncNow, enabled = !isSyncing, modifier = Modifier.testTag("btn_quick_cloud_sync")) {
         Surface(shape = RoundedCornerShape(12.dp), color = container, modifier = Modifier.size(40.dp)) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = icon,
-                    contentDescription = stringResource(R.string.task_list_top_bars_09),
+                    contentDescription = if (syncState == null) "همگام‌سازی ابری فعال نیست؛ تنظیمات" else stringResource(R.string.task_list_top_bars_09),
                     tint = tint,
                     modifier = Modifier.size(20.dp).then(if (isSyncing) Modifier.rotate(spin) else Modifier)
                 )

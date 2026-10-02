@@ -20,7 +20,9 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,6 +54,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -112,8 +115,12 @@ internal fun MonthGrid(
     today: JalaliDate,
     taskSummary: Map<String, DayTaskSummary>,
     onSelectDate: (JalaliDate) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onLongPressDate: (JalaliDate) -> Unit = {},
+    /** +1 for the next month, -1 for the previous one (horizontal swipe on the grid). */
+    onSwipeMonth: (Int) -> Unit = {}
 ) {
+    val swipeThreshold = with(androidx.compose.ui.platform.LocalDensity.current) { 64.dp.toPx() }
     AnimatedContent(
         targetState = year to month,
         transitionSpec = {
@@ -129,7 +136,19 @@ internal fun MonthGrid(
         label = "calendarMonthGrid",
         // Sized by its rows: the old fixed 240dp scrolling grid cut off the sixth week of
         // months that span six weeks, and clipped day numbers at large font sizes.
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
+            .pointerInput(Unit) {
+                var drag = 0f
+                detectHorizontalDragGestures(
+                    onDragStart = { drag = 0f },
+                    onHorizontalDrag = { _, delta -> drag += delta },
+                    onDragEnd = {
+                        // RTL calendar: dragging towards the right turns to the next month, like a Persian book.
+                        if (drag > swipeThreshold) onSwipeMonth(1) else if (drag < -swipeThreshold) onSwipeMonth(-1)
+                    }
+                )
+            }
     ) { (gridYear, gridMonth) ->
         Column(modifier = Modifier.fillMaxWidth()) {
             MonthLayout.weeks(gridYear, gridMonth).forEach { week ->
@@ -145,7 +164,8 @@ internal fun MonthGrid(
                                     isSelected = date == selectedDate,
                                     isToday = date == today,
                                     tasks = taskSummary[date.formatNumeric(false)],
-                                    onClick = { onSelectDate(date) }
+                                    onClick = { onSelectDate(date) },
+                                    onLongClick = { onLongPressDate(date) }
                                 )
                             }
                         }
@@ -157,7 +177,8 @@ internal fun MonthGrid(
 }
 
 @Composable
-private fun DayCell(date: JalaliDate, isSelected: Boolean, isToday: Boolean, tasks: DayTaskSummary?, onClick: () -> Unit) {
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private fun DayCell(date: JalaliDate, isSelected: Boolean, isToday: Boolean, tasks: DayTaskSummary?, onClick: () -> Unit, onLongClick: () -> Unit) {
     val holiday = remember(date) { PersianHolidays.getHoliday(date.year, date.month, date.day) }
     val gregorianDay = remember(date) { date.toLocalDate().dayOfMonth }
     val hasTasks = tasks != null && tasks.total > 0
@@ -209,13 +230,15 @@ private fun DayCell(date: JalaliDate, isSelected: Boolean, isToday: Boolean, tas
             .background(background)
             .then(border)
             .pressScaleEffect(pressedScale = 0.92f)
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            // The tag goes inside: a testTag modifier after clearAndSetSemantics is cleared with
+            // the rest of the cell's inner semantics, so tests could never find a day.
             .clearAndSetSemantics {
                 contentDescription = description
                 role = Role.Button
                 selected = isSelected
-            }
-            .testTag("calendar_day_${date.day}"),
+                testTag = "calendar_day_${date.day}"
+            },
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {

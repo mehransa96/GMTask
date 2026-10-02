@@ -56,7 +56,6 @@ internal fun SelectedDayHeader(
     isHoliday: Boolean,
     taskCount: Int,
     hasNote: Boolean,
-    onVoiceAdd: () -> Unit,
     onToggleNote: () -> Unit,
     onAddTask: () -> Unit
 ) {
@@ -79,9 +78,8 @@ internal fun SelectedDayHeader(
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            ActionIcon(Icons.Default.Mic, "ثبت صوتی وظیفه برای این تاریخ", onVoiceAdd, Modifier.testTag("btn_calendar_voice_add"))
             ActionIcon(if (hasNote) Icons.Default.EditNote else Icons.Default.NoteAdd, "یادداشت روزانه", onToggleNote)
-            FilledIconButton(onClick = onAddTask, modifier = Modifier.pressScaleEffect(0.92f)) {
+            FilledIconButton(onClick = onAddTask, modifier = Modifier.pressScaleEffect(0.92f).testTag("btn_calendar_add_task")) {
                 Icon(Icons.Default.Add, contentDescription = stringResource(R.string.selected_day_panel_06), modifier = Modifier.size(20.dp))
             }
         }
@@ -124,6 +122,9 @@ internal fun HolidayBanner(holiday: HolidayInfo?, isFriday: Boolean) {
                 Column {
                     Text(stringResource(R.string.selected_day_panel_01), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = HolidayColor)
                     Text(holiday.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                    holiday.description?.let {
+                        Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             } else {
                 Text(stringResource(R.string.selected_day_panel_02), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, color = HolidayColor)

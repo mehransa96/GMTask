@@ -30,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
@@ -64,6 +65,7 @@ fun AppShell(state: AppState) {
                     Screen.REPORTS -> ReportsScreen(state)
                     Screen.SETTINGS -> SettingsScreen(state)
                 }
+                SnackbarHost(state.snackbar, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp))
             }
         }
     }

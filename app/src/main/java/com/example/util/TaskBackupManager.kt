@@ -82,6 +82,7 @@ object TaskBackupManager {
                         .put("content", note.content)
                         .put("tags", note.tags)
                         .put("tagColorHex", note.tagColorHex)
+                        .put("isPinned", note.isPinned)
                         .put("updatedAt", note.updatedAt)
                 )
             }
@@ -133,6 +134,7 @@ object TaskBackupManager {
                 content = content,
                 tags = obj.optString("tags", ""),
                 tagColorHex = obj.nullableString("tagColorHex") ?: "#3B82F6",
+                isPinned = obj.optBoolean("isPinned", false),
                 updatedAt = obj.optLong("updatedAt", System.currentTimeMillis())
             )
         }

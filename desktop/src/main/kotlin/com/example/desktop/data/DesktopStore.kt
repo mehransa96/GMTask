@@ -29,8 +29,10 @@ class DesktopStore(dbFile: File) : AutoCloseable {
             st.execute("PRAGMA foreign_keys=ON")
             SCHEMA.forEach { st.execute(it) }
             // Databases created by 1.2/1.3 predate task tags (additive upgrade, like Room v7).
-            val hasTags = st.executeQuery("PRAGMA table_info(tasks)").use { rs -> generateSequence { if (rs.next()) rs.getString("name") else null }.any { it == "tags" } }
-            if (!hasTags) st.execute("ALTER TABLE tasks ADD COLUMN tags TEXT NOT NULL DEFAULT ''")
+            fun columns(table: String) = st.executeQuery("PRAGMA table_info($table)").use { rs -> generateSequence { if (rs.next()) rs.getString("name") else null }.toList() }
+            if ("tags" !in columns("tasks")) st.execute("ALTER TABLE tasks ADD COLUMN tags TEXT NOT NULL DEFAULT ''")
+            // 1.4 and older have no pinned notes (like Room v8).
+            if ("isPinned" !in columns("notes")) st.execute("ALTER TABLE notes ADD COLUMN isPinned INTEGER NOT NULL DEFAULT 0")
         }
     }
 
@@ -99,14 +101,14 @@ class DesktopStore(dbFile: File) : AutoCloseable {
     fun dirtyNotes(): List<NoteEntity> = query("SELECT * FROM notes WHERE isDirty = 1") { it.toNote() }
 
     fun upsertNote(n: NoteEntity): Long = synchronized(lock) {
-        val sql = if (n.id == 0L) "INSERT INTO notes ($NOTE_COLUMNS) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
-        else "INSERT OR REPLACE INTO notes (id, $NOTE_COLUMNS) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        val sql = if (n.id == 0L) "INSERT INTO notes ($NOTE_COLUMNS) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        else "INSERT OR REPLACE INTO notes (id, $NOTE_COLUMNS) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
         connection.prepareStatement(sql, java.sql.Statement.RETURN_GENERATED_KEYS).use { ps ->
             var i = 1
             if (n.id != 0L) ps.setLong(i++, n.id)
             ps.setString(i++, n.title); ps.setString(i++, n.dateJalali); ps.setString(i++, n.content)
             ps.setString(i++, n.tags); ps.setString(i++, n.tagColorHex); ps.setLong(i++, n.updatedAt)
-            ps.setString(i++, n.syncId); ps.setInt(i, if (n.isDirty) 1 else 0)
+            ps.setString(i++, n.syncId); ps.setInt(i++, if (n.isDirty) 1 else 0); ps.setInt(i, if (n.isPinned) 1 else 0)
             ps.executeUpdate()
             if (n.id != 0L) n.id else ps.generatedKeys.use { k -> k.next(); k.getLong(1) }
         }
@@ -192,7 +194,7 @@ class DesktopStore(dbFile: File) : AutoCloseable {
     private fun ResultSet.toNote() = NoteEntity(
         id = getLong("id"), title = getString("title"), dateJalali = getString("dateJalali"), content = getString("content"),
         tags = getString("tags"), tagColorHex = getString("tagColorHex"), updatedAt = getLong("updatedAt"),
-        syncId = getString("syncId"), isDirty = getInt("isDirty") == 1
+        syncId = getString("syncId"), isDirty = getInt("isDirty") == 1, isPinned = getInt("isPinned") == 1
     )
 
     private companion object {
@@ -201,9 +203,9 @@ class DesktopStore(dbFile: File) : AutoCloseable {
             "recurrenceEndDateJalali, recurrenceCount, recurrenceCurrentIndex, parentRecurringTaskId, createdAt, " +
             "syncId, updatedAt, isDirty, tags"
         const val TASK_PARAMS = "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?"
-        const val NOTE_COLUMNS = "title, dateJalali, content, tags, tagColorHex, updatedAt, syncId, isDirty"
+        const val NOTE_COLUMNS = "title, dateJalali, content, tags, tagColorHex, updatedAt, syncId, isDirty, isPinned"
 
-        // Same columns as the Android Room schema (v7), so rows map one-to-one.
+        // Same columns as the Android Room schema (v8), so rows map one-to-one.
         val SCHEMA = listOf(
             """CREATE TABLE IF NOT EXISTS tasks (
                 id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, description TEXT NOT NULL,
@@ -218,7 +220,7 @@ class DesktopStore(dbFile: File) : AutoCloseable {
             """CREATE TABLE IF NOT EXISTS notes (
                 id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, dateJalali TEXT NOT NULL,
                 content TEXT NOT NULL, tags TEXT NOT NULL, tagColorHex TEXT NOT NULL, updatedAt INTEGER NOT NULL,
-                syncId TEXT NOT NULL, isDirty INTEGER NOT NULL)""",
+                syncId TEXT NOT NULL, isDirty INTEGER NOT NULL, isPinned INTEGER NOT NULL DEFAULT 0)""",
             "CREATE UNIQUE INDEX IF NOT EXISTS index_notes_syncId ON notes(syncId)",
             "CREATE TABLE IF NOT EXISTS sync_tombstones (syncId TEXT PRIMARY KEY NOT NULL, entityType TEXT NOT NULL, deletedAt INTEGER NOT NULL)",
             "CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY NOT NULL, value TEXT)"

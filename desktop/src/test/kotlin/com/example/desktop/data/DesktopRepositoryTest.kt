@@ -206,4 +206,51 @@ class DesktopRepositoryTest {
         assertEquals(listOf("old" to ""), legacy.allTasks().map { it.title to it.tags })
         legacy.close()
     }
+
+    @Test
+    fun undoingADeletionRestoresTheRowsAndCancelsTheirTombstones() {
+        val a = store.taskById(repo.saveTask(TaskEntity(title = "a", dueDateJalali = "1405/07/08", tags = "x")))!!
+        val b = store.taskById(repo.saveTask(TaskEntity(title = "b", dueDateJalali = "1405/07/09")))!!
+        repo.deleteTasks(listOf(a, b))
+        assertEquals(2, store.tombstones().size)
+
+        now += 10
+        repo.restoreTasks(listOf(a, b))
+        val restored = store.allTasks().sortedBy { it.title }
+        assertEquals(listOf("a" to a.syncId, "b" to b.syncId), restored.map { it.title to it.syncId })
+        assertEquals("x", restored.first().tags)
+        assertTrue(restored.all { it.isDirty })
+        assertTrue(store.tombstones().isEmpty())
+
+        // Restoring twice (double click) does not duplicate.
+        repo.restoreTasks(listOf(a))
+        assertEquals(2, store.allTasks().size)
+
+        val n = com.example.data.NoteEntity(title = "n", content = "c", dateJalali = "1405/07/08")
+        repo.saveNote(n)
+        val savedNote = store.allNotes().single { it.title == "n" }
+        repo.deleteNote(savedNote)
+        repo.restoreNote(savedNote)
+        assertEquals(listOf(savedNote.syncId), store.allNotes().filter { it.title == "n" }.map { it.syncId })
+        assertTrue(store.tombstones().isEmpty())
+    }
+
+    @Test
+    fun notesKeepTheirPinAndAnOldDatabaseGainsTheColumn() {
+        repo.saveNote(com.example.data.NoteEntity(title = "p", content = "- [ ] a", dateJalali = "1405/07/08", isPinned = true))
+        assertTrue(store.allNotes().single().isPinned)
+
+        val legacyFile = File(dir, "legacy-notes.db")
+        java.sql.DriverManager.getConnection("jdbc:sqlite:${legacyFile.absolutePath}").use { c ->
+            c.createStatement().use { st ->
+                st.execute("""CREATE TABLE notes (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, dateJalali TEXT NOT NULL,
+                    content TEXT NOT NULL, tags TEXT NOT NULL, tagColorHex TEXT NOT NULL, updatedAt INTEGER NOT NULL,
+                    syncId TEXT NOT NULL, isDirty INTEGER NOT NULL)""")
+                st.execute("INSERT INTO notes (title, dateJalali, content, tags, tagColorHex, updatedAt, syncId, isDirty) VALUES ('old', '1405/07/01', 'x', '', '#3B82F6', 1, 's-old-note', 0)")
+            }
+        }
+        val legacy = DesktopStore(legacyFile)
+        assertEquals(listOf("old" to false), legacy.allNotes().map { it.title to it.isPinned })
+        legacy.close()
+    }
 }
