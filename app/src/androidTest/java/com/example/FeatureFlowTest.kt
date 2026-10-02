@@ -4,6 +4,7 @@ import android.Manifest
 import android.os.Build
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasTestTag
@@ -191,6 +192,6 @@ class FeatureFlowTest {
     }
 
     private fun collectTags(node: androidx.compose.ui.semantics.SemanticsNode): List<String> =
-        listOfNotNull(node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)) +
+        listOfNotNull(node.config.getOrNull(SemanticsProperties.TestTag)) +
             node.children.flatMap { collectTags(it) }
 }
