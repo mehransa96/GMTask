@@ -152,6 +152,19 @@ object PersianHolidays {
     }
 
     /**
+     * The first official holiday strictly after [from] (Fridays are not counted), looking at most
+     * [withinDays] ahead; null when there is none in that window (for example beyond the years
+     * whose religious holidays are known, where only the solar ones remain).
+     */
+    fun nextHoliday(from: JalaliDate, withinDays: Int = 400): Pair<JalaliDate, HolidayInfo>? {
+        for (offset in 1..withinDays) {
+            val day = from.plusDays(offset)
+            getHoliday(day.year, day.month, day.day)?.let { return day to it }
+        }
+        return null
+    }
+
+    /**
      * Returns all official holidays in the specified Jalali year and month, sorted by day.
      */
     fun getMonthHolidays(year: Int, month: Int): List<MonthHolidayItem> {

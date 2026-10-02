@@ -62,7 +62,10 @@ fun WeeklyReportView(
     }
 
     // Category breakdown
-    val categoryStats = remember(allTasks) { com.example.ui.ReportStats.byCategory(allTasks) }
+    // Categories of the chosen period, like every other figure on the screen.
+    val categoryStats = remember(allTasks, today, periodDays) {
+        com.example.ui.ReportStats.byCategory(PeriodReport.tasksInPeriod(allTasks, today, periodDays))
+    }
 
     // Priority breakdown
     val priorityStats = remember(allTasks) {
@@ -157,7 +160,7 @@ fun WeeklyReportView(
         val insight = when {
             report.planned == 0 -> "در این بازه وظیفه‌ای ثبت نشده است."
             report.bestWeekday != null -> "پربارترین روز شما در این بازه: ${report.bestWeekday}" +
-                (if (report.overdue > 0) PersianText.toPersianDigits(" · ${report.overdue} وظیفه عقب‌افتاده منتظر شماست.") else "")
+                (if (report.overdue > 0) PersianText.toPersianDigits("، ${report.overdue} وظیفه عقب‌افتاده منتظر شماست.") else "")
             else -> "هنوز وظیفه‌ای در این بازه انجام نشده است."
         }
         Spacer(modifier = Modifier.height(10.dp))
@@ -180,7 +183,7 @@ fun WeeklyReportView(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = stringResource(R.string.weekly_report_view_08),
+                        text = PersianText.toPersianDigits("بر اساس دسته‌بندی ($periodDays روز اخیر)"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )

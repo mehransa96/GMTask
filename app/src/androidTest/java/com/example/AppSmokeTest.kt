@@ -12,6 +12,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -126,7 +127,7 @@ class AppSmokeTest {
         compose.onNodeWithTag("fab_add_task").performClick()
         waitFor(hasTestTag("new_task_title_input"))
         compose.onNodeWithTag("new_task_title_input").performTextInput(title)
-        compose.onNodeWithTag("save_task_button").performClick()
+        compose.onNodeWithTag("save_task_button").performScrollTo().performClick()
         // The new task appears in today's list (saved through the repository and read back from Room).
         waitFor(hasText(title, substring = true))
     }

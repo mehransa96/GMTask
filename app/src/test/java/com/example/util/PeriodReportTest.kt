@@ -39,6 +39,13 @@ class PeriodReportTest {
     }
 
     @Test
+    fun tasksInPeriodKeepsOnlyTheLastDays() {
+        val tasks = listOf(t(0, true), t(6, false), t(7, false), t(-1, false))
+        assertEquals(2, PeriodReport.tasksInPeriod(tasks, today, 7).size)
+        assertEquals(3, PeriodReport.tasksInPeriod(tasks, today, 30).size)
+    }
+
+    @Test
     fun emptyPeriodHasNoRateAndNoBestDay() {
         val r = PeriodReport.build(emptyList(), today, 30)
         assertEquals(30, r.days.size)

@@ -84,4 +84,17 @@ class PersianHolidaysTest {
             }
         }
     }
+
+    @Test
+    fun nextHolidayIsTheFirstOneAfterTheDay() {
+        // From 8 Mehr 1405 the next official holiday is 22 Aban (Fatemeh Zahra).
+        val (date, info) = PersianHolidays.nextHoliday(JalaliDate(1405, 7, 8))!!
+        assertEquals(JalaliDate(1405, 8, 22), date)
+        assertTrue(info.title.contains("فاطمه"))
+        // Strictly after: on the holiday itself the following one is returned.
+        assertEquals(JalaliDate(1405, 10, 2), PersianHolidays.nextHoliday(JalaliDate(1405, 8, 22))!!.first)
+        // Across the new year: after 29 Esfand 1405 comes Nowruz.
+        assertEquals(JalaliDate(1406, 1, 1), PersianHolidays.nextHoliday(JalaliDate(1405, 12, 29))!!.first)
+        assertNull(PersianHolidays.nextHoliday(JalaliDate(1405, 7, 8), withinDays = 10))
+    }
 }

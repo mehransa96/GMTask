@@ -51,7 +51,8 @@ internal class TaskCardActions(
     val onToggle: (TaskEntity, Boolean) -> Unit,
     val onClick: (TaskEntity) -> Unit,
     val onLongClick: (TaskEntity) -> Unit,
-    val onDelete: (TaskEntity) -> Unit
+    val onDelete: (TaskEntity) -> Unit,
+    val onToggleSubtask: (TaskEntity, Int) -> Unit = { _, _ -> }
 )
 
 private val FabClearance = 76.dp
@@ -82,7 +83,8 @@ internal fun TaskListContent(
             onToggleCompleted = { actions.onToggle(task, it) },
             onClick = { actions.onClick(task) },
             onLongClick = { actions.onLongClick(task) },
-            onDelete = { actions.onDelete(task) }
+            onDelete = { actions.onDelete(task) },
+            onToggleSubtask = { line -> actions.onToggleSubtask(task, line) }
         )
     }
 

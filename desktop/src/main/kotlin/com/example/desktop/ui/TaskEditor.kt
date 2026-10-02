@@ -145,6 +145,10 @@ fun TaskEditor(task: TaskEntity, onSave: (edit: (TaskEntity) -> TaskEntity) -> U
                 label = { Text("توضیحات") }, minLines = 3, maxLines = 6,
                 modifier = Modifier.fillMaxWidth()
             )
+            // Subtasks are `- [ ]` lines of the description (the same format the phone uses).
+            androidx.compose.material3.TextButton(onClick = { description = com.example.util.NoteChecklist.appendItem(description) }) {
+                Text("+ افزودن زیرکار")
+            }
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(
                 value = tags, onValueChange = { tags = it },

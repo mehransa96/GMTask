@@ -5,6 +5,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -64,7 +68,9 @@ fun TaskItemCard(
     isSelectionMode: Boolean = false,
     onLongClick: (() -> Unit)? = null,
     isGrid: Boolean = false,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Ticks the subtask on that line of the description (`- [ ]` lines); null = read-only. */
+    onToggleSubtask: ((lineIndex: Int) -> Unit)? = null
 ) {
     val haptic = LocalHapticFeedback.current
 
@@ -325,17 +331,7 @@ fun TaskItemCard(
                         lineHeight = 18.sp
                     )
 
-                    if (task.description.isNotBlank()) {
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = task.description,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 11.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                    TaskDescriptionBlock(task, onToggleSubtask = null, compact = true)
                     TaskTagsLine(task.tags)
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -503,16 +499,7 @@ fun TaskItemCard(
                             overflow = TextOverflow.Ellipsis
                         )
 
-                        if (task.description.isNotBlank()) {
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = task.description,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                        TaskDescriptionBlock(task, onToggleSubtask = if (isSelectionMode) null else onToggleSubtask, compact = false)
                         TaskTagsLine(task.tags)
 
                         Spacer(modifier = Modifier.height(6.dp))
@@ -712,6 +699,89 @@ fun TaskItemCard(
                     }
 
                 }
+            }
+        }
+    }
+}
+
+/**
+ * The description line, or for a description with `- [ ]` lines the subtask progress
+ * ("زیرکارها ۲ از ۵"); tapping it unfolds the subtasks, which can be ticked in place.
+ */
+@Composable
+private fun TaskDescriptionBlock(task: TaskEntity, onToggleSubtask: ((Int) -> Unit)?, compact: Boolean) {
+    if (task.description.isBlank()) return
+    val items = remember(task.description) { com.example.util.NoteChecklist.items(task.description) }
+    val plain = remember(task.description, items) {
+        val itemLines = items.map { it.lineIndex }.toSet()
+        task.description.lines().filterIndexed { i, line -> i !in itemLines && line.isNotBlank() }.joinToString(" ")
+    }
+    Spacer(modifier = Modifier.height(2.dp))
+    if (plain.isNotBlank()) {
+        Text(
+            text = plain,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 11.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+    if (items.isEmpty()) return
+    val done = items.count { it.done }
+    var expanded by rememberSaveable(task.id) { mutableStateOf(false) }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .padding(top = 3.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(enabled = !compact) { expanded = !expanded }
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f))
+            .padding(horizontal = 6.dp, vertical = 2.dp)
+            .testTag("subtasks_${task.id}")
+    ) {
+        Icon(Icons.Default.Checklist, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(13.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(
+            text = com.example.calendar.PersianText.toPersianDigits("زیرکارها $done از ${items.size}"),
+            fontSize = 10.5.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary
+        )
+        if (!compact) {
+            Icon(
+                if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                contentDescription = if (expanded) "بستن زیرکارها" else "نمایش زیرکارها",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+    }
+    if (expanded && !compact) {
+        items.forEach { item ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(enabled = onToggleSubtask != null) { onToggleSubtask?.invoke(item.lineIndex) }
+                    .padding(vertical = 2.dp)
+                    .testTag("subtask_${task.id}_${item.lineIndex}")
+            ) {
+                Icon(
+                    if (item.done) Icons.Default.CheckBox else Icons.Default.CheckBoxOutlineBlank,
+                    contentDescription = if (item.done) "انجام شده" else "انجام نشده",
+                    tint = if (item.done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    item.text,
+                    fontSize = 12.sp,
+                    textDecoration = if (item.done) androidx.compose.ui.text.style.TextDecoration.LineThrough else null,
+                    color = if (item.done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }

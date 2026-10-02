@@ -84,6 +84,16 @@ class AppState(
         offerUndo(label) { io { repository.restoreTasks(tasks) } }
     }
 
+    /** Moves overdue tasks to today; «بازگردانی» puts each back on its old day. */
+    fun moveToTodayWithUndo(tasks: List<TaskEntity>, today: String) {
+        if (tasks.isEmpty()) return
+        val previous = tasks.groupBy { it.dueDateJalali }
+        io { repository.rescheduleTasks(tasks, today) }
+        offerUndo("${com.example.calendar.PersianText.toPersianDigits(tasks.size.toString())} وظیفه به امروز منتقل شد") {
+            io { previous.forEach { (date, group) -> repository.rescheduleTasks(group, date) } }
+        }
+    }
+
     fun deleteNoteWithUndo(note: NoteEntity) {
         io { repository.deleteNote(note) }
         offerUndo("یادداشت «${note.title.ifBlank { "بدون عنوان" }}» حذف شد") { io { repository.restoreNote(note) } }

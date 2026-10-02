@@ -55,6 +55,7 @@ import com.example.ui.screens.calendar.summarizeTasksByDay
 import com.example.ui.screens.calendar.HolidayBanner
 import com.example.ui.screens.calendar.MonthGrid
 import com.example.ui.screens.calendar.MonthHolidaysCard
+import com.example.ui.screens.calendar.NextHolidayLine
 import com.example.ui.screens.calendar.MonthSelector
 import com.example.ui.screens.calendar.SelectedDayHeader
 import com.example.ui.screens.calendar.WeekdayHeader
@@ -163,8 +164,15 @@ fun CalendarView(
             onSwipeMonth = ::showMonth
         )
 
-        // Only months with official holidays show the list (the badge in the title has the count).
-        if (monthHolidays.isNotEmpty()) {
+        // Months with official holidays list them; other months point to the next one.
+        if (monthHolidays.isEmpty()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            NextHolidayLine(today = today, onOpen = { date ->
+                visibleYear = date.year
+                visibleMonth = date.month
+                selectDate(date)
+            })
+        } else {
             Spacer(modifier = Modifier.height(8.dp))
             MonthHolidaysCard(
                 month = visibleMonth,
