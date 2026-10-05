@@ -168,7 +168,7 @@ class DesktopRepository(
 
     fun saveNote(note: NoteEntity): Long {
         val id = store.transaction {
-            val stamped = note.copy(
+            val stamped = com.example.util.NoteTools.withinLimit(note).copy(
                 syncId = note.syncId.ifBlank { java.util.UUID.randomUUID().toString() },
                 updatedAt = maxOf(clock(), note.updatedAt + 1),
                 isDirty = true

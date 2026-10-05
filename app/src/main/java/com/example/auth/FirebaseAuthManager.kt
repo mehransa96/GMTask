@@ -307,7 +307,7 @@ class FirebaseAuthManager private constructor(private val context: Context) : Fi
 
     override fun isValidPassword(password: String): Pair<Boolean, String?> {
         if (password.length < 6) {
-            return Pair(false, "رمز عبور باید حداقل ۶ نویسه (کاراکتر) باشد.")
+            return Pair(false, com.example.calendar.PersianText.toPersianDigits("رمز عبور باید حداقل 6 نویسه (کاراکتر) باشد."))
         }
         return Pair(true, null)
     }
@@ -335,7 +335,7 @@ class FirebaseAuthManager private constructor(private val context: Context) : Fi
                 "این ایمیل قبلاً در سیستم ثبت‌نام شده است. لطفاً وارد حساب خود شوید."
             }
             is FirebaseAuthWeakPasswordException -> {
-                "رمز عبور انتخابی ضعیف است. لطفاً رمزی با حداقل ۶ نویسه انتخاب نمایید."
+                com.example.calendar.PersianText.toPersianDigits("رمز عبور انتخابی ضعیف است. لطفاً رمزی با حداقل 6 نویسه انتخاب نمایید.")
             }
             is FirebaseNetworkException -> {
                 "خطای اتصال شبکه: لطفاً اینترنت دستگاه خود را بررسی کنید."
@@ -349,7 +349,7 @@ class FirebaseAuthManager private constructor(private val context: Context) : Fi
                     "ERROR_WRONG_PASSWORD" -> "رمز عبور وارد شده اشتباه است."
                     "ERROR_USER_NOT_FOUND" -> "کاربری با این مشخصات ثبت نشده است."
                     "ERROR_INVALID_EMAIL" -> "فرمت نشانی ایمیل نادرست است."
-                    "ERROR_WEAK_PASSWORD" -> "رمز عبور باید حداقل ۶ کاراکتر باشد."
+                    "ERROR_WEAK_PASSWORD" -> com.example.calendar.PersianText.toPersianDigits("رمز عبور باید حداقل 6 کاراکتر باشد.")
                     "ERROR_OPERATION_NOT_ALLOWED" -> "سرویس ورود با ایمیل و رمز در فایربیس فعال نشده است."
                     else -> "خطایی در فرآیند احراز هویت رخ داد."
                 }

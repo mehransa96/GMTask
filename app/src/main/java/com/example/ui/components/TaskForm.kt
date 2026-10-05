@@ -26,7 +26,7 @@ data class TaskFormFields(
 
 enum class TaskFormError(val messageFa: String) {
     BLANK_TITLE("عنوان وظیفه نمی‌تواند خالی باشد."),
-    INVALID_TIME("ساعت را به شکل ۱۴:۳۰ وارد کنید (۰۰:۰۰ تا ۲۳:۵۹)."),
+    INVALID_TIME(com.example.calendar.PersianText.toPersianDigits("ساعت را به شکل 14:30 وارد کنید (00:00 تا 23:59).")),
     END_BEFORE_DUE("تاریخ پایان تکرار نمی‌تواند پیش از تاریخ وظیفه باشد.")
 }
 

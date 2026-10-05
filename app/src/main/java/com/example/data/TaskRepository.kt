@@ -280,7 +280,7 @@ class TaskRepository(
     suspend fun getAllNotesSync(): List<NoteEntity> = noteDao.getAllNotesSync()
 
     suspend fun saveNote(note: NoteEntity): Long {
-        val stamped = note.copy(
+        val stamped = com.example.util.NoteTools.withinLimit(note).copy(
             syncId = note.syncId.ifBlank { java.util.UUID.randomUUID().toString() },
             updatedAt = maxOf(clock(), note.updatedAt + 1),
             isDirty = true
@@ -321,7 +321,7 @@ class TaskRepository(
             for (note in notes) {
                 val existing = note.syncId.takeIf { it.isNotBlank() }?.let { noteDao.getNoteBySyncId(it) }
                 noteDao.insertOrUpdateNote(
-                    note.copy(
+                    com.example.util.NoteTools.withinLimit(note).copy(
                         id = existing?.id ?: 0L,
                         updatedAt = maxOf(clock(), note.updatedAt + 1),
                         isDirty = true

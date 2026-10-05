@@ -1,5 +1,6 @@
 package com.example.util
 
+import com.example.calendar.withPersianDigits
 import com.example.calendar.JalaliDate
 import com.example.data.TaskEntity
 import com.example.data.TaskPriority
@@ -53,10 +54,12 @@ class TaskActionsTest {
         val text = TaskActions.shareText(original.copy(isCompleted = false), today)
         val lines = text.lines()
         assertEquals("📌 گزارش ماهانه", lines[0])
-        assertTrue(text, lines[1].contains("(فردا)") && lines[1].contains("ساعت ۰۹:۳۰"))
+        assertTrue(text, lines[1].contains("(فردا)") && lines[1].contains("ساعت 09:30"))
         assertTrue(text, text.contains("#پروژه_آلفا #فوری"))
         assertTrue(text, text.contains("☑ جمع‌آوری داده"))
         assertTrue(text, text.contains("☐ نوشتن متن"))
-        assertTrue(text, text.none { it in '0'..'9' })
+        assertTrue(text, text.none { it in '۰'..'۹' })
+        val persian = withPersianDigits { TaskActions.shareText(original.copy(isCompleted = false), today) }
+        assertTrue(persian, persian.lines()[1].contains("ساعت ۰۹:۳۰"))
     }
 }

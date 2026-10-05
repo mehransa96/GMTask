@@ -1,5 +1,6 @@
 package com.example.util
 
+import com.example.calendar.withPersianDigits
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -27,7 +28,13 @@ class FocusTimerTest {
     }
 
     @Test
-    fun formatsInPersianDigits() {
+    fun formatsInLatinDigitsByDefault() {
+        assertEquals("25:00", FocusTimer.formatFa(25 * 60_000L))
+        assertEquals("1:00:00", FocusTimer.formatFa(3_600_000L))
+    }
+
+    @Test
+    fun formatsInPersianDigits() = withPersianDigits {
         assertEquals("۲۵:۰۰", FocusTimer.formatFa(25 * 60_000L))
         assertEquals("۰۰:۰۱", FocusTimer.formatFa(1))
         assertEquals("۱:۰۰:۰۰", FocusTimer.formatFa(3_600_000L))

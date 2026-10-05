@@ -104,6 +104,14 @@ private fun AppearanceCard(state: AppState) {
             }
         }
         Spacer(Modifier.height(16.dp))
+        FieldLabel("ارقام")
+        val digitModes = listOf(false to "انگلیسی (123)", true to "فارسی (۱۲۳)")
+        SingleChoiceSegmentedButtonRow(Modifier.widthIn(max = 420.dp)) {
+            digitModes.forEachIndexed { i, (on, label) ->
+                SegmentedButton(selected = state.persianDigits == on, onClick = { state.choosePersianDigits(on) }, shape = SegmentedButtonDefaults.itemShape(i, digitModes.size)) { Text(label) }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
         FieldLabel("رنگ‌بندی آماده")
         ThemePalettes.fixed.chunked(4).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 12.dp)) {
@@ -168,7 +176,7 @@ private fun SyncCard(state: AppState) {
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(16.dp))
-        FieldLabel("۱. اتصال به پروژه Firebase")
+        FieldLabel(com.example.calendar.PersianText.toPersianDigits("1. اتصال به پروژه Firebase"))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton(onClick = {
                 pickFile()?.let { file ->
@@ -190,7 +198,7 @@ private fun SyncCard(state: AppState) {
             Button(onClick = { state.sync.saveConfig(apiKey, projectId); info = "ذخیره شد." }, enabled = apiKey.isNotBlank() && projectId.isNotBlank()) { Text("ذخیره") }
         }
         Spacer(Modifier.height(20.dp))
-        FieldLabel("۲. حساب کاربری")
+        FieldLabel(com.example.calendar.PersianText.toPersianDigits("2. حساب کاربری"))
         if (status.accountEmail != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {

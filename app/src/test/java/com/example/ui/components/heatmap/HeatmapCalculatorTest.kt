@@ -1,5 +1,6 @@
 package com.example.ui.components.heatmap
 
+import com.example.calendar.withPersianDigits
 import com.example.calendar.JalaliDate
 import com.example.data.TaskEntity
 import com.example.data.TaskPriority
@@ -126,8 +127,12 @@ class HeatmapCalculatorTest {
     }
 
     @Test
-    fun slotLabelsUsePersianDigits() {
-        assertEquals("۰۸-۱۰", HeatmapCalculator.SLOTS[0].label)
-        assertEquals("۲۰:۰۰ تا ۲۲:۰۰", HeatmapCalculator.SLOTS[6].rangeFa)
+    fun slotLabelsFollowTheDigitSetting() {
+        assertEquals("08-10", HeatmapCalculator.SLOTS[0].label)
+        assertEquals("20:00 تا 22:00", HeatmapCalculator.SLOTS[6].rangeFa)
+        withPersianDigits {
+            assertEquals("۰۸-۱۰", HeatmapCalculator.SLOTS[0].label)
+            assertEquals("۲۰:۰۰ تا ۲۲:۰۰", HeatmapCalculator.SLOTS[6].rangeFa)
+        }
     }
 }

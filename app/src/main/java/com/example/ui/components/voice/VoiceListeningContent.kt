@@ -147,7 +147,7 @@ internal fun VoiceListeningContent(
         modifier = Modifier.fillMaxWidth()
     ) {
         Text(
-            text = if (hasText) "«$transcript»" else stringResource(R.string.voice_listening_content_13),
+            text = if (hasText) "«$transcript»" else com.example.calendar.PersianText.toPersianDigits(stringResource(R.string.voice_listening_content_13)),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = if (hasText) FontWeight.SemiBold else FontWeight.Normal,
             color = if (hasText) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),

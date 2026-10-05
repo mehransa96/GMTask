@@ -8,7 +8,7 @@ import com.example.data.TaskEntity
 /** Smart lists in the task sidebar. */
 enum class TaskFilter(val title: String) {
     TODAY("امروز"),
-    UPCOMING("۷ روز آینده"),
+    UPCOMING(com.example.calendar.PersianText.toPersianDigits("7 روز آینده")),
     OVERDUE("عقب‌افتاده"),
     ALL("همه وظایف"),
     COMPLETED("انجام‌شده")

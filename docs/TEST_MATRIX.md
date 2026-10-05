@@ -65,6 +65,10 @@ Firestore emulator, or the Android emulator in the CI job `instrumented`, API 34
 | One-hue presets (secondary/tertiary from the primary hue) keep WCAG AA text and 3:1 accents in light, dark and pure black | `ThemePalettesTest` | JVM | Runs |
 | Tappable links (URL, e-mail first, Persian-digit phones), daily goal (streak, clamping, completion day), tailored assistant starters answered by the local secretary, conversation export, year holiday list, notes export | `LinkifyTest`, `DailyGoalTest`, `ChatStartersTest`, `AgendaTest`, `NoteToolsTest`, `DesktopRepositoryTest` | JVM | Runs |
 | On a device: note reading view (tick, edit), today progress, year holidays, daily goal up/down, tailored starter | `FeatureFlowTest` | Emulator | Runs (CI job `instrumented`) |
+| Display digits Latin by default and Persian by setting (every formatter); export keeps the user's own digits; safe dated `.txt` file names; 400,000-character notes kept whole; size-aware sync batches skip only over-limit items | `PersianTextTest`, `DateConverterTest`, `HeatmapCalculatorTest`, `DeadlineUrgencyTest`, `FocusTimerTest`, `ProductivityInsightsTest`, `TaskActionsTest`, `ChatMarkdownTest`, `NoteToolsTest`, `SyncLimitsTest` | JVM | Runs |
+| Rules accept a 252 KB note and a long task description; Firestore rejects a note over 1 MiB | `rules.test.mjs` | Emulator | Runs |
+| Windows sync of 15 notes of ~760 KB (over one 10 MiB request) through the real rules; an over-limit note stays local and does not fail the sync | `EmulatorSyncTest` | Emulator | Runs |
+| On a device: a ~380,000-character note round-trips through Room; the card menu offers «ذخیره به‌صورت فایل متنی» | `FeatureFlowTest` | Emulator | Runs (CI job `instrumented`) |
 | Windows installers (MSI, EXE, portable) | `windows-package` / release `windows` job | Windows runner | Runs |
 | Android ↔ Windows sync on real devices with a real Firebase project | — | Devices | **Gap** — needs the owner's Firebase project |
 | Release build / R8 | `release.yml` (`assembleRelease`) | CI | Runs on release dispatch |

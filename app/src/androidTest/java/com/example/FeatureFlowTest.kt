@@ -128,14 +128,34 @@ class FeatureFlowTest {
     }
 
     @Test
+    fun aBookLengthNoteIsStoredWholeAndCanBeSavedAsText() {
+        passWelcomeIfShown()
+        val title = "کتاب ${System.currentTimeMillis()}"
+        val body = "یک متن بلند فارسی برای آزمون. ".repeat(13_000) // about 380,000 characters
+        runBlocking {
+            repository.saveNote(NoteEntity(title = title, dateJalali = JalaliCalendar.now().formatNumeric(false), content = body))
+        }
+        // The whole text comes back from the database (the phone cannot read rows over 2 MB).
+        val note = runBlocking { repository.getAllNotesSync().single { it.title == title } }
+        assertEquals(body, note.content)
+
+        compose.onNode(tab(MainTab.NOTES)).performClick()
+        waitFor(hasTestTag("note_menu_${note.id}"))
+        compose.onNodeWithTag("note_menu_${note.id}").performClick()
+        waitFor(hasTestTag("note_export_txt_${note.id}"))
+
+        runBlocking { repository.deleteNote(repository.getAllNotesSync().single { it.title == title }) }
+    }
+
+    @Test
     fun reportSwitchesBetweenSevenAndThirtyDays() {
         passWelcomeIfShown()
         compose.onNode(tab(MainTab.WEEKLY_REPORT)).performClick()
         waitFor(hasTestTag("report_period_30"))
         compose.onNodeWithTag("report_period_30").performClick()
-        waitFor(hasText("انجام وظایف در ۳۰ روز اخیر"))
+        waitFor(hasText("انجام وظایف در 30 روز اخیر"))
         compose.onNodeWithTag("report_period_7").performClick()
-        waitFor(hasText("انجام وظایف در ۷ روز اخیر"))
+        waitFor(hasText("انجام وظایف در 7 روز اخیر"))
         compose.onAllNodes(hasTestTag("report_kpi_streak")).assertCountEquals(1)
     }
 
@@ -380,7 +400,7 @@ class FeatureFlowTest {
         waitFor(hasTestTag("report_goal_value"), unmerged = true)
         val goalNode = compose.onNode(hasTestTag("report_goal_value"), useUnmergedTree = true)
         val before = goalNode.fetchSemanticsNode().config.getOrNull(SemanticsProperties.Text)!!.joinToString("") { it.text }
-        val canRaise = before != "۲۰"
+        val canRaise = before != "20"
         compose.onNodeWithTag(if (canRaise) "btn_goal_plus" else "btn_goal_minus").performScrollTo().performClick()
         waitUntil("the goal changed") {
             compose.onNode(hasTestTag("report_goal_value"), useUnmergedTree = true).fetchSemanticsNode()

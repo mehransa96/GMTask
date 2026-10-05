@@ -14,11 +14,14 @@ import java.time.ZoneId
 object ProductivityInsights {
 
     /** Parts of the day, by the hour a task was ticked off. */
-    enum class Slot(val titleFa: String, val hoursFa: String) {
-        MORNING("صبح", "۵ تا ۱۲"),
-        NOON("ظهر", "۱۲ تا ۱۶"),
-        EVENING("عصر", "۱۶ تا ۲۰"),
-        NIGHT("شب", "۲۰ تا ۵");
+    enum class Slot(val titleFa: String, private val hours: String) {
+        MORNING("صبح", "5 تا 12"),
+        NOON("ظهر", "12 تا 16"),
+        EVENING("عصر", "16 تا 20"),
+        NIGHT("شب", "20 تا 5");
+
+        /** "5 تا 12", in the display digit style. */
+        val hoursFa: String get() = PersianText.toPersianDigits(hours)
 
         companion object {
             fun ofHour(hour: Int): Slot = when (hour) {

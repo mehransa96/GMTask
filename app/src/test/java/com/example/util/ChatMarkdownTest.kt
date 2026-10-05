@@ -1,5 +1,6 @@
 package com.example.util
 
+import com.example.calendar.withPersianDigits
 import com.example.util.ChatMarkdown.Kind
 import com.example.util.ChatMarkdown.Span
 import org.junit.Assert.assertEquals
@@ -34,10 +35,17 @@ class ChatMarkdownTest {
     }
 
     @Test
-    fun persianDigitsOutsideCode() {
+    fun persianDigitsOutsideCode() = withPersianDigits {
         val line = ChatMarkdown.parse("3. امروز 4 وظیفه `v1.2`", persianDigits = true).single()
         assertEquals("۳.", line.marker)
         assertEquals(listOf(Span("امروز ۴ وظیفه "), Span("v1.2", code = true)), line.spans)
+    }
+
+    @Test
+    fun latinDigitsByDefault() {
+        val line = ChatMarkdown.parse("۳. امروز ۴ وظیفه", persianDigits = true).single()
+        assertEquals("3.", line.marker)
+        assertEquals(listOf(Span("امروز 4 وظیفه")), line.spans)
     }
 
     @Test

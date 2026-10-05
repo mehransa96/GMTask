@@ -146,7 +146,7 @@ fun TaskEditDialog(
     val dialogScale by androidx.compose.animation.core.animateFloatAsState(
         targetValue = if (isDialogVisible) 1.0f else 0.92f,
         animationSpec = androidx.compose.animation.core.spring(
-            dampingRatio = androidx.compose.animation.core.Spring.DampingRatioMediumBouncy,
+            dampingRatio = 0.85f,
             stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow
         ),
         label = "dialogEntranceScale"
@@ -369,15 +369,15 @@ fun TaskEditDialog(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     listOf(
-                        "صبح (۰۹:۰۰)" to "09:00",
-                        "ظهر (۱۲:۰۰)" to "12:00",
-                        "عصر (۱۶:۰۰)" to "16:00",
-                        "شب (۲۰:۰۰)" to "20:00",
+                        "صبح (09:00)" to "09:00",
+                        "ظهر (12:00)" to "12:00",
+                        "عصر (16:00)" to "16:00",
+                        "شب (20:00)" to "20:00",
                         "بدون ساعت (تمام روز)" to ""
                     ).forEach { (display, rawTime) ->
                         SuggestionChip(
                             onClick = { dueTime = rawTime },
-                            label = { Text(display, fontSize = 11.sp) }
+                            label = { Text(com.example.calendar.PersianText.toPersianDigits(display), fontSize = 11.sp) }
                         )
                     }
                 }
@@ -563,11 +563,11 @@ fun TaskEditDialog(
                                     ) {
                                         val dayMap = listOf(
                                             0 to "شنبه",
-                                            1 to "۱ش",
-                                            2 to "۲ش",
-                                            3 to "۳ش",
-                                            4 to "۴ش",
-                                            5 to "۵ش",
+                                            1 to "یکشنبه",
+                                            2 to "دوشنبه",
+                                            3 to "سه‌شنبه",
+                                            4 to "چهارشنبه",
+                                            5 to "پنجشنبه",
                                             6 to "جمعه"
                                         )
                                         dayMap.forEach { (dayIdx, label) ->

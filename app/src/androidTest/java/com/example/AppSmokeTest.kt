@@ -111,10 +111,10 @@ class AppSmokeTest {
         compose.onNodeWithTag("converter_year").performTextReplacement("1405")
         compose.onNodeWithTag("converter_month").performTextReplacement("1")
         compose.onNodeWithTag("converter_day").performTextReplacement("1")
-        waitFor(hasText("۲۱ مارس ۲۰۲۶"))
+        waitFor(hasText("21 مارس 2026"))
         // Switching direction keeps the day: the fields now hold 2026/3/21.
         compose.onNodeWithTag("converter_mode_g2j").performClick()
-        waitFor(hasText("۱۴۰۵/۰۱/۰۱", substring = true))
+        waitFor(hasText("1405/01/01", substring = true))
         compose.onNodeWithTag("btn_converter_show").performClick()
         compose.waitUntil(timeoutMs) { compose.onAllNodesWithTag("date_converter_dialog").fetchSemanticsNodes().isEmpty() }
     }
