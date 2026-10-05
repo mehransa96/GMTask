@@ -1,5 +1,61 @@
 # Changelog
 
+## 1.8.0 — 2026-10-05
+
+A second round of tools for every tab (phone and Windows), on top of 1.7.0's tools and redesign.
+
+- **Tasks:** «امروز ۲ از ۵» with a thin progress bar under the search field; web links, e-mail
+  addresses and phone numbers in a task's description can be tapped (Iranian numbers with
+  Persian digits too). Windows shows today's progress in the list header.
+- **Calendar:** «تعطیلات سال»: every official holiday of the year with its weekday and days left
+  (past ones muted, forecast years marked), year by year, tap to open the day; days are tinted
+  by how many open tasks they hold. Same on Windows.
+- **Notes:** a note now opens in a full-screen reading view — headings, bullets and checklists
+  drawn properly, links tappable, items ticked in place, pin / share / to-tasks / edit in the
+  bar; «خروجی همه یادداشت‌ها» shares every note as one text (Windows: copy all).
+- **Reports:** **daily goal** (1–20 tasks, − / +): today's progress, the goal streak and how
+  many days of the period met it; a **90-day** period (weekly bars). Same on Windows.
+- **Design polish:** the remaining dialogs, sheets and settings cards (add/edit task, date
+  picker, voice, sign-in, sync, AI settings, memory, focus banner, celebration) lose shadows,
+  tinted elevation and hairline borders and use the same flat container tone as the tabs, so
+  every screen follows the one-accent, pure-black design of 1.7.0.
+- **Assistant:** starter suggestions follow your tasks («۲ کار عقب‌افتاده را مرور کن»,
+  «برنامه ۳ کار امروز…», «فردا ۴ کار داری…»); share the whole conversation.
+
+## 1.7.0 — 2026-10-05
+
+Professional tools in every tab (phone and Windows); no database change.
+
+- **Tasks:** typing «جلسه با تیم فردا ساعت ۱۰ فوری» in the add form offers «تشخیص هوشمند:
+  فردا · ۱۰:۰۰ · فوری و حیاتی · کاری»; one tap fills the date, time, priority and category and
+  cleans the title (on-device, nothing leaves the phone). The edit form shows the date in words
+  with «امروز / فردا / پس‌فردا / هفته بعد» chips and a ⋮ menu: **focus timer** (15/25/50-minute
+  Pomodoro on wall-clock time that keeps the screen on, pause/resume, «انجام شد» ticks the
+  task), **duplicate** (an open copy that opens for editing) and **share** as readable text.
+  Windows: copy as text, duplicate, «هفته بعد» in the date field.
+- **Calendar:** «ماه | برنامه» switch: the agenda lists today and every day of the next 30
+  that has a task or an official holiday, tasks open first by time, with add per day. The month
+  header counts the month's tasks, done and open. Same on Windows.
+- **Notes:** templates for an empty note (صورت‌جلسه، روزنوشت، ایده، فهرست خرید، برنامه هفته);
+  word and character count; card menu: **turn into tasks** (each open checklist item, or the
+  note itself, becomes a task on the note's day), **share**, **duplicate**. Windows: the same in
+  the note editor (copy as text).
+- **Reports:** «عادت‌های کاری»: on-time rate (done by the due day vs late) and the most
+  productive part of the day (morning / noon / evening / night bars); share the report as text
+  (Windows: copy the summary).
+- **Assistant:** share a reply, or save it to the notes (titled by its first line, tagged
+  «دستیار»).
+- **Design:** every tab redrawn minimal. Each theme now uses one colour family (its accent, a
+  muted step of it, and red only for urgent, overdue and holidays) instead of red/orange/amber/
+  green/teal/violet pills; task cards are flat with one quiet line of details (time, priority
+  only when high or urgent, category, repeat, reminder, tags); note cards, report figures,
+  charts, the heatmap, the assistant and the calendar use the same tones; borders and shadows
+  are gone; the completion check is drawn in the theme colour. **Dark mode is always pure black**
+  (easier on the eyes and OLED batteries) and the «مشکی خالص» setting was removed, on the phone
+  and on Windows. The per-note colour picker was removed (stored colours are kept for sync).
+- **CI:** artifact uploads no longer fail a build when the account's artifact storage is full
+  (they keep 3 days).
+
 ## 1.6.0 — 2026-10-02
 
 - **Tasks:** one filter row instead of three — status and sort open small menus (all four sort

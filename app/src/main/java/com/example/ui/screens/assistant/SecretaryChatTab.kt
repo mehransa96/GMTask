@@ -1,5 +1,7 @@
 package com.example.ui.screens.assistant
 
+import com.example.ai.ChatStarter
+
 import android.app.TimePickerDialog
 import android.widget.Toast
 import androidx.compose.animation.*
@@ -20,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.automirrored.outlined.NoteAdd
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -59,7 +62,6 @@ import androidx.compose.ui.res.stringResource
 import com.example.R
 
 /** A starter shown on the empty chat: a short label and the message it sends. */
-internal data class ChatStarter(val label: String, val prompt: String)
 
 /**
  * The assistant screen: one conversation with the secretary. Everything AI-related lives here,
@@ -91,6 +93,8 @@ internal fun SecretaryChatTab(
     isPulseLoading: Boolean,
     onRefreshPulse: () -> Unit,
     onOpenTask: (Long) -> Unit,
+    /** Saves an assistant reply in the notes. */
+    onSaveAsNote: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
@@ -123,6 +127,7 @@ internal fun SecretaryChatTab(
                 ChatMessageBubble(
                     message = msg,
                     onSaveTask = { task -> onSaveTask(msg.id, task) },
+                    onSaveAsNote = onSaveAsNote,
                     modifier = Modifier.animateItem()
                 )
             }
@@ -154,7 +159,6 @@ internal fun SecretaryChatTab(
                                 },
                                 shape = RoundedCornerShape(14.dp),
                                 color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
                                 modifier = Modifier.fillMaxWidth().testTag("chat_starter")
                             ) {
                                 Text(
@@ -213,7 +217,7 @@ internal fun SecretaryChatTab(
         }
 
         // Composer: mode switch, mic, text, send.
-        Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
+        Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     FilterChip(
@@ -285,7 +289,8 @@ private fun ChatMessageBubble(
     message: AssistantChatMessage,
     onSaveTask: (TaskEntity) -> Unit,
     modifier: Modifier = Modifier,
-    showTime: Boolean = true
+    showTime: Boolean = true,
+    onSaveAsNote: ((String) -> Unit)? = null
 ) {
     val isUser = message.role == ChatRole.USER
     val alignment = if (isUser) Alignment.End else Alignment.Start
@@ -329,9 +334,8 @@ private fun ChatMessageBubble(
                     bottomStart = if (isUser) 16.dp else 4.dp,
                     bottomEnd = if (isUser) 4.dp else 16.dp
                 ),
-                color = if (isUser) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                tonalElevation = if (isUser) 1.dp else 3.dp,
-                border = if (isUser) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                // User: the accent container; assistant: the quiet card surface. No borders or shadows.
+                color = if (isUser) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
                 modifier = if (isUser) Modifier.widthIn(max = 320.dp) else Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
@@ -379,6 +383,30 @@ private fun ChatMessageBubble(
                                         modifier = Modifier.size(14.dp)
                                     )
                                 }
+                                IconButton(
+                                    onClick = { context.shareText(com.example.util.ChatMarkdown.toPlainText(message.content), "اشتراک‌گذاری پاسخ") },
+                                    modifier = Modifier.size(28.dp).testTag("chat_share_${message.id}")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Share,
+                                        contentDescription = "اشتراک‌گذاری پاسخ",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
+                                if (onSaveAsNote != null) {
+                                    IconButton(
+                                        onClick = { onSaveAsNote(message.content) },
+                                        modifier = Modifier.size(28.dp).testTag("chat_save_note_${message.id}")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Outlined.NoteAdd,
+                                            contentDescription = "ذخیره در یادداشت‌ها",
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                    }
+                                }
                             }
                             if (showTime) {
                                 Text(
@@ -403,8 +431,7 @@ private fun DraftedTaskCard(
 ) {
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(10.dp)) {
@@ -425,7 +452,7 @@ private fun DraftedTaskCard(
                         TaskPriority.URGENT -> UrgentRed.copy(alpha = 0.2f)
                         TaskPriority.HIGH -> HighOrange.copy(alpha = 0.2f)
                         TaskPriority.MEDIUM -> MediumAmber.copy(alpha = 0.2f)
-                        TaskPriority.LOW -> LowEmerald.copy(alpha = 0.2f)
+                        TaskPriority.LOW -> PriorityLow.copy(alpha = 0.2f)
                     }
                 ) {
                     Text(
@@ -436,7 +463,7 @@ private fun DraftedTaskCard(
                             TaskPriority.URGENT -> UrgentRed
                             TaskPriority.HIGH -> HighOrange
                             TaskPriority.MEDIUM -> MediumAmber
-                            TaskPriority.LOW -> LowEmerald
+                            TaskPriority.LOW -> PriorityLow
                         },
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                     )

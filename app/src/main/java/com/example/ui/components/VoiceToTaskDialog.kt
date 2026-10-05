@@ -145,8 +145,7 @@ fun VoiceToTaskDialog(
     Dialog(onDismissRequest = ::close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
             shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
             modifier = Modifier.fillMaxWidth(0.94f).wrapContentHeight().padding(vertical = 16.dp)
         ) {
             Column(

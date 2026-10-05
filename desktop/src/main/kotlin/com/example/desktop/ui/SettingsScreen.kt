@@ -32,7 +32,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import com.example.util.TaskBackupManager
 import com.example.util.BoundedRead
@@ -111,22 +110,13 @@ private fun AppearanceCard(state: AppState) {
                 row.forEach { p -> PresetTile(p, selected = state.themePreset == p, dark = dark, onClick = { state.choosePreset(p) }, modifier = Modifier.weight(1f)) }
             }
         }
-        if (dark) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("مشکی خالص (AMOLED)", style = MaterialTheme.typography.bodyLarge)
-                    Text("پس‌زمینه کاملاً مشکی در حالت تیره", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Switch(checked = state.pureBlack, onCheckedChange = state::choosePureBlack)
-            }
-        }
     }
 }
 
 @Composable
 private fun PresetTile(preset: ThemePreset, selected: Boolean, dark: Boolean, onClick: () -> Unit, modifier: Modifier) {
     val palette = ThemePalettes.of(preset)
-    val s = remember(preset, dark) { (if (dark) palette.dark else palette.light).toColorScheme(dark) }
+    val s = remember(preset, dark) { (if (dark) palette.dark.pureBlack() else palette.light).toColorScheme(dark) }
     Column(
         modifier = modifier
             .border(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))

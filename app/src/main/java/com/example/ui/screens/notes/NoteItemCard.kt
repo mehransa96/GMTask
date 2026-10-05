@@ -59,11 +59,16 @@ internal fun NoteItemCard(
     onCopy: () -> Unit,
     onTagClick: (String) -> Unit,
     onTogglePin: () -> Unit = {},
+    onShare: (() -> Unit)? = null,
+    onDuplicate: (() -> Unit)? = null,
+    /** Turns the note's open checklist items (or the note itself) into tasks. */
+    onConvertToTasks: (() -> Unit)? = null,
     onToggleChecklistItem: (lineIndex: Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    val accentColor = parseHexColor(note.tagColorHex)
+    // Notes share the theme accent; per-note colours made the grid a patchwork.
+    val accentColor = MaterialTheme.colorScheme.primary
     val jalaliDate = remember(note.dateJalali) { JalaliDate.parse(note.dateJalali) }
     // "۸ مهر", plus the year when it is not this year.
     val dateLabel = remember(jalaliDate, note.dateJalali) {
@@ -96,10 +101,9 @@ internal fun NoteItemCard(
     Card(
         shape = RoundedCornerShape(if (columnCount >= 3) 12.dp else 16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
-        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = modifier
             .fillMaxWidth()
             .pressScaleEffect(pressedScale = 0.97f)
@@ -124,13 +128,6 @@ internal fun NoteItemCard(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(if (columnCount >= 3) 7.dp else 9.dp)
-                            .clip(CircleShape)
-                            .background(accentColor)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
                     if (note.title.isNotBlank()) {
                         Text(
                             text = note.title,
@@ -181,6 +178,30 @@ internal fun NoteItemCard(
                             leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null) },
                             onClick = { menuOpen = false; onCopy() }
                         )
+                        if (onConvertToTasks != null) {
+                            DropdownMenuItem(
+                                text = { Text("تبدیل به وظیفه") },
+                                leadingIcon = { Icon(Icons.Outlined.AddTask, contentDescription = null) },
+                                onClick = { menuOpen = false; onConvertToTasks() },
+                                modifier = Modifier.testTag("note_to_tasks_${note.id}")
+                            )
+                        }
+                        if (onShare != null) {
+                            DropdownMenuItem(
+                                text = { Text("اشتراک‌گذاری") },
+                                leadingIcon = { Icon(Icons.Outlined.Share, contentDescription = null) },
+                                onClick = { menuOpen = false; onShare() },
+                                modifier = Modifier.testTag("note_share_${note.id}")
+                            )
+                        }
+                        if (onDuplicate != null) {
+                            DropdownMenuItem(
+                                text = { Text("تکثیر") },
+                                leadingIcon = { Icon(Icons.Outlined.FileCopy, contentDescription = null) },
+                                onClick = { menuOpen = false; onDuplicate() },
+                                modifier = Modifier.testTag("note_duplicate_${note.id}")
+                            )
+                        }
                         DropdownMenuItem(
                             text = { Text("حذف", color = MaterialTheme.colorScheme.error) },
                             leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
@@ -281,7 +302,7 @@ internal fun NoteItemCard(
                                 Surface(
                                     shape = RoundedCornerShape(5.dp),
                                     color = accentColor.copy(alpha = 0.12f),
-                                    border = BorderStroke(0.5.dp, accentColor.copy(alpha = 0.4f)),
+                                    
                                     modifier = Modifier.clickable { onTagClick(tag) }
                                 ) {
                                     Text(

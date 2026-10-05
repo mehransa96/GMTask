@@ -87,7 +87,6 @@ fun SettingsView(
 
     val themeMode by viewModel.themeMode.collectAsState()
     val themePreset by viewModel.themePreset.collectAsState()
-    val pureBlack by viewModel.pureBlack.collectAsState()
     val isDark = themeMode.isDark(systemDark = isSystemInDarkTheme())
     val isTwoColumn by viewModel.isTwoColumnLayout.collectAsState()
     val isLockEnabled by viewModel.isBiometricLockEnabled.collectAsState()
@@ -179,11 +178,9 @@ fun SettingsView(
             ThemeSettingsSection(
                 mode = themeMode,
                 preset = themePreset,
-                pureBlack = pureBlack,
                 isDark = isDark,
                 onModeChange = viewModel::setThemeMode,
-                onPresetChange = viewModel::setThemePreset,
-                onPureBlackChange = viewModel::setPureBlack
+                onPresetChange = viewModel::setThemePreset
             )
 
             AppearanceSettingsSection(

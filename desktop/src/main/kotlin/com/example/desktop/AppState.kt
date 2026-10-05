@@ -60,12 +60,17 @@ class AppState(
         private set
     var themeMode by mutableStateOf(ThemeMode.fromId(store.getSetting(KEY_MODE)) ?: ThemeMode.SYSTEM)
         private set
-    var pureBlack by mutableStateOf(store.getSetting(KEY_PURE_BLACK) == "true")
+
+    /** Tasks to finish per day, shown in the report (shared DailyGoal rules). */
+    var dailyGoal by mutableStateOf(store.getSetting(KEY_DAILY_GOAL)?.toIntOrNull()?.coerceIn(com.example.util.DailyGoal.RANGE) ?: com.example.util.DailyGoal.DEFAULT)
         private set
+    fun chooseDailyGoal(goal: Int) {
+        dailyGoal = goal.coerceIn(com.example.util.DailyGoal.RANGE)
+        io { store.setSetting(KEY_DAILY_GOAL, dailyGoal.toString()) }
+    }
 
     fun choosePreset(p: ThemePreset) { themePreset = p; io { store.setSetting(KEY_PRESET, p.id) } }
     fun chooseMode(m: ThemeMode) { themeMode = m; io { store.setSetting(KEY_MODE, m.id) } }
-    fun choosePureBlack(v: Boolean) { pureBlack = v; io { store.setSetting(KEY_PURE_BLACK, v.toString()) } }
 
     fun io(block: () -> Unit) {
         scope.launch(Dispatchers.IO) { block() }
@@ -99,6 +104,14 @@ class AppState(
         offerUndo("یادداشت «${note.title.ifBlank { "بدون عنوان" }}» حذف شد") { io { repository.restoreNote(note) } }
     }
 
+    /** A short confirmation at the bottom of the window. */
+    fun notify(message: String) {
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(message, duration = SnackbarDuration.Short)
+        }
+    }
+
     private fun offerUndo(message: String, undo: () -> Unit) {
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
@@ -110,6 +123,6 @@ class AppState(
     companion object {
         private const val KEY_PRESET = "ui.themePreset"
         private const val KEY_MODE = "ui.themeMode"
-        private const val KEY_PURE_BLACK = "ui.pureBlack"
+        private const val KEY_DAILY_GOAL = "ui.dailyGoal"
     }
 }

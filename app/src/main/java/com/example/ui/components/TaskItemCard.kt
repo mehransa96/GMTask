@@ -78,7 +78,7 @@ fun TaskItemCard(
         TaskPriority.URGENT -> UrgentRed
         TaskPriority.HIGH -> HighOrange
         TaskPriority.MEDIUM -> MediumAmber
-        TaskPriority.LOW -> LowEmerald
+        TaskPriority.LOW -> PriorityLow
     }
 
     // Recomputed every minute: a remembered value used to freeze "25 minutes left" for hours.
@@ -140,7 +140,7 @@ fun TaskItemCard(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .background(bgColor)
                     .padding(horizontal = 16.dp),
                 contentAlignment = if (isCompleting) Alignment.CenterStart else Alignment.CenterEnd
@@ -153,12 +153,12 @@ fun TaskItemCard(
                         Icon(
                             imageVector = if (task.isCompleted) Icons.Default.RemoveDone else Icons.Default.CheckCircle,
                             contentDescription = stringResource(R.string.task_item_card_02),
-                            tint = Color.White,
+                            tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(24.dp)
                         )
                         Text(
                             text = if (task.isCompleted) stringResource(R.string.task_item_card_09) else stringResource(R.string.task_item_card_10),
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onPrimary,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp
                         )
@@ -170,14 +170,14 @@ fun TaskItemCard(
                     ) {
                         Text(
                             text = stringResource(R.string.task_item_card_01),
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onError,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp
                         )
                         Icon(
                             imageVector = Icons.Default.DeleteSweep,
                             contentDescription = stringResource(R.string.minimal_task_list_04),
-                            tint = Color.White,
+                            tint = MaterialTheme.colorScheme.onError,
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -185,13 +185,11 @@ fun TaskItemCard(
             }
         }
     ) {
-        val targetCardColor = when {
-            isSelected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-            task.isCompleted -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
-            else -> MaterialTheme.colorScheme.surface
-        }
+        // Flat, borderless card on a quiet surface step; selection is the only state with an
+        // accent outline. Completed tasks fade instead of adding badges.
+        val scheme = MaterialTheme.colorScheme
         val animatedCardColor by animateColorAsState(
-            targetValue = targetCardColor,
+            targetValue = if (isSelected) scheme.primaryContainer.copy(alpha = 0.55f) else scheme.surfaceContainerLow,
             animationSpec = androidx.compose.animation.core.spring(
                 dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy,
                 stiffness = androidx.compose.animation.core.Spring.StiffnessMedium
@@ -199,22 +197,12 @@ fun TaskItemCard(
             label = "taskCardBgColor"
         )
 
-        val targetElevation = if (isSelected) 3.dp else if (task.isCompleted) 0.5.dp else 1.5.dp
-        val animatedElevation by androidx.compose.animation.core.animateDpAsState(
-            targetValue = targetElevation,
-            animationSpec = androidx.compose.animation.core.spring(
-                dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy,
-                stiffness = androidx.compose.animation.core.Spring.StiffnessMedium
-            ),
-            label = "taskCardElevation"
-        )
-
         Card(
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("task_card_${task.id}")
                 .pressScaleEffect(pressedScale = 0.98f)
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(16.dp))
                 // Swipe gestures are invisible to TalkBack; expose the same actions explicitly.
                 .semantics {
                     if (!isSelectionMode) {
@@ -238,468 +226,115 @@ fun TaskItemCard(
                         onLongClick?.invoke()
                     }
                 ),
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = animatedCardColor),
-            elevation = CardDefaults.cardElevation(defaultElevation = animatedElevation),
-            border = if (isSelected) {
-                BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
-            } else if (task.isCompleted) {
-                BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-            } else {
-                BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-            }
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            border = if (isSelected) BorderStroke(1.dp, scheme.primary) else null
         ) {
-            if (isGrid) {
-                // Grid layout (compact multi-column view)
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(10.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (isSelectionMode) {
-                            Checkbox(
-                                checked = isSelected,
-                                onCheckedChange = { onClick() },
-                                colors = CheckboxDefaults.colors(
-                                    checkedColor = MaterialTheme.colorScheme.primary,
-                                    uncheckedColor = MaterialTheme.colorScheme.outline
-                                ),
-                                modifier = Modifier
-                                    .size(28.dp)
-                                    .testTag("select_checkbox_${task.id}")
-                            )
-                        } else {
-                            Surface(
-                                shape = CircleShape,
-                                color = if (task.isCompleted) LowEmerald.copy(alpha = 0.16f)
-                                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (task.isCompleted) LowEmerald.copy(alpha = 0.5f)
-                                    else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-                                ),
-                                modifier = Modifier.size(28.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    LottieAnimatedCheckbox(
-                                        checked = task.isCompleted,
-                                        onCheckedChange = onToggleCompleted,
-                                        modifier = Modifier.testTag("task_checkbox_${task.id}")
-                                    )
-                                }
-                            }
-                        }
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            // Priority Pill
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = if (task.isCompleted) priorityColor.copy(alpha = 0.1f) else priorityColor.copy(alpha = 0.18f)
-                            ) {
-                                Text(
-                                    text = task.priority.titleFa,
-                                    color = priorityColor,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
-                                )
-                            }
-
-                        }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = if (isGrid) 10.dp else 12.dp, vertical = if (isGrid) 10.dp else 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (isSelectionMode) {
+                    Checkbox(
+                        checked = isSelected,
+                        onCheckedChange = { onClick() },
+                        colors = CheckboxDefaults.colors(checkedColor = scheme.primary, uncheckedColor = scheme.outline),
+                        modifier = Modifier
+                            .size(if (isGrid) 28.dp else 32.dp)
+                            .testTag("select_checkbox_${task.id}")
+                    )
+                } else {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(if (isGrid) 28.dp else 32.dp)) {
+                        LottieAnimatedCheckbox(
+                            checked = task.isCompleted,
+                            onCheckedChange = onToggleCompleted,
+                            modifier = Modifier.testTag("task_checkbox_${task.id}")
+                        )
                     }
+                }
+                Spacer(modifier = Modifier.width(10.dp))
 
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    // Title
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = task.title,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = if (task.isCompleted) FontWeight.Normal else FontWeight.SemiBold,
+                        style = if (isGrid) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
+                        fontWeight = if (task.isCompleted) FontWeight.Normal else FontWeight.Medium,
                         textDecoration = if (task.isCompleted) TextDecoration.LineThrough else TextDecoration.None,
-                        color = if (task.isCompleted) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
-                        else MaterialTheme.colorScheme.onSurface,
+                        color = if (task.isCompleted) scheme.onSurfaceVariant.copy(alpha = 0.7f) else scheme.onSurface,
                         maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        lineHeight = 18.sp
+                        overflow = TextOverflow.Ellipsis
                     )
-
-                    TaskDescriptionBlock(task, onToggleSubtask = null, compact = true)
-                    TaskTagsLine(task.tags)
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    // Bottom Metadata Chips (FlowRow ensures no clipping)
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        // Category with Color Tagging
-                        val categoryColor = TaskCategories.getColor(task.category, task.categoryColor)
-                        Surface(
-                            shape = RoundedCornerShape(5.dp),
-                            color = categoryColor.copy(alpha = 0.12f),
-                            border = BorderStroke(0.8.dp, categoryColor.copy(alpha = 0.35f))
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.5.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(6.dp)
-                                        .background(categoryColor, CircleShape)
-                                )
-                                Text(
-                                    text = task.category,
-                                    color = categoryColor,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 10.sp
-                                )
-                            }
-                        }
-
-                        // Due Time & Urgency
-                        if (task.dueTime != null) {
-                            val isOverdue = urgencyStatus is DeadlineUrgency.Overdue
-                            val isImminent = urgencyStatus is DeadlineUrgency.Imminent
-                            val badgeColor = when {
-                                isOverdue -> UrgentRed
-                                isImminent -> MediumAmber
-                                else -> MaterialTheme.colorScheme.onSurfaceVariant
-                            }
-
-                            Surface(
-                                shape = RoundedCornerShape(5.dp),
-                                color = when {
-                                    isOverdue -> UrgentRed.copy(alpha = 0.12f)
-                                    isImminent -> MediumAmber.copy(alpha = 0.14f)
-                                    else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
-                                }
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Schedule,
-                                        contentDescription = null,
-                                        tint = badgeColor,
-                                        modifier = Modifier.size(11.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(2.dp))
-                                    Text(
-                                        text = com.example.calendar.PersianText.toPersianDigits(task.dueTime),
-                                        fontSize = 10.sp,
-                                        fontWeight = if (isOverdue || isImminent) FontWeight.Bold else FontWeight.Normal,
-                                        color = badgeColor
-                                    )
-                                }
-                            }
-                        }
-
-                        if (task.hasAlarm) {
-                            Icon(
-                                imageVector = Icons.Default.NotificationsActive,
-                                contentDescription = stringResource(R.string.task_item_card_03),
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(13.dp)
-                            )
-                        }
-
-                        if (task.recurrence != TaskRecurrence.NONE) {
-                            Surface(
-                                shape = RoundedCornerShape(5.dp),
-                                color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f),
-                                border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f))
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(3.dp),
-                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Repeat,
-                                        contentDescription = stringResource(R.string.task_item_card_04),
-                                        tint = MaterialTheme.colorScheme.secondary,
-                                        modifier = Modifier.size(11.dp)
-                                    )
-                                    Text(
-                                        text = task.recurrence.getSummary(task.recurrenceInterval, task.recurrenceDaysOfWeek, task.recurrenceEndDateJalali),
-                                        fontSize = 9.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.secondary
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            } else {
-                // Standard Single-Column List Layout
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (isSelectionMode) {
-                        Checkbox(
-                            checked = isSelected,
-                            onCheckedChange = { onClick() },
-                            colors = CheckboxDefaults.colors(
-                                checkedColor = MaterialTheme.colorScheme.primary,
-                                uncheckedColor = MaterialTheme.colorScheme.outline
-                            ),
-                            modifier = Modifier.testTag("select_checkbox_${task.id}")
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                    } else {
-                        Surface(
-                            shape = CircleShape,
-                            color = if (task.isCompleted) LowEmerald.copy(alpha = 0.16f)
-                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                            border = BorderStroke(
-                                1.dp,
-                                if (task.isCompleted) LowEmerald.copy(alpha = 0.5f)
-                                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-                            ),
-                            modifier = Modifier.size(34.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                LottieAnimatedCheckbox(
-                                    checked = task.isCompleted,
-                                    onCheckedChange = onToggleCompleted,
-                                    modifier = Modifier.testTag("task_checkbox_${task.id}")
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.width(10.dp))
-                    }
-
-                    // Content Column
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = task.title,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = if (task.isCompleted) FontWeight.Normal else FontWeight.SemiBold,
-                            textDecoration = if (task.isCompleted) TextDecoration.LineThrough else TextDecoration.None,
-                            color = if (task.isCompleted) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
-                            else MaterialTheme.colorScheme.onSurface,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-
-                        TaskDescriptionBlock(task, onToggleSubtask = if (isSelectionMode) null else onToggleSubtask, compact = false)
-                        TaskTagsLine(task.tags)
-
-                        Spacer(modifier = Modifier.height(6.dp))
-
-                        // Metadata Row (FlowRow)
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            // Completion Badge
-                            if (task.isCompleted) {
-                                Surface(
-                                    shape = RoundedCornerShape(6.dp),
-                                    color = LowEmerald.copy(alpha = 0.12f),
-                                    border = BorderStroke(0.8.dp, LowEmerald.copy(alpha = 0.4f))
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(3.dp),
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Check,
-                                            contentDescription = null,
-                                            tint = LowEmerald,
-                                            modifier = Modifier.size(12.dp)
-                                        )
-                                        Text(
-                                            text = stringResource(R.string.notification_action_done),
-                                            color = LowEmerald,
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                }
-                            }
-
-                            // Priority chip
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = if (task.isCompleted) priorityColor.copy(alpha = 0.08f) else priorityColor.copy(alpha = 0.15f)
-                            ) {
-                                Text(
-                                    text = task.priority.titleFa,
-                                    color = if (task.isCompleted) priorityColor.copy(alpha = 0.65f) else priorityColor,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                )
-                            }
-
-                            // Category with Color Tagging
-                            val compactCatColor = TaskCategories.getColor(task.category, task.categoryColor)
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = compactCatColor.copy(alpha = 0.12f),
-                                border = BorderStroke(0.8.dp, compactCatColor.copy(alpha = 0.35f))
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(6.dp)
-                                            .background(compactCatColor, CircleShape)
-                                    )
-                                    Text(
-                                        text = task.category,
-                                        color = compactCatColor,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 11.sp
-                                    )
-                                }
-                            }
-
-                            // Due Time chip with Urgency Indicator
-                            if (task.dueTime != null) {
-                                when (urgencyStatus) {
-                                    is DeadlineUrgency.Overdue -> {
-                                        Surface(
-                                            shape = RoundedCornerShape(6.dp),
-                                            color = UrgentRed.copy(alpha = 0.14f),
-                                            border = BorderStroke(1.dp, UrgentRed.copy(alpha = 0.45f))
-                                        ) {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(3.dp),
-                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Schedule,
-                                                    contentDescription = stringResource(R.string.task_item_card_05),
-                                                    tint = UrgentRed,
-                                                    modifier = Modifier.size(12.dp)
-                                                )
-                                                Text(
-                                                    text = DeadlineUrgency.label(task.dueTime, urgencyStatus),
-                                                    fontSize = 11.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = UrgentRed
-                                                )
-                                            }
-                                        }
-                                    }
-                                    is DeadlineUrgency.Imminent -> {
-                                        Surface(
-                                            shape = RoundedCornerShape(6.dp),
-                                            color = MediumAmber.copy(alpha = 0.16f),
-                                            border = BorderStroke(1.dp, MediumAmber.copy(alpha = 0.5f))
-                                        ) {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(3.dp),
-                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Schedule,
-                                                    contentDescription = stringResource(R.string.task_item_card_06),
-                                                    tint = MediumAmber,
-                                                    modifier = Modifier.size(12.dp)
-                                                )
-                                                Text(
-                                                    text = DeadlineUrgency.label(task.dueTime, urgencyStatus),
-                                                    fontSize = 11.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MediumAmber
-                                                )
-                                            }
-                                        }
-                                    }
-                                    DeadlineUrgency.Normal -> {
-                                        Surface(
-                                            shape = RoundedCornerShape(6.dp),
-                                            color = MaterialTheme.colorScheme.surfaceVariant
-                                        ) {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(3.dp),
-                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Schedule,
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    modifier = Modifier.size(12.dp)
-                                                )
-                                                Text(
-                                                    text = com.example.calendar.PersianText.toPersianDigits(task.dueTime),
-                                                    fontSize = 11.sp,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
-                            if (task.hasAlarm) {
-                                Icon(
-                                    imageVector = Icons.Default.NotificationsActive,
-                                    contentDescription = stringResource(R.string.task_item_card_07),
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                            }
-
-                            if (task.recurrence != TaskRecurrence.NONE) {
-                                Surface(
-                                    shape = RoundedCornerShape(6.dp),
-                                    color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f),
-                                    border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f))
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Repeat,
-                                            contentDescription = stringResource(R.string.task_item_card_08),
-                                            tint = MaterialTheme.colorScheme.secondary,
-                                            modifier = Modifier.size(12.dp)
-                                        )
-                                        Text(
-                                            text = task.recurrence.getSummary(task.recurrenceInterval, task.recurrenceDaysOfWeek, task.recurrenceEndDateJalali),
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.secondary
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-
+                    TaskDescriptionBlock(task, onToggleSubtask = if (isSelectionMode || isGrid) null else onToggleSubtask, compact = isGrid)
+                    TaskMetaLine(task, urgencyStatus, priorityColor, compact = isGrid)
                 }
             }
+        }
+    }
+}
+
+/**
+ * One quiet line under the title: time (red when overdue, accent when close), priority only
+ * when it is high or urgent, category, repeat, reminder and tags — text and small icons, no pills.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TaskMetaLine(task: TaskEntity, urgency: DeadlineUrgency, priorityColor: Color, compact: Boolean) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (task.isCompleted) 0.6f else 1f)
+    val size = if (compact) 10.sp else 11.5.sp
+    val iconSize = if (compact) 11.dp else 13.dp
+    Spacer(modifier = Modifier.height(4.dp))
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        if (task.dueTime != null) {
+            val (timeColor, label, description) = when {
+                task.isCompleted -> Triple(muted, com.example.calendar.PersianText.toPersianDigits(task.dueTime), null)
+                urgency is DeadlineUrgency.Overdue -> Triple(UrgentRed, DeadlineUrgency.label(task.dueTime, urgency), stringResource(R.string.task_item_card_05))
+                urgency is DeadlineUrgency.Imminent -> Triple(MaterialTheme.colorScheme.primary, DeadlineUrgency.label(task.dueTime, urgency), stringResource(R.string.task_item_card_06))
+                else -> Triple(muted, com.example.calendar.PersianText.toPersianDigits(task.dueTime), null)
+            }
+            MetaItem(Icons.Default.Schedule, label, timeColor, size, iconSize, description, bold = timeColor != muted)
+        }
+        if (!task.isCompleted && (task.priority == TaskPriority.URGENT || task.priority == TaskPriority.HIGH)) {
+            MetaItem(Icons.Default.Flag, task.priority.titleFa, priorityColor, size, iconSize, bold = true)
+        }
+        MetaItem(TaskCategories.getIcon(task.category), task.category, muted, size, iconSize)
+        if (task.recurrence != TaskRecurrence.NONE) {
+            MetaItem(
+                Icons.Default.Repeat,
+                if (compact) "" else task.recurrence.getSummary(task.recurrenceInterval, task.recurrenceDaysOfWeek, task.recurrenceEndDateJalali),
+                muted, size, iconSize, stringResource(R.string.task_item_card_08)
+            )
+        }
+        if (task.hasAlarm) {
+            MetaItem(Icons.Default.NotificationsNone, "", muted, size, iconSize, stringResource(R.string.task_item_card_07))
+        }
+        com.example.util.Tags.parse(task.tags).forEach { tag ->
+            Text("#$tag", fontSize = size, color = muted, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun MetaItem(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    text: String,
+    color: Color,
+    size: androidx.compose.ui.unit.TextUnit,
+    iconSize: androidx.compose.ui.unit.Dp,
+    description: String? = null,
+    bold: Boolean = false
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, contentDescription = description, tint = color, modifier = Modifier.size(iconSize))
+        if (text.isNotEmpty()) {
+            Spacer(modifier = Modifier.width(3.dp))
+            Text(text, fontSize = size, color = color, fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
         }
     }
 }
@@ -718,13 +353,13 @@ private fun TaskDescriptionBlock(task: TaskEntity, onToggleSubtask: ((Int) -> Un
     }
     Spacer(modifier = Modifier.height(2.dp))
     if (plain.isNotBlank()) {
-        Text(
+        // Links, e-mail addresses and phone numbers in the description can be tapped.
+        LinkifiedText(
             text = plain,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 11.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            maxLines = if (compact) 1 else 2
         )
     }
     if (items.isEmpty()) return
@@ -785,19 +420,4 @@ private fun TaskDescriptionBlock(task: TaskEntity, onToggleSubtask: ((Int) -> Un
             }
         }
     }
-}
-
-/** The task's tags as a single muted "#tag  #tag" line; nothing when it has none. */
-@Composable
-private fun TaskTagsLine(raw: String) {
-    val tags = com.example.util.Tags.parse(raw)
-    if (tags.isEmpty()) return
-    Spacer(modifier = Modifier.height(2.dp))
-    Text(
-        text = tags.joinToString("  ") { "#$it" },
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.primary,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis
-    )
 }

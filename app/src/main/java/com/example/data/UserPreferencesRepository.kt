@@ -42,7 +42,6 @@ class UserPreferencesRepository(private val context: Context) {
     val themeMode: Flow<ThemeMode> =
         data.map { ThemeMode.resolve(it[KEY_THEME_MODE], it[KEY_DARK_THEME]) }.distinctUntilChanged()
     val themePreset: Flow<ThemePreset> = data.map { ThemePreset.fromId(it[KEY_THEME_PRESET]) }.distinctUntilChanged()
-    val pureBlack: Flow<Boolean> = pref(KEY_PURE_BLACK, false)
     val twoColumnLayout: Flow<Boolean> = pref(KEY_TWO_COLUMN, false)
     val fontScale: Flow<Float> = pref(KEY_FONT_SCALE, 1.0f)
     val biometricLockEnabled: Flow<Boolean> = pref(KEY_BIOMETRIC_LOCK, false)
@@ -51,6 +50,8 @@ class UserPreferencesRepository(private val context: Context) {
     val soundEffects: Flow<Boolean> = pref(KEY_SOUND_EFFECT, true)
     val noteColumnCount: Flow<Int> = pref(KEY_NOTE_COLUMN_COUNT, 2)
     val noteSortOrder: Flow<String> = pref(KEY_NOTE_SORT, "UPDATED")
+    /** Tasks to finish per day, shown in the report (see [com.example.util.DailyGoal]). */
+    val dailyGoal: Flow<Int> = pref(KEY_DAILY_GOAL, com.example.util.DailyGoal.DEFAULT)
     val firstLaunchAuthDone: Flow<Boolean> = pref(KEY_FIRST_LAUNCH_AUTH_DONE, true)
 
     val recentVoiceCommands: Flow<List<RecentVoiceCommand>> =
@@ -64,7 +65,6 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
     suspend fun setThemePreset(preset: ThemePreset) = set(KEY_THEME_PRESET, preset.id)
-    suspend fun setPureBlack(enabled: Boolean) = set(KEY_PURE_BLACK, enabled)
     suspend fun setTwoColumnLayout(enabled: Boolean) = set(KEY_TWO_COLUMN, enabled)
     suspend fun setFontScale(scale: Float) = set(KEY_FONT_SCALE, scale.coerceIn(MIN_FONT_SCALE, MAX_FONT_SCALE))
     suspend fun setBiometricLockEnabled(enabled: Boolean) = set(KEY_BIOMETRIC_LOCK, enabled)
@@ -73,6 +73,7 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun setSoundEffects(enabled: Boolean) = set(KEY_SOUND_EFFECT, enabled)
     suspend fun setNoteColumnCount(count: Int) = set(KEY_NOTE_COLUMN_COUNT, count.coerceIn(1, 3))
     suspend fun setNoteSortOrder(order: String) = set(KEY_NOTE_SORT, order)
+    suspend fun setDailyGoal(goal: Int) = set(KEY_DAILY_GOAL, goal.coerceIn(com.example.util.DailyGoal.RANGE))
     suspend fun setFirstLaunchAuthDone(done: Boolean) = set(KEY_FIRST_LAUNCH_AUTH_DONE, done)
 
     suspend fun isBiometricLockEnabledNow(): Boolean = biometricLockEnabled.first()
@@ -105,7 +106,6 @@ class UserPreferencesRepository(private val context: Context) {
         private val KEY_DARK_THEME = booleanPreferencesKey("pref_dark_theme")
         private val KEY_THEME_MODE = stringPreferencesKey("pref_theme_mode")
         private val KEY_THEME_PRESET = stringPreferencesKey("pref_theme_preset")
-        private val KEY_PURE_BLACK = booleanPreferencesKey("pref_pure_black")
         private val KEY_TWO_COLUMN = booleanPreferencesKey("pref_two_column")
         private val KEY_FONT_SCALE = floatPreferencesKey("pref_font_scale")
         private val KEY_BIOMETRIC_LOCK = booleanPreferencesKey("pref_biometric_lock")
@@ -115,6 +115,7 @@ class UserPreferencesRepository(private val context: Context) {
         private val KEY_RECENT_VOICE_COMMANDS = stringPreferencesKey("pref_recent_voice_commands_json")
         private val KEY_NOTE_COLUMN_COUNT = intPreferencesKey("pref_note_column_count")
         private val KEY_NOTE_SORT = stringPreferencesKey("pref_note_sort")
+        private val KEY_DAILY_GOAL = intPreferencesKey("pref_daily_goal")
         private val KEY_FIRST_LAUNCH_AUTH_DONE = booleanPreferencesKey("pref_first_launch_auth_done")
     }
 }

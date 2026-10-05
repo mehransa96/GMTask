@@ -81,6 +81,19 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { repository.editNote(note) { it.copy(content = NoteChecklist.toggle(it.content, lineIndex)) } }
     }
 
+    fun duplicateNote(note: NoteEntity) {
+        viewModelScope.launch { repository.saveNote(com.example.util.NoteTools.duplicate(note)) }
+    }
+
+    /** Creates tasks from the note (see [com.example.util.NoteTools.toTasks]) and reports how many. */
+    fun convertToTasks(note: NoteEntity, onDone: (Int) -> Unit) {
+        viewModelScope.launch {
+            val tasks = com.example.util.NoteTools.toTasks(note)
+            tasks.forEach { repository.insertTask(it) }
+            onDone(tasks.size)
+        }
+    }
+
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
     }

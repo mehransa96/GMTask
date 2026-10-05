@@ -23,6 +23,17 @@ data class StatusColors(
     val holiday: Color
 )
 
+/**
+ * Status colours follow the theme: success is the theme's accent and holidays its error red, so
+ * a screen keeps to one accent family (fixed emerald greens used to sit next to every preset).
+ */
+fun statusColorsFor(scheme: androidx.compose.material3.ColorScheme) = StatusColors(
+    success = scheme.primary,
+    successContainer = scheme.primaryContainer,
+    onSuccessContainer = scheme.onPrimaryContainer,
+    holiday = scheme.error
+)
+
 val LightStatusColors = StatusColors(
     success = Color(0xFF059669),
     successContainer = Color(0xFFD1FAE5),

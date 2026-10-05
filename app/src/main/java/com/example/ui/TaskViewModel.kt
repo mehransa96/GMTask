@@ -86,6 +86,11 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
     // ---------------------------------------------------------------------------------------------
 
     val isTwoColumnLayout: StateFlow<Boolean> = preferences.twoColumnLayout.state(false)
+    val dailyGoal: StateFlow<Int> = preferences.dailyGoal.state(com.example.util.DailyGoal.DEFAULT)
+
+    fun setDailyGoal(goal: Int) {
+        viewModelScope.launch { preferences.setDailyGoal(goal) }
+    }
 
     fun setTwoColumnLayout(enabled: Boolean) {
         viewModelScope.launch { preferences.setTwoColumnLayout(enabled) }
@@ -278,6 +283,13 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun saveTask(task: TaskEntity) = runSafely("save") { repository.saveTask(task) }
+
+    /** Saves an open copy of [task] and hands it back (with its id) so it can be edited right away. */
+    fun duplicateTask(task: TaskEntity, onSaved: (TaskEntity) -> Unit = {}) = runSafely("duplicate") {
+        val copy = com.example.util.TaskActions.duplicate(task)
+        val id = repository.insertTask(copy)
+        onSaved(copy.copy(id = id))
+    }
 
     fun deleteTask(task: TaskEntity) = runSafely("delete") { repository.deleteTask(task) }
 

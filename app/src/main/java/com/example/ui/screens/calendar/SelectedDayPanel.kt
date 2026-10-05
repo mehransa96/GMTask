@@ -101,8 +101,7 @@ internal fun HolidayBanner(holiday: HolidayInfo?, isFriday: Boolean) {
     Spacer(modifier = Modifier.height(6.dp))
     Surface(
         shape = RoundedCornerShape(14.dp),
-        color = if (holiday != null) HolidayColor.copy(alpha = 0.1f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-        border = BorderStroke(1.dp, if (holiday != null) HolidayColor.copy(alpha = 0.35f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
