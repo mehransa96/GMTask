@@ -62,6 +62,14 @@ import com.example.calendar.JalaliCalendar
 import com.example.calendar.JalaliDate
 import com.example.calendar.PersianText
 import com.example.util.NoteChecklist
+import com.example.util.NoteTools
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.material.icons.outlined.AddTask
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.FileCopy
 import com.example.util.NoteList
 import com.example.util.NoteSortOrder
 import com.example.util.Tags
@@ -77,7 +85,6 @@ import com.example.data.NoteEntity
 import com.example.data.TaskCategories
 import com.example.desktop.AppState
 
-private val NOTE_COLORS = listOf("#3B82F6", "#10B981", "#F59E0B", "#EF4444", "#8B5CF6", "#EC4899", "#64748B")
 
 @Composable
 fun NotesScreen(state: AppState) {
@@ -94,6 +101,7 @@ fun NotesScreen(state: AppState) {
 
     Row(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).fillMaxHeight()) {
+            val clipboardAll = LocalClipboardManager.current
             ScreenHeader("یادداشت‌ها", fa(notes.size) + " یادداشت") {
                 var sortOpen by remember { mutableStateOf(false) }
                 Box {
@@ -103,6 +111,14 @@ fun NotesScreen(state: AppState) {
                             DropdownMenuItem(text = { Text(order.titleFa) }, onClick = {
                                 sortOpen = false; sort = order
                                 state.io { state.store.setSetting("ui.noteSort", order.name) }
+                            })
+                        }
+                        if (notes.isNotEmpty()) {
+                            HorizontalDivider()
+                            DropdownMenuItem(text = { Text(fa("کپی همه یادداشت‌ها (${notes.size})")) }, onClick = {
+                                sortOpen = false
+                                clipboardAll.setText(AnnotatedString(NoteTools.exportAll(notes)))
+                                state.notify("همه یادداشت‌ها کپی شد")
                             })
                         }
                     }
@@ -164,6 +180,21 @@ fun NotesScreen(state: AppState) {
                 onSave = { edit -> state.io { state.repository.saveNoteEdits(n, edit) }; editing = null },
                 onDelete = { state.deleteNoteWithUndo(n); editing = null },
                 onClose = { editing = null },
+                onDuplicate = {
+                    val copy = NoteTools.duplicate(n)
+                    state.io {
+                        val id = state.repository.saveNote(copy)
+                        editing = copy.copy(id = id)
+                        state.notify("کپی یادداشت ساخته شد")
+                    }
+                },
+                onToTasks = {
+                    state.io {
+                        val tasks = NoteTools.toTasks(n)
+                        tasks.forEach { state.repository.saveTask(it) }
+                        state.notify(if (tasks.isEmpty()) "موردی برای تبدیل به وظیفه پیدا نشد" else fa("${tasks.size} وظیفه از این یادداشت ساخته شد"))
+                    }
+                },
                 modifier = Modifier.width(440.dp).fillMaxHeight()
             )
         }
@@ -172,12 +203,13 @@ fun NotesScreen(state: AppState) {
 
 @Composable
 private fun NoteCard(note: NoteEntity, selected: Boolean, onTogglePin: () -> Unit, onToggleItem: (Int) -> Unit, onClick: () -> Unit) {
-    val accent = TaskCategories.parseHexColor(note.tagColorHex)?.let { Color(it) } ?: MaterialTheme.colorScheme.primary
+    // Notes share the theme accent (stored colours are kept for sync but not painted).
+    val accent = MaterialTheme.colorScheme.primary
     Surface(
         shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surface,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth().heightIn(min = 150.dp)
-            .border(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
+            .border(if (selected) 1.5.dp else 0.dp, if (selected) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
     ) {
         Column(Modifier.padding(16.dp)) {
@@ -227,11 +259,21 @@ private fun NoteCard(note: NoteEntity, selected: Boolean, onTogglePin: () -> Uni
 }
 
 @Composable
-private fun NoteEditor(note: NoteEntity, onSave: (edit: (NoteEntity) -> NoteEntity) -> Unit, onDelete: () -> Unit, onClose: () -> Unit, modifier: Modifier) {
+private fun NoteEditor(
+    note: NoteEntity,
+    onSave: (edit: (NoteEntity) -> NoteEntity) -> Unit,
+    onDelete: () -> Unit,
+    onClose: () -> Unit,
+    onDuplicate: () -> Unit,
+    onToTasks: () -> Unit,
+    modifier: Modifier
+) {
+    val clipboard = LocalClipboardManager.current
     var title by remember(note.id, note.syncId) { mutableStateOf(note.title) }
     var content by remember(note.id, note.syncId) { mutableStateOf(note.content) }
     var tags by remember(note.id, note.syncId) { mutableStateOf(note.tags) }
-    var color by remember(note.id, note.syncId) { mutableStateOf(note.tagColorHex) }
+    // The stored colour is kept as is; the editor no longer offers colours.
+    val color = note.tagColorHex
     var date by remember(note.id, note.syncId) { mutableStateOf(JalaliDate.parse(note.dateJalali) ?: JalaliCalendar.now()) }
     fun save() {
         if (content.isBlank() && title.isBlank()) return
@@ -249,31 +291,45 @@ private fun NoteEditor(note: NoteEntity, onSave: (edit: (NoteEntity) -> NoteEnti
         Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(if (note.id == 0L) "یادداشت جدید" else "ویرایش یادداشت", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                if (note.id != 0L) {
+                    IconButton(onClick = onToTasks) { Icon(Icons.Outlined.AddTask, contentDescription = "تبدیل به وظیفه") }
+                    IconButton(onClick = { clipboard.setText(AnnotatedString(NoteTools.shareText(note))) }) {
+                        Icon(Icons.Outlined.ContentCopy, contentDescription = "کپی متن یادداشت")
+                    }
+                    IconButton(onClick = onDuplicate) { Icon(Icons.Outlined.FileCopy, contentDescription = "تکثیر یادداشت") }
+                }
                 IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, contentDescription = "بستن (Esc)") }
             }
             Spacer(Modifier.height(16.dp))
             OutlinedTextField(title, { title = it }, label = { Text("عنوان") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            if (content.isBlank()) {
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("قالب:", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    NoteTools.TEMPLATES.forEach { template ->
+                        AssistChip(
+                            onClick = {
+                                content = template.content
+                                if (title.isBlank()) title = template.noteTitle
+                                tags = Tags.format(Tags.parse(tags) + Tags.parse(template.tags))
+                            },
+                            label = { Text(template.titleFa) }
+                        )
+                    }
+                }
+            }
             Spacer(Modifier.height(8.dp))
-            OutlinedTextField(content, { content = it }, label = { Text("متن") }, minLines = 10, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(
+                content, { content = it }, label = { Text("متن") }, minLines = 10, modifier = Modifier.fillMaxWidth(),
+                supportingText = if (content.isNotBlank()) {
+                    { val (w, c) = remember(content) { NoteTools.counts(content) }; Text(fa("$w کلمه · $c نویسه")) }
+                } else null
+            )
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(tags, { tags = it }, label = { Text("برچسب‌ها (با ویرگول جدا کنید)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(16.dp))
             FieldLabel("تاریخ")
             DateField(date) { date = it }
-            Spacer(Modifier.height(16.dp))
-            FieldLabel("رنگ")
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NOTE_COLORS.forEach { hex ->
-                    val c = Color(TaskCategories.parseHexColor(hex)!!)
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = c,
-                        modifier = Modifier.size(28.dp)
-                            .border(if (hex.equals(color, true)) 3.dp else 0.dp, MaterialTheme.colorScheme.onSurface, RoundedCornerShape(50))
-                            .clickable { color = hex }
-                    ) {}
-                }
-            }
             Spacer(Modifier.height(24.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Button(onClick = ::save) { Text("ذخیره  (Ctrl+S)") }

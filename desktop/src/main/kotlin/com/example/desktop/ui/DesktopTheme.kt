@@ -16,8 +16,7 @@ import androidx.compose.ui.text.platform.Font
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ui.theme.DarkStatusColors
-import com.example.ui.theme.LightStatusColors
+import com.example.ui.theme.statusColorsFor
 import com.example.ui.theme.LocalStatusColors
 import com.example.ui.theme.ThemeMode
 import com.example.ui.theme.ThemePalettes
@@ -64,20 +63,17 @@ private val DesktopShapes = Shapes(
 
 /** The same presets as the Android app (ThemePalettes), right-to-left. */
 @Composable
-fun DesktopTheme(preset: ThemePreset, mode: ThemeMode, pureBlack: Boolean, content: @Composable () -> Unit) {
+fun DesktopTheme(preset: ThemePreset, mode: ThemeMode, content: @Composable () -> Unit) {
     val dark = mode.isDark(isSystemInDarkTheme())
     // Wallpaper colours are Android-only; the desktop shows the default preset instead.
     val palette = ThemePalettes.of(if (preset == ThemePreset.DYNAMIC) ThemePreset.DEFAULT else preset)
-    val scheme = remember(preset, dark, pureBlack) {
-        when {
-            !dark -> palette.light.toColorScheme(dark = false)
-            pureBlack -> palette.dark.pureBlack().toColorScheme(dark = true)
-            else -> palette.dark.toColorScheme(dark = true)
-        }
+    // Dark is always pure black, as on the phone.
+    val scheme = remember(preset, dark) {
+        if (dark) palette.dark.pureBlack().toColorScheme(dark = true) else palette.light.toColorScheme(dark = false)
     }
     CompositionLocalProvider(
         LocalLayoutDirection provides LayoutDirection.Rtl,
-        LocalStatusColors provides if (dark) DarkStatusColors else LightStatusColors
+        LocalStatusColors provides statusColorsFor(scheme)
     ) {
         MaterialTheme(colorScheme = scheme, typography = desktopTypography(), shapes = DesktopShapes, content = content)
     }

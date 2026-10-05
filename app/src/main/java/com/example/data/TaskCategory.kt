@@ -4,7 +4,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.example.ui.theme.*
 
 data class TaskCategoryInfo(
     val id: String,
@@ -18,49 +17,49 @@ object TaskCategories {
     val WORK = TaskCategoryInfo(
         id = "کاری",
         titleFa = "کاری",
-        color = CategoryWork,
+        color = Color(0xFF3B82F6),
         colorHex = "#3B82F6",
         icon = Icons.Default.WorkOutline
     )
     val PERSONAL = TaskCategoryInfo(
         id = "شخصی",
         titleFa = "شخصی",
-        color = CategoryPersonal,
+        color = Color(0xFF8B5CF6),
         colorHex = "#8B5CF6",
         icon = Icons.Default.PersonOutline
     )
     val STUDY = TaskCategoryInfo(
         id = "تحصیلی",
         titleFa = "تحصیلی",
-        color = CategoryStudy,
+        color = Color(0xFFF59E0B),
         colorHex = "#F59E0B",
         icon = Icons.Default.School
     )
     val SHOPPING = TaskCategoryInfo(
         id = "خرید",
         titleFa = "خرید",
-        color = CategoryShopping,
+        color = Color(0xFFEC4899),
         colorHex = "#EC4899",
         icon = Icons.Default.ShoppingCart
     )
     val HEALTH = TaskCategoryInfo(
         id = "سلامت",
         titleFa = "سلامت",
-        color = CategoryHealth,
+        color = Color(0xFF10B981),
         colorHex = "#10B981",
         icon = Icons.Default.FavoriteBorder
     )
     val FINANCE = TaskCategoryInfo(
         id = "مالی",
         titleFa = "مالی",
-        color = AccentTeal,
+        color = Color(0xFF0D9488),
         colorHex = "#0D9488",
         icon = Icons.Default.AccountBalanceWallet
     )
     val GENERAL = TaskCategoryInfo(
         id = "عمومی",
         titleFa = "عمومی",
-        color = CategoryGeneral,
+        color = Color(0xFF64748B),
         colorHex = "#64748B",
         icon = Icons.Default.Label
     )
@@ -82,7 +81,7 @@ object TaskCategories {
             ?: TaskCategoryInfo(
                 id = trimmed,
                 titleFa = trimmed,
-                color = CategoryGeneral,
+                color = Color(0xFF64748B),
                 colorHex = "#64748B",
                 icon = Icons.Default.Bookmark
             )

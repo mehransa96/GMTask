@@ -35,14 +35,20 @@ jobs:
       - name: Upload Room schemas
         if: always()
         uses: actions/upload-artifact@v4
+        # A full artifact quota must not fail the build: the uploads are for inspection only.
+        continue-on-error: true
         with:
+          retention-days: 3
           name: room-schemas
           path: app/schemas/
           if-no-files-found: warn
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4
+        # A full artifact quota must not fail the build: the uploads are for inspection only.
+        continue-on-error: true
         with:
+          retention-days: 3
           name: test-reports
           path: app/build/reports/tests/
 
@@ -130,7 +136,10 @@ jobs:
         shell: pwsh
         run: Compress-Archive -Path desktop/build/compose/binaries/main/app/GMTask -DestinationPath GMTask-windows-portable.zip
       - uses: actions/upload-artifact@v4
+        # A full artifact quota must not fail the build: the uploads are for inspection only.
+        continue-on-error: true
         with:
+          retention-days: 3
           name: gmtask-windows
           path: |
             desktop/build/compose/binaries/main/msi/*.msi
@@ -178,7 +187,10 @@ jobs:
       - name: Upload instrumented test reports
         if: always()
         uses: actions/upload-artifact@v4
+        # A full artifact quota must not fail the build: the uploads are for inspection only.
+        continue-on-error: true
         with:
+          retention-days: 3
           name: instrumented-reports
           path: app/build/reports/androidTests/
           if-no-files-found: ignore

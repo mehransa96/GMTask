@@ -123,7 +123,7 @@ fun BiometricScreenLock(
                 Surface(
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.primaryContainer,
-                    shadowElevation = 10.dp,
+                    shadowElevation = 0.dp,
                     modifier = Modifier
                         .size(96.dp)
                         .border(
@@ -270,7 +270,7 @@ fun BiometricScreenLock(
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 ),
-                elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 52.dp)

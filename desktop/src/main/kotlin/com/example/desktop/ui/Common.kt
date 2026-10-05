@@ -1,5 +1,6 @@
 package com.example.desktop.ui
 
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -45,15 +46,24 @@ fun relativeDateLabel(date: JalaliDate?, today: JalaliDate): String = when (date
     else -> fa(date.formatDetailed())
 }
 
-/** Priority colours are semantic, fixed across themes (as on Android). */
+/**
+ * Priority in the theme's own colours (as on Android): urgent in error red, high in the accent,
+ * medium in the muted accent, low in outline grey — one accent family per screen.
+ */
+@Composable
+@ReadOnlyComposable
 fun priorityColor(p: TaskPriority): Color = when (p) {
-    TaskPriority.URGENT -> Color(0xFFDC2626)
-    TaskPriority.HIGH -> Color(0xFFEA580C)
-    TaskPriority.MEDIUM -> Color(0xFFD97706)
-    TaskPriority.LOW -> Color(0xFF059669)
+    TaskPriority.URGENT -> MaterialTheme.colorScheme.error
+    TaskPriority.HIGH -> MaterialTheme.colorScheme.primary
+    TaskPriority.MEDIUM -> MaterialTheme.colorScheme.secondary
+    TaskPriority.LOW -> MaterialTheme.colorScheme.outline
 }
 
-fun TaskEntity.categoryColor(): Color = TaskCategories.getColor(category, categoryColor)
+/** Categories share the accent; per-category rainbow colours were dropped for a calmer list. */
+@Composable
+@ReadOnlyComposable
+@Suppress("UnusedReceiverParameter")
+fun TaskEntity.categoryColor(): Color = MaterialTheme.colorScheme.primary
 
 fun isOverdue(task: TaskEntity, today: JalaliDate): Boolean {
     if (task.isCompleted) return false
@@ -98,8 +108,9 @@ fun ColorDot(color: Color, size: Int = 10) {
 fun SectionCard(title: String? = null, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-        modifier = modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
+        // Flat quiet surface, no outline: cards read by tone, not by borders.
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = modifier
     ) {
         Column(Modifier.padding(20.dp)) {
             if (title != null) {

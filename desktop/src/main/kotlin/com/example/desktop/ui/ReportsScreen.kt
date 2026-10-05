@@ -34,6 +34,15 @@ import com.example.data.TaskEntity
 import com.example.data.TaskPriority
 import com.example.desktop.AppState
 import com.example.util.PeriodReport
+import com.example.util.ProductivityInsights
+import com.example.util.DailyGoal
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -47,19 +56,30 @@ fun ReportsScreen(state: AppState) {
     var periodDays by remember { mutableStateOf(7) }
     // Same figures as the phone (shared PeriodReport).
     val report = remember(tasks, periodDays) { PeriodReport.build(tasks, today, periodDays) }
+    val insights = remember(tasks, periodDays) { ProductivityInsights.build(tasks, today, periodDays) }
+    val goal = remember(tasks, periodDays, state.dailyGoal) { DailyGoal.status(tasks, today, state.dailyGoal, periodDays) }
+    val clipboard = LocalClipboardManager.current
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         ScreenHeader("گزارش عملکرد", fa("$periodDays روز اخیر تا ") + fa(today.formatDetailed())) {
             SingleChoiceSegmentedButtonRow {
-                listOf(7, 30).forEachIndexed { i, d ->
-                    SegmentedButton(periodDays == d, { periodDays = d }, SegmentedButtonDefaults.itemShape(i, 2)) { Text(fa("$d روز")) }
+                listOf(7, 30, 90).forEachIndexed { i, d ->
+                    SegmentedButton(periodDays == d, { periodDays = d }, SegmentedButtonDefaults.itemShape(i, 3)) { Text(fa("$d روز")) }
                 }
+            }
+            OutlinedButton(onClick = {
+                clipboard.setText(AnnotatedString(ProductivityInsights.summaryText(report, insights, periodDays, today)))
+                state.notify("خلاصه گزارش کپی شد")
+            }) {
+                Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("کپی خلاصه")
             }
         }
         Row(Modifier.padding(horizontal = 28.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             StatCard("انجام‌شده", fa("${report.completed} از ${report.planned}"), MaterialTheme.colorScheme.primary, Modifier.weight(1f))
             StatCard(
-                "نرخ انجام", report.rate?.let { fa("$it٪") } ?: "–", Color(0xFF059669), Modifier.weight(1f),
+                "نرخ انجام", report.rate?.let { fa("$it٪") } ?: "–", MaterialTheme.colorScheme.primary, Modifier.weight(1f),
                 detail = report.rateChange?.let { c -> if (c > 0) fa("▲ $c٪ نسبت به دوره قبل") else if (c < 0) fa("▼ ${-c}٪ نسبت به دوره قبل") else "بدون تغییر" }
             )
             StatCard("زنجیره روزهای فعال", fa("${report.streak} روز"), MaterialTheme.colorScheme.tertiary, Modifier.weight(1f),
@@ -79,11 +99,53 @@ fun ReportsScreen(state: AppState) {
             }
         }
         Spacer(Modifier.height(16.dp))
+        SectionCard("هدف روزانه", Modifier.padding(horizontal = 28.dp).fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        fa(if (goal.metToday) "امروز ${goal.doneToday} کار؛ به هدف رسیدید" else "امروز ${goal.doneToday} از ${goal.goal} کار"),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = if (goal.metToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        fa("زنجیره هدف: ${goal.streak} روز · در $periodDays روز اخیر ${goal.daysMet} روز به هدف رسیدید"),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                OutlinedButton(onClick = { state.chooseDailyGoal(goal.goal - 1) }, enabled = goal.goal > DailyGoal.RANGE.first) { Text("−") }
+                Text(fa(goal.goal), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 14.dp))
+                OutlinedButton(onClick = { state.chooseDailyGoal(goal.goal + 1) }, enabled = goal.goal < DailyGoal.RANGE.last) { Text("+") }
+            }
+            Spacer(Modifier.height(10.dp))
+            Box(Modifier.fillMaxWidth().height(8.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(4.dp))) {
+                Box(Modifier.fillMaxHeight().fillMaxWidth(goal.progress).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(4.dp)))
+            }
+        }
+        if (insights.onTimeRate != null || insights.bestSlot != null) {
+            Spacer(Modifier.height(16.dp))
+            Row(Modifier.padding(horizontal = 28.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                StatCard(
+                    "انجام به‌موقع", insights.onTimeRate?.let { fa("$it٪") } ?: "–", MaterialTheme.colorScheme.primary, Modifier.weight(2f),
+                    detail = fa("${insights.onTime} به‌موقع · ${insights.late} با تأخیر")
+                )
+                SectionCard(
+                    "پربازده‌ترین زمان" + (insights.bestSlot?.let { ": " + it.titleFa } ?: ""),
+                    Modifier.weight(3f)
+                ) {
+                    val max = insights.slots.values.max().coerceAtLeast(1)
+                    insights.slots.forEach { (slot, count) ->
+                        BreakdownRow("${slot.titleFa} (${slot.hoursFa})", count, max, MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
         SectionCard("بر اساس دسته (وظایف باز)", Modifier.padding(start = 28.dp, end = 28.dp, bottom = 28.dp).fillMaxWidth()) {
             val open = tasks.filter { !it.isCompleted }
             // Built-in categories plus custom ones from the phone (only built-ins were listed before).
             TaskFilters.categoryNames(tasks).forEach { name ->
-                val color = TaskCategories.getColor(name, tasks.firstOrNull { it.category == name }?.categoryColor)
+                val color = MaterialTheme.colorScheme.primary
                 BreakdownRow(name, open.count { it.category == name }, open.size.coerceAtLeast(1), color)
             }
         }

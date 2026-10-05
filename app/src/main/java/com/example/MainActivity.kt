@@ -48,6 +48,7 @@ import com.example.ui.components.AuthWelcomeDialog
 import com.example.ui.components.BiometricScreenLock
 import com.example.ui.components.LottieCompletionCelebrationOverlay
 import com.example.ui.components.TaskEditDialog
+import com.example.ui.components.FocusTimerDialog
 import com.example.ui.navigation.AppNavHost
 import com.example.ui.navigation.AppRoute
 import com.example.ui.navigation.AppScreenModels
@@ -80,7 +81,6 @@ class MainActivity : FragmentActivity() {
         setContent {
             val themeMode by appViewModel.themeMode.collectAsStateWithLifecycle()
             val themePreset by appViewModel.themePreset.collectAsStateWithLifecycle()
-            val pureBlack by appViewModel.pureBlack.collectAsStateWithLifecycle()
             val isDarkTheme = themeMode.isDark(systemDark = isSystemInDarkTheme())
             val launchAction by appViewModel.launchAction.collectAsStateWithLifecycle()
             val isSecureScreenEnabled by appViewModel.isSecureScreenEnabled.collectAsStateWithLifecycle()
@@ -116,6 +116,7 @@ class MainActivity : FragmentActivity() {
                 editingTask = task
                 editingTaskId = task.id
             }
+            var focusTask by remember { mutableStateOf<TaskEntity?>(null) }
             fun closeEditor() {
                 editingTaskId = null
                 editingTask = null
@@ -224,7 +225,7 @@ class MainActivity : FragmentActivity() {
                 if (isLocked) triggerAuthentication()
             }
 
-            TaskyarTheme(darkTheme = isDarkTheme, preset = themePreset, pureBlack = pureBlack) {
+            TaskyarTheme(darkTheme = isDarkTheme, preset = themePreset) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -288,7 +289,26 @@ class MainActivity : FragmentActivity() {
                                         onDelete = { toDelete ->
                                             viewModel.deleteTask(toDelete)
                                             closeEditor()
+                                        },
+                                        onDuplicate = { original ->
+                                            closeEditor()
+                                            viewModel.duplicateTask(original) { copy -> openEditor(copy) }
+                                        },
+                                        onStartFocus = { target ->
+                                            closeEditor()
+                                            focusTask = target
                                         }
+                                    )
+                                }
+
+                                focusTask?.let { task ->
+                                    FocusTimerDialog(
+                                        task = task,
+                                        onComplete = { done ->
+                                            viewModel.toggleTaskCompletion(done, true)
+                                            focusTask = null
+                                        },
+                                        onDismiss = { focusTask = null }
                                     )
                                 }
 

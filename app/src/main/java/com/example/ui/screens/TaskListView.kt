@@ -56,6 +56,8 @@ import com.example.ui.screens.tasks.TaskListFabs
 import com.example.ui.screens.tasks.TaskListTopBar
 import com.example.ui.screens.tasks.TaskSearchField
 import com.example.ui.screens.tasks.TaskFilterBar
+import com.example.ui.screens.tasks.TodayProgressStrip
+import com.example.ui.screens.tasks.TodayProgressStrip
 import com.example.ui.screens.tasks.rememberCategoryChips
 import kotlinx.coroutines.launch
 
@@ -277,6 +279,9 @@ fun TaskListView(
                         query = query.search,
                         onQueryChange = viewModel::setSearchQuery
                     )
+                    val allTasks by viewModel.allTasks.collectAsState()
+                    val (doneToday, dueToday) = remember(allTasks, today) { com.example.util.DailyGoal.todayProgress(allTasks, today) }
+                    TodayProgressStrip(done = doneToday, total = dueToday, modifier = Modifier.padding(top = 4.dp))
                     Spacer(modifier = Modifier.height(6.dp))
                 }
 

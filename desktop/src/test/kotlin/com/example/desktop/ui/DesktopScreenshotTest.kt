@@ -58,7 +58,7 @@ class DesktopScreenshotTest {
 
     private fun render(state: AppState, name: String) {
         val scene = ImageComposeScene(width = 1440, height = 900, density = Density(1f)) {
-            DesktopTheme(state.themePreset, state.themeMode, state.pureBlack) { AppShell(state) }
+            DesktopTheme(state.themePreset, state.themeMode) { AppShell(state) }
         }
         scene.render(0)
         val image = scene.render(1_000_000_000L)

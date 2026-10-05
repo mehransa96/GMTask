@@ -50,6 +50,7 @@ import com.example.calendar.PersianText
 import com.example.data.TaskPriority
 import com.example.ui.theme.HighOrange
 import com.example.ui.theme.LowEmerald
+import com.example.ui.theme.PriorityLow
 import com.example.ui.theme.MediumAmber
 import com.example.ui.theme.UrgentRed
 import androidx.compose.ui.res.stringResource
@@ -226,8 +227,9 @@ private fun DraftChip(
     }
 }
 
+@Composable
 private fun priorityStyle(priority: TaskPriority): Pair<String, Color> = when (priority) {
-    TaskPriority.LOW -> "اولویت: عادی" to LowEmerald
+    TaskPriority.LOW -> "اولویت: عادی" to PriorityLow
     TaskPriority.MEDIUM -> "اولویت: متوسط" to MediumAmber
     TaskPriority.HIGH -> "اولویت: مهم" to HighOrange
     TaskPriority.URGENT -> "اولویت: فوری" to UrgentRed

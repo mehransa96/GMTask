@@ -98,7 +98,10 @@ jobs:
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
+        # A full artifact quota must not fail the build: the uploads are for inspection only.
+        continue-on-error: true
         with:
+          retention-days: 3
           name: GMTask-${{ env.RELEASE_TAG }}
           path: |
             ${{ steps.apk.outputs.file }}

@@ -21,7 +21,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ui.theme.LowEmerald
 import androidx.compose.ui.res.stringResource
 import com.example.R
 
@@ -43,8 +42,7 @@ fun WeeklyTaskBarChart(
 
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
@@ -84,7 +82,7 @@ fun WeeklyTaskBarChart(
                     )
                     val isToday = index == daysData.lastIndex
                     val isAllDone = day.completedCount == day.totalCount && day.totalCount > 0
-                    val doneColor = if (isAllDone) LowEmerald else MaterialTheme.colorScheme.primary
+                    val doneColor = MaterialTheme.colorScheme.primary
 
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -99,7 +97,7 @@ fun WeeklyTaskBarChart(
                             fontSize = 10.sp,
                             maxLines = 1,
                             fontWeight = if (day.completedCount > 0) FontWeight.Bold else FontWeight.Normal,
-                            color = if (isAllDone) LowEmerald else MaterialTheme.colorScheme.onSurfaceVariant
+                            color = if (isAllDone) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
                         Spacer(modifier = Modifier.height(4.dp))
@@ -109,7 +107,7 @@ fun WeeklyTaskBarChart(
                                 .fillMaxWidth(if (dense) 0.85f else 0.6f)
                                 .height(100.dp)
                                 .clip(RoundedCornerShape(7.dp))
-                                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)),
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f)),
                             contentAlignment = Alignment.BottomCenter
                         ) {
                             if (day.totalCount > 0) {
@@ -150,7 +148,6 @@ fun WeeklyTaskBarChart(
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 LegendItem(MaterialTheme.colorScheme.primary, "انجام‌شده")
                 LegendItem(MaterialTheme.colorScheme.primary.copy(alpha = 0.22f), "برنامه‌ریزی‌شده")
-                LegendItem(LowEmerald, "همه انجام شد")
             }
         }
     }

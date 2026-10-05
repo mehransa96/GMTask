@@ -39,7 +39,7 @@ fun MainBottomBar(
     onSelectTab: (MainTab) -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
-    NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 6.dp) {
+    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow, tonalElevation = 0.dp) {
         MainTab.entries.forEach { tab ->
             val isSelected = selectedTab == tab
             val iconScale by animateFloatAsState(

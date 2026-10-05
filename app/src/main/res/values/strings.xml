@@ -181,7 +181,6 @@
     <string name="secretary_chat_tab_03">از منشی بپرسید یا قرار جدید ثبت کنید...</string>
     <string name="secretary_chat_tab_05">در وظایف ثبت شد</string>
     <string name="secretary_chat_tab_06">افزودن مستقیم به برنامه و آلارم</string>
-    <string name="calendar_header_01">تقویم GMTask</string>
     <string name="month_holidays_01">در این ماه به جز جمعه‌ها تعطیل رسمی دیگری ثبت نشده است.</string>
     <string name="selected_day_panel_01">تعطیل رسمی</string>
     <string name="selected_day_panel_02">تعطیلی هفتگی (جمعه)</string>
@@ -196,7 +195,6 @@
     <string name="note_editor_dialog_07">تگ‌ها (با کاما جدا کنید)</string>
     <string name="note_editor_dialog_08">مثال: کاری, ایده, پروژه</string>
     <string name="note_editor_dialog_09">پیشنهاد تگ‌های پرکاربرد:</string>
-    <string name="note_editor_dialog_10">رنگ نشانگر یادداشت:</string>
     <string name="about_settings_01">ویجت وظایف مهم امروز</string>
     <string name="about_settings_02">برای دسترسی سریع، انگشت خود را روی صفحه اصلی گوشی نگه دارید و ویجت «وظایف مهم امروز» GMTask را اضافه کنید. از طریق ویجت می‌توانید وظایف را مستقیماً انجام‌شده علامت بزنید.</string>
     <string name="about_settings_03">برنامه مدیریت هوشمند وظایف، برنامه‌ریزی روزانه با هوش مصنوعی، تقویم جلالی، ماتریس آیزنهاور و دستیار اجرایی پیشرفته.</string>
@@ -460,6 +458,4 @@
     <string name="theme_preset_desert">کویر</string>
     <string name="theme_preset_graphite">گرافیت</string>
     <string name="theme_preset_dynamic">رنگ والپیپر</string>
-    <string name="theme_pure_black_title">مشکی خالص (AMOLED)</string>
-    <string name="theme_pure_black_description">پس‌زمینه کاملاً مشکی در حالت تیره؛ مناسب صفحه‌های OLED و کم‌مصرف‌تر برای باتری</string>
 </resources>

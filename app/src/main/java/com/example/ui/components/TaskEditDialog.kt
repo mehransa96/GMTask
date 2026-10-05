@@ -38,6 +38,8 @@ import androidx.compose.ui.window.Dialog
 import com.example.calendar.JalaliCalendar
 import com.example.calendar.JalaliDate
 import com.example.util.TaskTimeInput
+import com.example.util.TaskActions
+import com.example.ui.util.shareText
 import com.example.data.TaskCategories
 import com.example.data.TaskEntity
 import com.example.data.TaskPriority
@@ -56,7 +58,11 @@ fun TaskEditDialog(
     onDismiss: () -> Unit,
     onDelete: ((TaskEntity) -> Unit)? = null,
     /** Tags already used by other tasks, offered as one-tap suggestions. */
-    tagSuggestions: List<String> = emptyList()
+    tagSuggestions: List<String> = emptyList(),
+    /** Saves an open copy of the task; shown in the menu when set (existing tasks only). */
+    onDuplicate: ((TaskEntity) -> Unit)? = null,
+    /** Opens the focus timer for the task; shown in the menu when set (existing tasks only). */
+    onStartFocus: ((TaskEntity) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -149,8 +155,7 @@ fun TaskEditDialog(
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 16.dp)
@@ -176,7 +181,17 @@ fun TaskEditDialog(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    CreatorTagBadge()
+                    if (task == null) {
+                        CreatorTagBadge()
+                    } else {
+                        TaskEditMenu(
+                            onDuplicate = onDuplicate?.let { { it(task) } },
+                            onShare = {
+                                context.shareText(TaskActions.shareText(task, JalaliCalendar.now()), "اشتراک‌گذاری وظیفه")
+                            },
+                            onStartFocus = onStartFocus?.let { { it(task) } }
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -254,12 +269,29 @@ fun TaskEditDialog(
                         tint = MaterialTheme.colorScheme.primary
                     )
                     Spacer(modifier = Modifier.width(12.dp))
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(stringResource(R.string.add_task_bottom_sheet_06), style = MaterialTheme.typography.labelSmall)
                         Text(
-                            text = dueDateJalali,
+                            text = JalaliDate.parse(dueDateJalali)?.formatDetailed() ?: dueDateJalali,
                             style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.testTag("task_edit_due_date")
+                        )
+                    }
+                }
+                // One-tap postpone, relative to today (a past task moves forward, not further back).
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                ) {
+                    val today = remember { JalaliCalendar.now() }
+                    listOf("امروز" to 0, "فردا" to 1, "پس‌فردا" to 2, "هفته بعد" to 7).forEach { (label, days) ->
+                        val target = today.plusDays(days).formatNumeric(false)
+                        FilterChip(
+                            selected = dueDateJalali == target,
+                            onClick = { dueDateJalali = target },
+                            label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+                            modifier = Modifier.testTag("task_edit_date_$days")
                         )
                     }
                 }
@@ -578,7 +610,6 @@ fun TaskEditDialog(
                                     Surface(
                                         shape = RoundedCornerShape(8.dp),
                                         color = MaterialTheme.colorScheme.surface,
-                                        border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(8.dp))
@@ -752,5 +783,40 @@ fun TaskEditDialog(
                 showVoiceDialog = false
             }
         )
+    }
+}
+
+/** ⋮ menu of an existing task: duplicate, share, focus timer. */
+@Composable
+private fun TaskEditMenu(onDuplicate: (() -> Unit)?, onShare: () -> Unit, onStartFocus: (() -> Unit)?) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }, modifier = Modifier.testTag("task_edit_menu")) {
+            Icon(Icons.Default.MoreVert, contentDescription = "گزینه‌های وظیفه")
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            if (onStartFocus != null) {
+                DropdownMenuItem(
+                    text = { Text("تایمر تمرکز") },
+                    leadingIcon = { Icon(Icons.Default.Timer, contentDescription = null) },
+                    onClick = { open = false; onStartFocus() },
+                    modifier = Modifier.testTag("menu_focus_task")
+                )
+            }
+            if (onDuplicate != null) {
+                DropdownMenuItem(
+                    text = { Text("تکثیر وظیفه") },
+                    leadingIcon = { Icon(Icons.Default.ContentCopy, contentDescription = null) },
+                    onClick = { open = false; onDuplicate() },
+                    modifier = Modifier.testTag("menu_duplicate_task")
+                )
+            }
+            DropdownMenuItem(
+                text = { Text("اشتراک‌گذاری") },
+                leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
+                onClick = { open = false; onShare() },
+                modifier = Modifier.testTag("menu_share_task")
+            )
+        }
     }
 }

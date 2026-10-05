@@ -1,5 +1,8 @@
 package com.example.ui.theme
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 
 // ============================================================================
@@ -93,20 +96,27 @@ val MinimalOnErrorContainerDark = Color(0xFFFEE2E2)
 // Backward Compatibility Color Aliases
 // Preserves seamless integration across existing screens, dialogs & charts.
 // ============================================================================
-val PrimaryBlue = BrandPrimaryLight
-val PrimaryBlueDark = Color(0xFF1D4ED8)
-val PrimaryBlueLight = BrandPrimaryDark
+// Accent aliases follow the selected theme (they used to be fixed Tailwind colours, which put
+// red, orange, amber, green, blue, violet and pink on one screen whatever the theme was). Each
+// screen now uses one accent family: primary, its muted secondary step, and error for urgency.
+val PrimaryBlue: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.primary
+val PrimaryBlueDark: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.primary
+val PrimaryBlueLight: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.primary
 val PrimaryContainerLight = BrandPrimaryContainerLight
 val PrimaryContainerDark = Color(0xFF1E293B)
 
-val AccentTeal = BrandSecondaryLight
-val AccentPurple = BrandTertiaryLight
-val AccentPink = Color(0xFFEC4899)
+val AccentTeal: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.secondary
+val AccentPurple: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.tertiary
+val AccentPink: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.tertiary
 
-val UrgentRed = Color(0xFFEF4444)
-val HighOrange = Color(0xFFF97316)
-val MediumAmber = Color(0xFFF59E0B)
-val LowEmerald = Color(0xFF10B981)
+/** Urgent and overdue: the theme's error red. */
+val UrgentRed: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.error
+/** High priority: the accent itself. */
+val HighOrange: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.primary
+/** Medium emphasis (medium priority, streaks): the muted accent. */
+val MediumAmber: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.secondary
+/** Success and done states: the accent. */
+val LowEmerald: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.primary
 
 val LightBackground = MinimalBackgroundLight
 val LightSurface = MinimalSurfaceLight
@@ -122,17 +132,17 @@ val DarkOutline = MinimalOutlineDark
 val DarkTextPrimary = MinimalOnSurfaceDark
 val DarkTextSecondary = MinimalOnSurfaceVariantDark
 
-// Category Semantic Colors (Clean, high-legibility pastels & accents)
-val CategoryWork = Color(0xFF3B82F6)
-val CategoryPersonal = Color(0xFF8B5CF6)
-val CategoryStudy = Color(0xFFF59E0B)
-val CategoryShopping = Color(0xFFEC4899)
-val CategoryHealth = Color(0xFF10B981)
-val CategoryGeneral = Color(0xFF64748B)
+// Categories and priorities, drawn in the theme's accent family.
+val CategoryWork: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.primary
+val CategoryPersonal: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.primary
+val CategoryStudy: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.primary
+val CategoryShopping: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.primary
+val CategoryHealth: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.primary
+val CategoryGeneral: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.primary
 
-// Priority Semantic Indicators (Clean minimal badges)
-val PriorityUrgent = UrgentRed
-val PriorityHigh = HighOrange
-val PriorityMedium = MediumAmber
-val PriorityLow = LowEmerald
-val StatusDoneGreen = Color(0xFF10B981)
+val PriorityUrgent: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.error
+val PriorityHigh: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.primary
+val PriorityMedium: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.secondary
+/** Low priority recedes: the outline grey. */
+val PriorityLow: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.outline
+val StatusDoneGreen: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.primary

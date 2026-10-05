@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -64,7 +65,8 @@ internal fun NoteEditorDialog(
     var title by remember { mutableStateOf(initialTitle) }
     var content by remember { mutableStateOf(initialContent) }
     var tags by remember { mutableStateOf(initialTags) }
-    var selectedColorHex by remember { mutableStateOf(initialColorHex) }
+    // The stored colour is kept as is (synced to Windows); the editor no longer offers colours.
+    val selectedColorHex = initialColorHex
     var showDatePicker by remember { mutableStateOf(false) }
 
     AlertDialog(
@@ -128,6 +130,29 @@ internal fun NoteEditorDialog(
                     }
                 }
 
+                // Templates, offered while the note is still empty.
+                if (content.isBlank()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.AutoMirrored.Outlined.Article, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                        Text("قالب:", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        com.example.util.NoteTools.TEMPLATES.forEach { template ->
+                            AssistChip(
+                                onClick = {
+                                    content = template.content
+                                    if (title.isBlank()) title = template.noteTitle
+                                    tags = com.example.util.Tags.format(com.example.util.Tags.parse(tags) + com.example.util.Tags.parse(template.tags))
+                                },
+                                label = { Text(template.titleFa, fontSize = 12.sp) },
+                                modifier = Modifier.testTag("note_template_${template.key}")
+                            )
+                        }
+                    }
+                }
+
                 // Note Content Field
                 OutlinedTextField(
                     value = content,
@@ -136,6 +161,15 @@ internal fun NoteEditorDialog(
                     placeholder = { Text(stringResource(R.string.note_editor_dialog_06)) },
                     minLines = 4,
                     maxLines = 8,
+                    supportingText = if (content.isNotBlank()) {
+                        {
+                            val (words, chars) = remember(content) { com.example.util.NoteTools.counts(content) }
+                            Text(
+                                com.example.calendar.PersianText.toPersianDigits("$words کلمه · $chars نویسه"),
+                                modifier = Modifier.testTag("note_word_count")
+                            )
+                        }
+                    } else null,
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -189,47 +223,6 @@ internal fun NoteEditorDialog(
                             label = { Text("#$sug", fontSize = 11.sp) },
                             shape = RoundedCornerShape(8.dp)
                         )
-                    }
-                }
-
-                // Tag Color Accent Picker
-                Text(
-                    text = stringResource(R.string.note_editor_dialog_10),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    NOTE_PRESET_COLORS.forEach { hex ->
-                        val color = parseHexColor(hex)
-                        val isSelected = selectedColorHex.equals(hex, ignoreCase = true)
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .background(color)
-                                .clickable {
-                                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                                    selectedColorHex = hex
-                                }
-                                .then(
-                                    if (isSelected) {
-                                        Modifier.border(2.5.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
-                                    } else Modifier
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (isSelected) {
-                                Icon(
-                                    Icons.Default.Check,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
                     }
                 }
             }

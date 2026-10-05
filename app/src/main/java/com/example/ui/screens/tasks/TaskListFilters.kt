@@ -73,10 +73,10 @@ internal fun rememberCategoryChips(customCategories: List<String>): List<Categor
         // Only categories that tasks use: six empty built-in chips were noise on a new install.
         val predefined = TaskCategories.ALL_CATEGORIES
             .filter { cat -> customCategories.any { it.equals(cat.titleFa, ignoreCase = true) } }
-            .map { CategoryChipItem(it.titleFa, it.icon, it.color) }
+            .map { CategoryChipItem(it.titleFa, it.icon, allColor) }
         val custom = customCategories
             .filter { name -> predefined.none { it.name.equals(name, ignoreCase = true) } }
-            .map { CategoryChipItem(it, Icons.Default.Label, CategoryGeneral) }
+            .map { CategoryChipItem(it, Icons.Default.Label, allColor) }
         listOf(CategoryChipItem(TaskListQuery.ALL_CATEGORIES, Icons.Default.Apps, allColor)) + predefined + custom
     }
 }
@@ -199,9 +199,6 @@ internal fun TaskFilterBar(
                     selected = isSelected,
                     onClick = { onSelectCategory(category.name) },
                     label = { Text(category.name, fontSize = 11.5.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal) },
-                    leadingIcon = if (category.name == TaskListQuery.ALL_CATEGORIES) null else {
-                        { Box(modifier = Modifier.size(8.dp).background(category.color, CircleShape)) }
-                    },
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.testTag("filter_chip_${category.name}")
                 )

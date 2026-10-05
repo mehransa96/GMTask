@@ -21,6 +21,8 @@ import androidx.compose.ui.platform.testTag
 import com.example.calendar.PersianText
 import com.example.ui.components.DayProgressData
 import com.example.util.PeriodReport
+import com.example.util.DailyGoal
+import com.example.util.ProductivityInsights
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -49,7 +51,20 @@ fun WeeklyReportView(
     val today by viewModel.today.collectAsState()
     var periodDays by rememberSaveable { mutableIntStateOf(7) }
     val report = remember(allTasks, today, periodDays) { PeriodReport.build(allTasks, today, periodDays) }
+    val insights = remember(allTasks, today, periodDays) { ProductivityInsights.build(allTasks, today, periodDays) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val dailyGoal by viewModel.dailyGoal.collectAsState()
+    val goalStatus = remember(allTasks, today, dailyGoal, periodDays) { DailyGoal.status(allTasks, today, dailyGoal, periodDays) }
     val chartDays = remember(report) {
+        // 90 days are shown as 13 weekly bars; a bar per day would be too thin to read.
+        if (periodDays > 30) return@remember report.days.reversed().chunked(7).reversed().map { week ->
+            val chronological = week.reversed()
+            DayProgressData(
+                PersianText.toPersianDigits(chronological.first().date.let { "${it.day}/${it.month}" }),
+                week.sumOf { it.done },
+                week.sumOf { it.total }
+            )
+        }
         report.days.mapIndexed { index, day ->
             // Seven days get weekday initials; thirty get the day of month every fifth bar.
             val label = when {
@@ -68,14 +83,13 @@ fun WeeklyReportView(
     }
 
     // Priority breakdown
-    val priorityStats = remember(allTasks) {
-        listOf(
-            Triple(TaskPriority.URGENT, allTasks.count { it.priority == TaskPriority.URGENT && !it.isCompleted }, UrgentRed),
-            Triple(TaskPriority.HIGH, allTasks.count { it.priority == TaskPriority.HIGH && !it.isCompleted }, HighOrange),
-            Triple(TaskPriority.MEDIUM, allTasks.count { it.priority == TaskPriority.MEDIUM && !it.isCompleted }, MediumAmber),
-            Triple(TaskPriority.LOW, allTasks.count { it.priority == TaskPriority.LOW && !it.isCompleted }, LowEmerald)
-        )
-    }
+    val openByPriority = remember(allTasks) { allTasks.filter { !it.isCompleted }.groupingBy { it.priority }.eachCount() }
+    val priorityStats = listOf(
+        Triple(TaskPriority.URGENT, openByPriority[TaskPriority.URGENT] ?: 0, UrgentRed),
+        Triple(TaskPriority.HIGH, openByPriority[TaskPriority.HIGH] ?: 0, HighOrange),
+        Triple(TaskPriority.MEDIUM, openByPriority[TaskPriority.MEDIUM] ?: 0, MediumAmber),
+        Triple(TaskPriority.LOW, openByPriority[TaskPriority.LOW] ?: 0, PriorityLow)
+    )
 
     Column(
         modifier = modifier
@@ -93,20 +107,30 @@ fun WeeklyReportView(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            SingleChoiceSegmentedButtonRow {
-                listOf(7, 30).forEachIndexed { index, days ->
-                    SegmentedButton(
-                        selected = periodDays == days,
-                        onClick = {
-                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                            periodDays = days
-                        },
-                        shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
-                        icon = {},
-                        modifier = Modifier.testTag("report_period_$days"),
-                        label = { Text(PersianText.toPersianDigits("$days روز"), fontSize = 12.sp) }
-                    )
-                }
+            IconButton(
+                onClick = {
+                    context.shareText(ProductivityInsights.summaryText(report, insights, periodDays, today), "اشتراک‌گذاری گزارش")
+                },
+                modifier = Modifier.testTag("btn_share_report")
+            ) {
+                Icon(Icons.Default.Share, contentDescription = "اشتراک‌گذاری گزارش", tint = MaterialTheme.colorScheme.primary)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            listOf(7, 30, 90).forEachIndexed { index, days ->
+                SegmentedButton(
+                    selected = periodDays == days,
+                    onClick = {
+                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                        periodDays = days
+                    },
+                    shape = SegmentedButtonDefaults.itemShape(index = index, count = 3),
+                    icon = {},
+                    modifier = Modifier.testTag("report_period_$days"),
+                    label = { Text(PersianText.toPersianDigits("$days روز"), fontSize = 12.sp) }
+                )
             }
         }
 
@@ -123,7 +147,7 @@ fun WeeklyReportView(
             KpiCard(
                 label = "نرخ انجام",
                 value = report.rate?.let { PersianText.toPersianDigits("$it٪") } ?: "–",
-                accent = LowEmerald,
+                accent = MaterialTheme.colorScheme.onSurface,
                 detail = report.rateChange?.let { change ->
                     when {
                         change > 0 -> PersianText.toPersianDigits("▲ $change٪ نسبت به دوره قبل")
@@ -139,21 +163,30 @@ fun WeeklyReportView(
             KpiCard(
                 label = "زنجیره روزهای فعال",
                 value = PersianText.toPersianDigits("${report.streak} روز"),
-                accent = MediumAmber,
+                accent = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f).testTag("report_kpi_streak")
             )
             KpiCard(
                 label = "عقب‌افتاده",
                 value = PersianText.toPersianDigits(report.overdue.toString()),
-                accent = if (report.overdue > 0) MaterialTheme.colorScheme.error else LowEmerald,
+                accent = if (report.overdue > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f)
             )
         }
 
+        Spacer(modifier = Modifier.height(10.dp))
+        DailyGoalCard(
+            status = goalStatus,
+            onChangeGoal = { goal ->
+                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                viewModel.setDailyGoal(goal)
+            }
+        )
+
         Spacer(modifier = Modifier.height(16.dp))
         WeeklyTaskBarChart(
             daysData = chartDays,
-            title = PersianText.toPersianDigits("انجام وظایف در $periodDays روز اخیر")
+            title = PersianText.toPersianDigits(if (periodDays > 30) "انجام وظایف در $periodDays روز اخیر (هفتگی)" else "انجام وظایف در $periodDays روز اخیر")
         )
 
         // One factual line instead of generic advice.
@@ -171,14 +204,17 @@ fun WeeklyReportView(
             modifier = Modifier.fillMaxWidth().testTag("report_insight")
         )
 
+        if (insights.onTimeRate != null || insights.bestSlot != null) {
+            Spacer(modifier = Modifier.height(16.dp))
+            HabitsCard(insights)
+        }
+
         // Category Breakdown Card
         if (categoryStats.isNotEmpty()) {
             Spacer(modifier = Modifier.height(16.dp))
             Surface(
                 shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 1.dp,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -224,9 +260,7 @@ fun WeeklyReportView(
         Spacer(modifier = Modifier.height(16.dp))
         Surface(
             shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 1.dp,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
@@ -281,8 +315,7 @@ fun WeeklyReportView(
         Spacer(modifier = Modifier.height(16.dp))
         Surface(
             shape = RoundedCornerShape(18.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
             modifier = Modifier.fillMaxWidth()
         ) {
             com.example.ui.components.ProductivityHeatmap(allTasks = allTasks, scrollable = false)
@@ -298,8 +331,7 @@ private val WEEKDAY_INITIALS = listOf("ش", "ی", "د", "س", "چ", "پ", "ج")
 private fun KpiCard(label: String, value: String, accent: Color, modifier: Modifier = Modifier, detail: String? = null) {
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = modifier
     ) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
@@ -309,6 +341,133 @@ private fun KpiCard(label: String, value: String, accent: Color, modifier: Modif
             if (detail != null) {
                 Text(detail, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+        }
+    }
+}
+
+/** On-time rate and the parts of the day when tasks get done. */
+@Composable
+private fun HabitsCard(insights: ProductivityInsights.Insights) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth().testTag("report_habits")
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text("عادت‌های کاری", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            insights.onTimeRate?.let { rate ->
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        PersianText.toPersianDigits("$rate٪"),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.testTag("report_on_time")
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Column {
+                        Text("انجام به‌موقع", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            PersianText.toPersianDigits("${insights.onTime} به‌موقع · ${insights.late} با تأخیر"),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            if (insights.bestSlot != null) {
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    "پربازده‌ترین زمان: ${insights.bestSlot.titleFa}",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.testTag("report_best_slot")
+                )
+                Spacer(Modifier.height(8.dp))
+                val max = insights.slots.values.max().coerceAtLeast(1)
+                insights.slots.forEach { (slot, count) ->
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 3.dp)) {
+                        Text(slot.titleFa, style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(36.dp))
+                        Text(
+                            slot.hoursFa,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.width(56.dp)
+                        )
+                        AnimatedProgressBar(
+                            progress = count.toFloat() / max,
+                            modifier = Modifier.weight(1f),
+                            height = 8.dp,
+                            color = if (slot == insights.bestSlot) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
+                            trackColor = MaterialTheme.colorScheme.surfaceVariant
+                        )
+                        Text(
+                            PersianText.toPersianDigits(count.toString()),
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.width(28.dp).padding(start = 6.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The daily target with − / + to change it, today's progress, and how often it was met. */
+@Composable
+private fun DailyGoalCard(status: DailyGoal.Status, onChangeGoal: (Int) -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth().testTag("report_daily_goal")
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("هدف روزانه", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        PersianText.toPersianDigits(
+                            if (status.metToday) "امروز ${status.doneToday} کار؛ به هدف رسیدید" else "امروز ${status.doneToday} از ${status.goal} کار"
+                        ),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (status.metToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag("report_goal_today")
+                    )
+                }
+                IconButton(
+                    onClick = { onChangeGoal(status.goal - 1) },
+                    enabled = status.goal > DailyGoal.RANGE.first,
+                    modifier = Modifier.testTag("btn_goal_minus")
+                ) { Icon(Icons.Default.Remove, contentDescription = "کم کردن هدف") }
+                Text(
+                    PersianText.toPersianDigits(status.goal.toString()),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.testTag("report_goal_value")
+                )
+                IconButton(
+                    onClick = { onChangeGoal(status.goal + 1) },
+                    enabled = status.goal < DailyGoal.RANGE.last,
+                    modifier = Modifier.testTag("btn_goal_plus")
+                ) { Icon(Icons.Default.Add, contentDescription = "افزایش هدف") }
+            }
+            Spacer(Modifier.height(8.dp))
+            AnimatedProgressBar(
+                progress = status.progress,
+                modifier = Modifier.fillMaxWidth(),
+                height = 8.dp,
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                PersianText.toPersianDigits(
+                    "زنجیره هدف: ${status.streak} روز · در ${status.periodDays} روز اخیر ${status.daysMet} روز به هدف رسیدید"
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

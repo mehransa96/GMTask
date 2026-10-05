@@ -36,8 +36,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         .stateIn(viewModelScope, SharingStarted.Eagerly, ThemeMode.SYSTEM)
     val themePreset: StateFlow<ThemePreset> = preferences.themePreset
         .stateIn(viewModelScope, SharingStarted.Eagerly, ThemePreset.DEFAULT)
-    val pureBlack: StateFlow<Boolean> = preferences.pureBlack
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     val isSecureScreenEnabled: StateFlow<Boolean> = preferences.secureScreen
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)

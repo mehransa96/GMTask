@@ -4,6 +4,7 @@ import com.example.calendar.PersianText
 
 import com.example.ui.screens.notes.NoteEditorDialog
 import com.example.ui.screens.notes.NoteItemCard
+import com.example.ui.screens.notes.NoteReaderDialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -30,8 +31,10 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material.icons.automirrored.filled.Sort
 import com.example.util.NoteList
+import com.example.util.NoteTools
 import com.example.util.NoteSortOrder
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
@@ -55,17 +58,6 @@ import com.example.ui.components.PersianDatePickerDialog
 import com.example.ui.util.*
 import androidx.compose.ui.res.stringResource
 import com.example.R
-
-val NOTE_PRESET_COLORS = listOf(
-    "#3B82F6", // Blue
-    "#10B981", // Emerald
-    "#8B5CF6", // Purple
-    "#F59E0B", // Amber
-    "#EF4444", // Red
-    "#EC4899", // Pink
-    "#06B6D4", // Cyan
-    "#14B8A6"  // Teal
-)
 
 val PRESET_TAG_SUGGESTIONS = listOf(
     "کاری",
@@ -107,6 +99,19 @@ fun NotesView(
     val noteSortOrder by viewModel.noteSortOrder.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+
+    fun convertToTasks(note: NoteEntity) {
+        viewModel.convertToTasks(note) { count ->
+            scope.launch {
+                snackbarHostState.currentSnackbarData?.dismiss()
+                snackbarHostState.showSnackbar(
+                    if (count == 0) "موردی برای تبدیل به وظیفه پیدا نشد"
+                    else PersianText.toPersianDigits("$count وظیفه برای ${JalaliDate.parse(note.dateJalali)?.formatDetailed() ?: note.dateJalali} ساخته شد")
+                )
+            }
+        }
+    }
+    var readingNoteId by rememberSaveable { mutableStateOf<Long?>(null) }
 
     // Deleting asks nothing; the snackbar brings the note back.
     fun deleteWithUndo(note: NoteEntity) {
@@ -192,6 +197,18 @@ fun NotesView(
                                 } else null,
                                 onClick = { sortMenuOpen = false; viewModel.setNoteSortOrder(order) },
                                 modifier = Modifier.testTag("note_sort_${order.name.lowercase()}")
+                            )
+                        }
+                        if (allNotes.isNotEmpty()) {
+                            HorizontalDivider()
+                            DropdownMenuItem(
+                                text = { Text(PersianText.toPersianDigits("خروجی همه یادداشت‌ها (${allNotes.size})")) },
+                                leadingIcon = { Icon(Icons.Default.IosShare, contentDescription = null) },
+                                onClick = {
+                                    sortMenuOpen = false
+                                    context.shareText(NoteTools.exportAll(allNotes), "خروجی یادداشت‌ها")
+                                },
+                                modifier = Modifier.testTag("notes_export_all")
                             )
                         }
                     }
@@ -313,22 +330,20 @@ fun NotesView(
                                 note = note,
                                 columnCount = colCount,
                                 modifier = Modifier.animateItem(),
-                                onEdit = { editingNote = note },
+                                // A tap opens the note to read; editing is one tap further.
+                                onEdit = { readingNoteId = note.id },
                                 onDelete = { deleteWithUndo(note) },
                                 onTogglePin = { viewModel.togglePinned(note) },
                                 onToggleChecklistItem = { line -> viewModel.toggleChecklistItem(note, line) },
                                 onTagClick = { clickedTag ->
                                     viewModel.setNoteSelectedTag(clickedTag)
                                 },
+                                onShare = { context.shareText(NoteTools.shareText(note), "اشتراک‌گذاری یادداشت") },
+                                onDuplicate = { viewModel.duplicateNote(note) },
+                                onConvertToTasks = { convertToTasks(note) },
                                 onCopy = {
                                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                    val fullText = buildString {
-                                        if (note.title.isNotBlank()) appendLine("📌 ${note.title}")
-                                        appendLine("📅 تاریخ: ${note.dateJalali}")
-                                        if (note.tags.isNotBlank()) appendLine("🏷️ تگ‌ها: ${note.tags}")
-                                        appendLine()
-                                        append(note.content)
-                                    }
+                                    val fullText = NoteTools.shareText(note)
                                     val clip = ClipData.newPlainText(context.getString(R.string.notes_view_03), fullText)
                                     clipboard.setPrimaryClip(clip)
                                     Toast.makeText(context, "یادداشت در کلیپ‌بورد کپی شد", Toast.LENGTH_SHORT).show()
@@ -364,6 +379,24 @@ fun NotesView(
             },
             onDismiss = { showAddNoteDialog = false }
         )
+    }
+
+    // Reading view; it follows the stored note, so ticks and pins show at once.
+    readingNoteId?.let { id ->
+        val note = allNotes.firstOrNull { it.id == id }
+        if (note == null) {
+            LaunchedEffect(id) { readingNoteId = null }
+        } else {
+            NoteReaderDialog(
+                note = note,
+                onDismiss = { readingNoteId = null },
+                onEdit = { readingNoteId = null; editingNote = note },
+                onShare = { context.shareText(NoteTools.shareText(note), "اشتراک‌گذاری یادداشت") },
+                onTogglePin = { viewModel.togglePinned(note) },
+                onConvertToTasks = { convertToTasks(note) },
+                onToggleChecklistItem = { line -> viewModel.toggleChecklistItem(note, line) }
+            )
+        }
     }
 
     // Edit Note Dialog
