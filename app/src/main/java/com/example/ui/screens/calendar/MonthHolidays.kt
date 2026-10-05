@@ -50,8 +50,7 @@ internal fun MonthHolidaysCard(
 ) {
     Surface(
         shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -103,7 +102,7 @@ private fun HolidayChip(holiday: MonthHolidayItem, isSelected: Boolean, onClick:
     Surface(
         shape = RoundedCornerShape(10.dp),
         color = background,
-        border = BorderStroke(1.dp, if (isSelected) HolidayColor else HolidayColor.copy(alpha = 0.35f)),
+
         modifier = Modifier.pressScaleEffect(pressedScale = 0.94f).clickable(onClick = onClick).testTag("holiday_chip_${holiday.day}")
     ) {
         Row(
@@ -115,14 +114,14 @@ private fun HolidayChip(holiday: MonthHolidayItem, isSelected: Boolean, onClick:
                 text = PersianText.toPersianDigits(holiday.day.toString()),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = if (isSelected) Color.White else HolidayColor
+                color = if (isSelected) MaterialTheme.colorScheme.onError else HolidayColor
             )
-            Text(text = "•", fontSize = 11.sp, color = if (isSelected) Color.White.copy(alpha = 0.7f) else HolidayColor.copy(alpha = 0.5f))
+            Text(text = "•", fontSize = 11.sp, color = if (isSelected) MaterialTheme.colorScheme.onError.copy(alpha = 0.7f) else HolidayColor.copy(alpha = 0.5f))
             Text(
                 text = holiday.title,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Medium,
-                color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface,
+                color = if (isSelected) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

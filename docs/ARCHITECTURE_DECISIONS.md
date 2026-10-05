@@ -139,6 +139,18 @@ choice the user expects on every device. Checklists are not a schema: `- [ ]` / 
 the note text (parsed by the shared `NoteChecklist`), so they sync, back up and show on older
 app versions as readable text.
 
+## ADR-022 — One accent per theme, pure black in dark
+Each preset is built from a single hue: secondary is that hue pulled toward grey and tertiary a
+deeper step of it, so no screen mixes accent families. UI colours that used to be fixed
+(priority, category, success, chart and note colours) are `@Composable` aliases of the scheme
+(`ui/theme/Color.kt`, `statusColorsFor`): urgent/overdue and holidays use `error`, high and done
+use `primary`, medium uses `secondary`, low uses `outline`; categories and notes use `primary`.
+Stored category and note colours stay in the data (sync and backups are unchanged) but are not
+painted. Dark mode is always pure black (`SchemeTokens.pureBlack()`): the page is black and cards
+sit on near-black container steps without borders or shadows; the separate setting was removed
+on both apps (the old preference key is simply no longer read). `ThemePalettesTest` keeps every
+pair at WCAG AA in light, dark and black.
+
 ## ADR-010 — Creator attribution stays (owner's decision pending)
 "Created by Mehran Sabzali" is deliberate, visible branding by the app's author, not leaked
 personal data (no e-mail or contact). Kept; flagged in `RELEASE_READINESS.md` for the owner to confirm.

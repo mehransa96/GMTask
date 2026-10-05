@@ -57,17 +57,6 @@ import com.example.ui.util.*
 import androidx.compose.ui.res.stringResource
 import com.example.R
 
-val NOTE_PRESET_COLORS = listOf(
-    "#3B82F6", // Blue
-    "#10B981", // Emerald
-    "#8B5CF6", // Purple
-    "#F59E0B", // Amber
-    "#EF4444", // Red
-    "#EC4899", // Pink
-    "#06B6D4", // Cyan
-    "#14B8A6"  // Teal
-)
-
 val PRESET_TAG_SUGGESTIONS = listOf(
     "کاری",
     "ایده",

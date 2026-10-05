@@ -62,6 +62,7 @@ Firestore emulator, or the Android emulator in the CI job `instrumented`, API 34
 | Note templates, word count, open checklist items → tasks, duplicate, share text, assistant reply → note | `NoteToolsTest`, `DesktopRepositoryTest` | JVM | Runs |
 | On-time rate and productive parts of the day (zone-aware); report text for sharing | `ProductivityInsightsTest` | JVM | Runs |
 | On a device: quick-add hint fills the form; duplicate a task and finish the copy from the focus timer; calendar agenda; note template and note → tasks; report habits | `FeatureFlowTest` | Emulator | Runs (CI job `instrumented`) |
+| One-hue presets (secondary/tertiary from the primary hue) keep WCAG AA text and 3:1 accents in light, dark and pure black | `ThemePalettesTest` | JVM | Runs |
 | Windows installers (MSI, EXE, portable) | `windows-package` / release `windows` job | Windows runner | Runs |
 | Android ↔ Windows sync on real devices with a real Firebase project | — | Devices | **Gap** — needs the owner's Firebase project |
 | Release build / R8 | `release.yml` (`assembleRelease`) | CI | Runs on release dispatch |

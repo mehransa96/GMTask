@@ -108,7 +108,7 @@ fun TasksScreen(state: AppState) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 categories.forEach { name ->
                     val count = tasks.count { !it.isCompleted && it.category == name }
-                    val dot = TaskCategories.getColor(name, tasks.firstOrNull { it.category == name }?.categoryColor)
+                    val dot = MaterialTheme.colorScheme.primary
                     SidebarItem(name, count, selected = category == name, dot = dot) {
                         category = name; filter = TaskFilter.ALL
                     }
@@ -260,11 +260,11 @@ fun TaskRow(
         color = when {
             selected -> scheme.primaryContainer.copy(alpha = 0.55f)
             hovered -> scheme.surfaceContainerHigh
-            else -> scheme.surface
+            else -> scheme.surfaceContainerLow
         },
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, if (selected) scheme.primary else scheme.outlineVariant, RoundedCornerShape(12.dp))
+            .border(if (selected) 1.dp else 0.dp, if (selected) scheme.primary else Color.Transparent, RoundedCornerShape(12.dp))
             .hoverable(interaction)
             .clickable(onClick = onOpen)
     ) {
@@ -294,7 +294,7 @@ fun TaskRow(
                         if (task.recurrence != TaskRecurrence.NONE) MetaChip(task.recurrence.titleFa, Icons.Outlined.Repeat)
                         if (task.hasAlarm) Icon(Icons.Outlined.AlarmOn, contentDescription = "یادآور", tint = scheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
                         com.example.util.NoteChecklist.progress(task.description)?.let { (done, total) ->
-                            MetaChip(fa("زیرکار $done/$total"), Icons.Outlined.Checklist, color = if (done == total) Color(0xFF059669) else scheme.primary)
+                            MetaChip(fa("زیرکار $done/$total"), Icons.Outlined.Checklist, color = scheme.primary)
                         }
                         com.example.util.Tags.parse(task.tags).take(3).forEach { MetaChip("#$it", color = scheme.primary) }
                     }

@@ -70,17 +70,15 @@ internal fun ThemePreset.label(): String = stringResource(
 
 /**
  * Theme picker: light/dark/system mode, the colour presets as live previews (each drawn with its
- * own scheme in the current mode), and pure black for OLED screens when dark.
+ * own scheme in the current mode). Dark mode is always pure black.
  */
 @Composable
 internal fun ThemeSettingsSection(
     mode: ThemeMode,
     preset: ThemePreset,
-    pureBlack: Boolean,
     isDark: Boolean,
     onModeChange: (ThemeMode) -> Unit,
-    onPresetChange: (ThemePreset) -> Unit,
-    onPureBlackChange: (Boolean) -> Unit
+    onPresetChange: (ThemePreset) -> Unit
 ) {
     SettingsSection(title = stringResource(R.string.theme_section_title)) {
         Text(
@@ -110,7 +108,6 @@ internal fun ThemeSettingsSection(
                             preset = p,
                             selected = p == preset,
                             dark = isDark,
-                            pureBlack = pureBlack,
                             onSelect = { onPresetChange(p) },
                             modifier = Modifier.weight(1f)
                         )
@@ -118,16 +115,6 @@ internal fun ThemeSettingsSection(
                     repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
-        }
-
-        if (isDark) {
-            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-            SettingsSwitchRow(
-                title = stringResource(R.string.theme_pure_black_title),
-                description = stringResource(R.string.theme_pure_black_description),
-                checked = pureBlack,
-                onCheckedChange = onPureBlackChange
-            )
         }
     }
 }
@@ -157,13 +144,12 @@ private fun PresetCard(
     preset: ThemePreset,
     selected: Boolean,
     dark: Boolean,
-    pureBlack: Boolean,
     onSelect: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
-    val scheme = remember(preset, dark, pureBlack) { colorSchemeFor(preset, dark, pureBlack, context) }
+    val scheme = remember(preset, dark) { colorSchemeFor(preset, dark, context) }
     val border by animateColorAsState(
         if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
         label = "presetBorder"

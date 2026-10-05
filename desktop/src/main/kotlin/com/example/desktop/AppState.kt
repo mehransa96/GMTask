@@ -60,12 +60,9 @@ class AppState(
         private set
     var themeMode by mutableStateOf(ThemeMode.fromId(store.getSetting(KEY_MODE)) ?: ThemeMode.SYSTEM)
         private set
-    var pureBlack by mutableStateOf(store.getSetting(KEY_PURE_BLACK) == "true")
-        private set
 
     fun choosePreset(p: ThemePreset) { themePreset = p; io { store.setSetting(KEY_PRESET, p.id) } }
     fun chooseMode(m: ThemeMode) { themeMode = m; io { store.setSetting(KEY_MODE, m.id) } }
-    fun choosePureBlack(v: Boolean) { pureBlack = v; io { store.setSetting(KEY_PURE_BLACK, v.toString()) } }
 
     fun io(block: () -> Unit) {
         scope.launch(Dispatchers.IO) { block() }
@@ -118,6 +115,5 @@ class AppState(
     companion object {
         private const val KEY_PRESET = "ui.themePreset"
         private const val KEY_MODE = "ui.themeMode"
-        private const val KEY_PURE_BLACK = "ui.pureBlack"
     }
 }

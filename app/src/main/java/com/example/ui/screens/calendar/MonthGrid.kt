@@ -77,7 +77,7 @@ private const val FRIDAY_INDEX = 6
 internal fun WeekdayHeader() {
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+        color = Color.Transparent,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceAround) {
@@ -186,27 +186,23 @@ private fun DayCell(date: JalaliDate, isSelected: Boolean, isToday: Boolean, tas
     val colors = MaterialTheme.colorScheme
 
     val scale by animateFloatAsState(
-        targetValue = if (isSelected) 1.08f else 1.0f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        targetValue = 1.0f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium),
         label = "calendarDayScale"
     )
     val background by animateColorAsState(
         targetValue = when {
+            // Holidays and Fridays are told by their red number and dot alone; tinted cells and
+            // borders made the month look busy.
             isSelected -> colors.primary
-            isToday -> colors.primaryContainer.copy(alpha = 0.5f)
-            holiday != null -> HolidayColor.copy(alpha = 0.12f)
-            isFriday -> HolidayColor.copy(alpha = 0.06f)
+            isToday -> colors.primaryContainer.copy(alpha = 0.55f)
             else -> Color.Transparent
         },
         animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium),
         label = "calendarDayBackground"
     )
     val shape = RoundedCornerShape(10.dp)
-    val border = when {
-        isToday && !isSelected -> Modifier.border(1.dp, colors.primary.copy(alpha = 0.6f), shape)
-        holiday != null && !isSelected -> Modifier.border(1.dp, HolidayColor.copy(alpha = 0.35f), shape)
-        else -> Modifier
-    }
+    val border = Modifier
 
     // Colour and dots are not enough for TalkBack users, so the cell describes itself in words.
     val description = buildString {

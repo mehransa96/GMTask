@@ -34,7 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.calendar.PersianText
-import com.example.ui.theme.UrgentRed
+
 import androidx.compose.ui.res.stringResource
 import com.example.R
 
@@ -102,7 +102,7 @@ internal fun HeatmapMatrixGrid(
 private fun HeatmapCellView(cell: HeatmapCell, isSelected: Boolean, onClick: () -> Unit) {
     val borderColor = when {
         isSelected -> MaterialTheme.colorScheme.primary
-        cell.isPeak -> UrgentRed.copy(alpha = 0.6f)
+        cell.isPeak -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
         else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
     }
     val borderWidth = when {
@@ -142,7 +142,7 @@ private fun HeatmapCellView(cell: HeatmapCell, isSelected: Boolean, onClick: () 
                         .padding(2.dp)
                         .size(4.dp)
                         .clip(CircleShape)
-                        .background(UrgentRed)
+                        .background(MaterialTheme.colorScheme.onSurface)
                 )
             }
         }
@@ -202,7 +202,7 @@ internal fun HeatmapLegend(modifier: Modifier = Modifier) {
             Text(
                 text = stringResource(R.string.heatmap_grid_04),
                 style = MaterialTheme.typography.labelSmall,
-                color = UrgentRed,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold,
                 fontSize = 9.sp
             )

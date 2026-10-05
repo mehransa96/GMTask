@@ -158,7 +158,6 @@ internal fun SecretaryChatTab(
                                 },
                                 shape = RoundedCornerShape(14.dp),
                                 color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
                                 modifier = Modifier.fillMaxWidth().testTag("chat_starter")
                             ) {
                                 Text(
@@ -217,7 +216,7 @@ internal fun SecretaryChatTab(
         }
 
         // Composer: mode switch, mic, text, send.
-        Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
+        Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     FilterChip(
@@ -334,9 +333,8 @@ private fun ChatMessageBubble(
                     bottomStart = if (isUser) 16.dp else 4.dp,
                     bottomEnd = if (isUser) 4.dp else 16.dp
                 ),
-                color = if (isUser) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                tonalElevation = if (isUser) 1.dp else 3.dp,
-                border = if (isUser) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                // User: the accent container; assistant: the quiet card surface. No borders or shadows.
+                color = if (isUser) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
                 modifier = if (isUser) Modifier.widthIn(max = 320.dp) else Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
@@ -432,8 +430,7 @@ private fun DraftedTaskCard(
 ) {
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(10.dp)) {
@@ -454,7 +451,7 @@ private fun DraftedTaskCard(
                         TaskPriority.URGENT -> UrgentRed.copy(alpha = 0.2f)
                         TaskPriority.HIGH -> HighOrange.copy(alpha = 0.2f)
                         TaskPriority.MEDIUM -> MediumAmber.copy(alpha = 0.2f)
-                        TaskPriority.LOW -> LowEmerald.copy(alpha = 0.2f)
+                        TaskPriority.LOW -> PriorityLow.copy(alpha = 0.2f)
                     }
                 ) {
                     Text(
@@ -465,7 +462,7 @@ private fun DraftedTaskCard(
                             TaskPriority.URGENT -> UrgentRed
                             TaskPriority.HIGH -> HighOrange
                             TaskPriority.MEDIUM -> MediumAmber
-                            TaskPriority.LOW -> LowEmerald
+                            TaskPriority.LOW -> PriorityLow
                         },
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                     )

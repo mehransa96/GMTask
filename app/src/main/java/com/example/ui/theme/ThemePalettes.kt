@@ -11,7 +11,7 @@ package com.example.ui.theme
  * slightly toward the preset's hue so screens feel coherent rather than grey.
  */
 enum class ThemePreset(val id: String) {
-    /** The original GMTask blue; the default, so existing users see no change. */
+    /** GMTask blue; the default. */
     SAPPHIRE("sapphire"),
     TURQUOISE("turquoise"),
     EMERALD("emerald"),
@@ -69,12 +69,15 @@ data class SchemeTokens(
     val inverseSurface: Long, val inverseOnSurface: Long, val inversePrimary: Long,
     val error: Long, val onError: Long, val errorContainer: Long, val onErrorContainer: Long
 ) {
-    /** Dark scheme with true-black backgrounds for OLED screens; containers keep their steps. */
+    /**
+     * Dark scheme on true black (every dark theme uses it): the page is black, cards and sheets
+     * are near-black steps so they still separate from it without borders or shadows.
+     */
     fun pureBlack(): SchemeTokens = copy(
         background = 0xFF000000, surface = 0xFF000000, surfaceDim = 0xFF000000,
         surfaceContainerLowest = 0xFF000000,
-        surfaceContainerLow = ColorMath.mix(0xFF000000, surfaceContainerLow, 0.5),
-        surfaceContainer = ColorMath.mix(0xFF000000, surfaceContainer, 0.7)
+        surfaceContainerLow = ColorMath.mix(0xFF000000, surfaceContainerLow, 0.75),
+        surfaceContainer = ColorMath.mix(0xFF000000, surfaceContainer, 0.85)
     )
 }
 
@@ -118,90 +121,65 @@ object ThemePalettes {
     /** Presets offered on every device (DYNAMIC is added by the UI on Android 12+). */
     val fixed: List<ThemePreset> = ThemePreset.entries.filter { it != ThemePreset.DYNAMIC }
 
-    // The original theme (Color.kt) with four contrast fixes found by ThemePalettesTest:
-    // secondary teal 600 -> 700 (white text was 3.7:1), outline slate 300 -> 500 (unchecked
-    // checkboxes and field borders were 1.5:1 in light, 1.6:1 in dark), error red 600 -> 700 in
-    // light and 400 -> 300 in dark, and the highest light container slate 300 -> #D9E1EA (error
-    // text on the darker containers was below 4.5:1), and primary container #EFF6FF -> blue 100
-    // (selected states were almost invisible on the background).
-    private val sapphire = ThemePalette(
-        light = SchemeTokens(
-            primary = 0xFF1E40AF, onPrimary = 0xFFFFFFFF, primaryContainer = 0xFFDBEAFE, onPrimaryContainer = 0xFF1E3A8A,
-            secondary = 0xFF0F766E, onSecondary = 0xFFFFFFFF, secondaryContainer = 0xFFCCFBF1, onSecondaryContainer = 0xFF115E59,
-            tertiary = 0xFF7C3AED, onTertiary = 0xFFFFFFFF, tertiaryContainer = 0xFFF3E8FF, onTertiaryContainer = 0xFF581C87,
-            background = 0xFFF8FAFC, onBackground = 0xFF0F172A,
-            surface = 0xFFFFFFFF, onSurface = 0xFF0F172A, surfaceVariant = 0xFFF1F5F9, onSurfaceVariant = 0xFF475569,
-            surfaceDim = 0xFFE2E8F0, surfaceBright = 0xFFFFFFFF,
-            surfaceContainerLowest = 0xFFFFFFFF, surfaceContainerLow = 0xFFF8FAFC, surfaceContainer = 0xFFF1F5F9,
-            surfaceContainerHigh = 0xFFE2E8F0, surfaceContainerHighest = 0xFFD9E1EA,
-            outline = 0xFF64748B, outlineVariant = 0xFFE2E8F0,
-            inverseSurface = 0xFF1E293B, inverseOnSurface = 0xFFF8FAFC, inversePrimary = 0xFF60A5FA,
-            error = 0xFFB91C1C, onError = 0xFFFFFFFF, errorContainer = 0xFFFEF2F2, onErrorContainer = 0xFF991B1B
-        ),
-        dark = SchemeTokens(
-            primary = 0xFF60A5FA, onPrimary = 0xFF0F172A, primaryContainer = 0xFF1E3A8A, onPrimaryContainer = 0xFFDBEAFE,
-            secondary = 0xFF2DD4BF, onSecondary = 0xFF042F2E, secondaryContainer = 0xFF134E4A, onSecondaryContainer = 0xFF99F6E4,
-            tertiary = 0xFFA78BFA, onTertiary = 0xFF2E1065, tertiaryContainer = 0xFF4C1D95, onTertiaryContainer = 0xFFEDE9FE,
-            background = 0xFF0B0F19, onBackground = 0xFFF8FAFC,
-            surface = 0xFF131D31, onSurface = 0xFFF8FAFC, surfaceVariant = 0xFF1E293B, onSurfaceVariant = 0xFF94A3B8,
-            surfaceDim = 0xFF070A12, surfaceBright = 0xFF1E293B,
-            surfaceContainerLowest = 0xFF070A10, surfaceContainerLow = 0xFF0D1424, surfaceContainer = 0xFF131D31,
-            surfaceContainerHigh = 0xFF1E293B, surfaceContainerHighest = 0xFF28354A,
-            outline = 0xFF64748B, outlineVariant = 0xFF1E293B,
-            inverseSurface = 0xFFF1F5F9, inverseOnSurface = 0xFF0F172A, inversePrimary = 0xFF1E40AF,
-            error = 0xFFFCA5A5, onError = 0xFF450A0A, errorContainer = 0xFF7F1D1D, onErrorContainer = 0xFFFEE2E2
-        )
-    )
-
-    private val turquoise = build(Hues.cyan, Hues.sky, Hues.orange, tint = 0xFF0E7490, primaryLightTone = Hues.cyan.t800)
-    private val emerald = build(Hues.emerald, Hues.teal, Hues.amber, tint = 0xFF047857, primaryLightTone = Hues.emerald.t800)
-    private val amethyst = build(Hues.violet, Hues.indigo, Hues.pink, tint = 0xFF6D28D9)
-    private val sunset = build(Hues.orange, Hues.rose, Hues.violet, tint = 0xFFC2410C, primaryLightTone = Hues.orange.t800)
-    private val rose = build(Hues.rose, Hues.fuchsia, Hues.teal, tint = 0xFFBE123C, primaryLightTone = Hues.rose.t800)
-    private val desert = build(Hues.amber, Hues.orange, Hues.cyan, tint = 0xFF92400E, secondaryLightTone = Hues.orange.t800, primaryLightTone = Hues.amber.t800)
-    private val graphite = build(Hues.slate, Hues.blue, Hues.amber, tint = 0xFF334155, neutralTint = 0.0, primaryContainerLight = Hues.slate.t300)
+    // One hue per preset: secondary and tertiary are muted / deeper steps of the primary hue, so a
+    // screen never mixes accent families (earlier presets paired e.g. blue with teal and violet,
+    // which put three accent colours on one screen). Error red stays for destructive states.
+    private val sapphire = build(Hues.blue, tint = 0xFF1D4ED8, primaryLightTone = Hues.blue.t800)
+    private val turquoise = build(Hues.cyan, tint = 0xFF0E7490, primaryLightTone = Hues.cyan.t800)
+    private val emerald = build(Hues.emerald, tint = 0xFF047857, primaryLightTone = Hues.emerald.t800)
+    private val amethyst = build(Hues.violet, tint = 0xFF6D28D9)
+    private val sunset = build(Hues.orange, tint = 0xFFC2410C, primaryLightTone = Hues.orange.t800)
+    private val rose = build(Hues.rose, tint = 0xFFBE123C, primaryLightTone = Hues.rose.t800)
+    private val desert = build(Hues.amber, tint = 0xFF92400E, primaryLightTone = Hues.amber.t800)
+    private val graphite = build(Hues.slate, tint = 0xFF334155, neutralTint = 0.0, primaryContainerLight = Hues.slate.t300)
 
     private const val WHITE = 0xFFFFFFFFL
     private const val INK = 0xFF0F1115L
 
     private fun build(
-        primary: Hue, secondary: Hue, tertiary: Hue, tint: Long,
+        primary: Hue, tint: Long,
         neutralTint: Double = 1.0,
-        secondaryLightTone: Long = secondary.t700,
         // Lighter hues (cyan, emerald, orange, rose, amber) need their 800 tone for primary text
         // to stay above 4.5:1 on the grey containers of the light scheme.
         primaryLightTone: Long = primary.t700,
         primaryContainerLight: Long = primary.t100
     ): ThemePalette {
         fun n(base: Long, amount: Double) = ColorMath.mix(base, tint, amount * neutralTint)
+        // Muted accent: the hue pulled toward grey, for secondary emphasis (medium priority,
+        // selected navigation, quiet chips).
+        val mutedLight = ColorMath.mix(primaryLightTone, 0xFF3F444D, 0.45)
+        val mutedDark = ColorMath.mix(primary.t300, 0xFFC4C8D0, 0.45)
         val light = SchemeTokens(
             primary = primaryLightTone, onPrimary = WHITE, primaryContainer = primaryContainerLight, onPrimaryContainer = primary.t900,
-            secondary = secondaryLightTone, onSecondary = WHITE, secondaryContainer = secondary.t100, onSecondaryContainer = secondary.t900,
-            tertiary = tertiary.t700, onTertiary = WHITE, tertiaryContainer = tertiary.t100, onTertiaryContainer = tertiary.t900,
+            secondary = mutedLight, onSecondary = WHITE,
+            secondaryContainer = ColorMath.mix(primaryContainerLight, 0xFFE6E8EC, 0.05), onSecondaryContainer = primary.t900,
+            tertiary = primary.t900, onTertiary = WHITE, tertiaryContainer = primaryContainerLight, onTertiaryContainer = primary.t900,
             background = n(0xFFFAFAFB, 0.035), onBackground = n(0xFF111318, 0.12),
             surface = n(0xFFFFFFFF, 0.015), onSurface = n(0xFF111318, 0.12),
             surfaceVariant = n(0xFFF1F2F4, 0.06), onSurfaceVariant = n(0xFF4A4F59, 0.15),
             surfaceDim = n(0xFFE2E4E8, 0.07), surfaceBright = WHITE,
-            surfaceContainerLowest = WHITE, surfaceContainerLow = n(0xFFF7F8F9, 0.03),
-            surfaceContainer = n(0xFFF1F2F4, 0.05), surfaceContainerHigh = n(0xFFEAECEF, 0.06),
+            surfaceContainerLowest = WHITE, surfaceContainerLow = n(0xFFF5F6F8, 0.03),
+            surfaceContainer = n(0xFFF0F1F3, 0.05), surfaceContainerHigh = n(0xFFE9EBEE, 0.06),
             surfaceContainerHighest = n(0xFFE2E4E8, 0.07),
-            outline = n(0xFF6E7380, 0.12), outlineVariant = n(0xFFDDE0E5, 0.06),
+            outline = n(0xFF6E7380, 0.12), outlineVariant = n(0xFFE3E5E9, 0.06),
             inverseSurface = n(0xFF22252B, 0.12), inverseOnSurface = n(0xFFF3F4F6, 0.04), inversePrimary = primary.t300,
             error = 0xFFB91C1C, onError = WHITE, errorContainer = 0xFFFEE2E2, onErrorContainer = 0xFF7F1D1D
         )
         val dark = SchemeTokens(
             primary = primary.t300, onPrimary = primary.t950, primaryContainer = primary.t900, onPrimaryContainer = primary.t100,
-            secondary = secondary.t300, onSecondary = secondary.t950, secondaryContainer = secondary.t900, onSecondaryContainer = secondary.t100,
-            tertiary = tertiary.t300, onTertiary = tertiary.t950, tertiaryContainer = tertiary.t900, onTertiaryContainer = tertiary.t100,
-            background = n(INK, 0.05), onBackground = n(0xFFE8EAEE, 0.05),
-            surface = n(0xFF15171C, 0.06), onSurface = n(0xFFE8EAEE, 0.05),
-            surfaceVariant = n(0xFF262A31, 0.08), onSurfaceVariant = n(0xFFB9BEC8, 0.06),
+            secondary = mutedDark, onSecondary = primary.t950,
+            secondaryContainer = ColorMath.mix(primary.t900, 0xFF2B2F37, 0.45), onSecondaryContainer = primary.t100,
+            tertiary = ColorMath.mix(primary.t300, WHITE, 0.3), onTertiary = primary.t950,
+            tertiaryContainer = primary.t900, onTertiaryContainer = primary.t100,
+            background = n(INK, 0.05), onBackground = n(0xFFE6E8EC, 0.05),
+            surface = n(0xFF15171C, 0.06), onSurface = n(0xFFE6E8EC, 0.05),
+            surfaceVariant = n(0xFF23262C, 0.08), onSurfaceVariant = n(0xFFB4B9C3, 0.06),
             surfaceDim = n(0xFF0B0C0F, 0.04), surfaceBright = n(0xFF30343C, 0.08),
             surfaceContainerLowest = n(0xFF0B0C0F, 0.04), surfaceContainerLow = n(0xFF15171C, 0.06),
             surfaceContainer = n(0xFF1B1E24, 0.07), surfaceContainerHigh = n(0xFF22262D, 0.08),
             surfaceContainerHighest = n(0xFF2B2F37, 0.09),
-            outline = n(0xFF8A909B, 0.08), outlineVariant = n(0xFF353A43, 0.08),
-            inverseSurface = n(0xFFE8EAEE, 0.05), inverseOnSurface = n(0xFF1B1E24, 0.07), inversePrimary = primaryLightTone,
+            outline = n(0xFF8A909B, 0.08), outlineVariant = n(0xFF2E323A, 0.08),
+            inverseSurface = n(0xFFE6E8EC, 0.05), inverseOnSurface = n(0xFF1B1E24, 0.07), inversePrimary = primaryLightTone,
             error = 0xFFFCA5A5, onError = 0xFF450A0A, errorContainer = 0xFF7F1D1D, onErrorContainer = 0xFFFEE2E2
         )
         return ThemePalette(light, dark)

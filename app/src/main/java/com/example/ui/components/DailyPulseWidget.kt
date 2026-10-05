@@ -27,8 +27,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ai.DailyPulse
 import com.example.ai.DailyPulseUrgency
-import com.example.ui.theme.HighOrange
-import com.example.ui.theme.LowEmerald
 import com.example.ui.theme.UrgentRed
 import com.example.ui.util.pressScaleEffect
 import androidx.compose.ui.res.stringResource
@@ -73,11 +71,9 @@ fun DailyPulseWidget(
 
     val urgency = dailyPulse?.urgencyStatus ?: DailyPulseUrgency.ON_TRACK
     val primaryAccent = when (urgency) {
-        DailyPulseUrgency.ALL_DONE -> LowEmerald
+        // One accent; only "behind schedule" is red.
         DailyPulseUrgency.BEHIND -> UrgentRed
-        DailyPulseUrgency.BUSY -> HighOrange
-        DailyPulseUrgency.FREE -> MaterialTheme.colorScheme.tertiary
-        DailyPulseUrgency.ON_TRACK -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.primary
     }
 
     val headerSummary = remember(dailyPulse, isLoading) {
@@ -87,10 +83,7 @@ fun DailyPulseWidget(
 
     Surface(
         shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
-        shadowElevation = 1.dp,
-        border = BorderStroke(1.dp, primaryAccent.copy(alpha = 0.22f)),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = modifier
             .fillMaxWidth()
             .testTag("widget_daily_pulse")
@@ -100,14 +93,6 @@ fun DailyPulseWidget(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            primaryAccent.copy(alpha = 0.07f),
-                            MaterialTheme.colorScheme.surface
-                        )
-                    )
-                )
                 .padding(horizontal = 10.dp, vertical = 7.dp)
         ) {
             // Slim Compact Bar (Always Visible - ~42dp)

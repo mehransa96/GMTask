@@ -35,7 +35,6 @@ fun CreatorTagBadge(
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
-        border = BorderStroke(0.7.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
         modifier = modifier
             .then(
                 if (onClick != null) Modifier.clickable { onClick() } else Modifier
@@ -96,7 +95,6 @@ fun GMTaskBrandHeader(
             Surface(
                 shape = RoundedCornerShape(6.dp),
                 color = MaterialTheme.colorScheme.primary,
-                shadowElevation = 1.dp,
                 modifier = Modifier.size(18.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -127,7 +125,7 @@ fun GMTaskBrandHeader(
             style = MaterialTheme.typography.labelSmall,
             fontSize = 10.sp,
             fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.primary,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             letterSpacing = 0.15.sp,
             maxLines = 1,
             softWrap = false,
@@ -154,33 +152,21 @@ fun GMTaskBrandHeader(
                 }
 
                 if (holidayTitle != null) {
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = holidayColor.copy(alpha = 0.12f),
-                        border = BorderStroke(0.5.dp, holidayColor.copy(alpha = 0.35f))
-                    ) {
-                        Text(
-                            text = stringResource(R.string.g_m_task_brand_header_02, holidayTitle),
-                            fontSize = 8.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = holidayColor,
-                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 0.5.dp)
-                        )
-                    }
+                    Text(
+                        text = "· " + stringResource(R.string.g_m_task_brand_header_02, holidayTitle),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = holidayColor,
+                        maxLines = 1
+                    )
                 } else if (isFriday) {
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = holidayColor.copy(alpha = 0.12f),
-                        border = BorderStroke(0.5.dp, holidayColor.copy(alpha = 0.35f))
-                    ) {
-                        Text(
-                            text = stringResource(R.string.g_m_task_brand_header_01),
-                            fontSize = 8.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = holidayColor,
-                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 0.5.dp)
-                        )
-                    }
+                    Text(
+                        text = "· " + stringResource(R.string.g_m_task_brand_header_01),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = holidayColor,
+                        maxLines = 1
+                    )
                 }
             }
         }

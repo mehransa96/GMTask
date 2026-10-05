@@ -23,6 +23,16 @@ Professional tools in every tab (phone and Windows); no database change.
   (Windows: copy the summary).
 - **Assistant:** share a reply, or save it to the notes (titled by its first line, tagged
   «دستیار»).
+- **Design:** every tab redrawn minimal. Each theme now uses one colour family (its accent, a
+  muted step of it, and red only for urgent, overdue and holidays) instead of red/orange/amber/
+  green/teal/violet pills; task cards are flat with one quiet line of details (time, priority
+  only when high or urgent, category, repeat, reminder, tags); note cards, report figures,
+  charts, the heatmap, the assistant and the calendar use the same tones; borders and shadows
+  are gone; the completion check is drawn in the theme colour. **Dark mode is always pure black**
+  (easier on the eyes and OLED batteries) and the «مشکی خالص» setting was removed, on the phone
+  and on Windows. The per-note colour picker was removed (stored colours are kept for sync).
+- **CI:** artifact uploads no longer fail a build when the account's artifact storage is full
+  (they keep 3 days).
 
 ## 1.6.0 — 2026-10-02
 

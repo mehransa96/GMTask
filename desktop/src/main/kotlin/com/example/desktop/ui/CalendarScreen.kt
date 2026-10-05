@@ -219,11 +219,10 @@ private fun DayCell(date: JalaliDate, isToday: Boolean, isSelected: Boolean, isH
         color = when {
             isSelected -> scheme.primaryContainer
             hovered -> scheme.surfaceContainerHigh
-            isHoliday -> AppTheme.status.holiday.copy(alpha = 0.06f)
-            else -> scheme.surface
+            else -> scheme.surfaceContainerLow
         },
         modifier = Modifier.fillMaxSize()
-            .border(if (isToday) 2.dp else 1.dp, if (isToday) scheme.primary else scheme.outlineVariant, RoundedCornerShape(12.dp))
+            .border(if (isToday) 1.5.dp else 0.dp, if (isToday) scheme.primary else Color.Transparent, RoundedCornerShape(12.dp))
             .hoverable(interaction)
             .clickable(onClick = onClick)
     ) {

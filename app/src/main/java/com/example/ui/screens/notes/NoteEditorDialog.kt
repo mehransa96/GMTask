@@ -65,7 +65,8 @@ internal fun NoteEditorDialog(
     var title by remember { mutableStateOf(initialTitle) }
     var content by remember { mutableStateOf(initialContent) }
     var tags by remember { mutableStateOf(initialTags) }
-    var selectedColorHex by remember { mutableStateOf(initialColorHex) }
+    // The stored colour is kept as is (synced to Windows); the editor no longer offers colours.
+    val selectedColorHex = initialColorHex
     var showDatePicker by remember { mutableStateOf(false) }
 
     AlertDialog(
@@ -222,47 +223,6 @@ internal fun NoteEditorDialog(
                             label = { Text("#$sug", fontSize = 11.sp) },
                             shape = RoundedCornerShape(8.dp)
                         )
-                    }
-                }
-
-                // Tag Color Accent Picker
-                Text(
-                    text = stringResource(R.string.note_editor_dialog_10),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    NOTE_PRESET_COLORS.forEach { hex ->
-                        val color = parseHexColor(hex)
-                        val isSelected = selectedColorHex.equals(hex, ignoreCase = true)
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .background(color)
-                                .clickable {
-                                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                                    selectedColorHex = hex
-                                }
-                                .then(
-                                    if (isSelected) {
-                                        Modifier.border(2.5.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
-                                    } else Modifier
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (isSelected) {
-                                Icon(
-                                    Icons.Default.Check,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
                     }
                 }
             }

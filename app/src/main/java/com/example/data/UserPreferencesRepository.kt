@@ -42,7 +42,6 @@ class UserPreferencesRepository(private val context: Context) {
     val themeMode: Flow<ThemeMode> =
         data.map { ThemeMode.resolve(it[KEY_THEME_MODE], it[KEY_DARK_THEME]) }.distinctUntilChanged()
     val themePreset: Flow<ThemePreset> = data.map { ThemePreset.fromId(it[KEY_THEME_PRESET]) }.distinctUntilChanged()
-    val pureBlack: Flow<Boolean> = pref(KEY_PURE_BLACK, false)
     val twoColumnLayout: Flow<Boolean> = pref(KEY_TWO_COLUMN, false)
     val fontScale: Flow<Float> = pref(KEY_FONT_SCALE, 1.0f)
     val biometricLockEnabled: Flow<Boolean> = pref(KEY_BIOMETRIC_LOCK, false)
@@ -64,7 +63,6 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
     suspend fun setThemePreset(preset: ThemePreset) = set(KEY_THEME_PRESET, preset.id)
-    suspend fun setPureBlack(enabled: Boolean) = set(KEY_PURE_BLACK, enabled)
     suspend fun setTwoColumnLayout(enabled: Boolean) = set(KEY_TWO_COLUMN, enabled)
     suspend fun setFontScale(scale: Float) = set(KEY_FONT_SCALE, scale.coerceIn(MIN_FONT_SCALE, MAX_FONT_SCALE))
     suspend fun setBiometricLockEnabled(enabled: Boolean) = set(KEY_BIOMETRIC_LOCK, enabled)
@@ -105,7 +103,6 @@ class UserPreferencesRepository(private val context: Context) {
         private val KEY_DARK_THEME = booleanPreferencesKey("pref_dark_theme")
         private val KEY_THEME_MODE = stringPreferencesKey("pref_theme_mode")
         private val KEY_THEME_PRESET = stringPreferencesKey("pref_theme_preset")
-        private val KEY_PURE_BLACK = booleanPreferencesKey("pref_pure_black")
         private val KEY_TWO_COLUMN = booleanPreferencesKey("pref_two_column")
         private val KEY_FONT_SCALE = floatPreferencesKey("pref_font_scale")
         private val KEY_BIOMETRIC_LOCK = booleanPreferencesKey("pref_biometric_lock")

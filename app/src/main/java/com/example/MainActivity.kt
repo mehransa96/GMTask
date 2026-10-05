@@ -81,7 +81,6 @@ class MainActivity : FragmentActivity() {
         setContent {
             val themeMode by appViewModel.themeMode.collectAsStateWithLifecycle()
             val themePreset by appViewModel.themePreset.collectAsStateWithLifecycle()
-            val pureBlack by appViewModel.pureBlack.collectAsStateWithLifecycle()
             val isDarkTheme = themeMode.isDark(systemDark = isSystemInDarkTheme())
             val launchAction by appViewModel.launchAction.collectAsStateWithLifecycle()
             val isSecureScreenEnabled by appViewModel.isSecureScreenEnabled.collectAsStateWithLifecycle()
@@ -226,7 +225,7 @@ class MainActivity : FragmentActivity() {
                 if (isLocked) triggerAuthentication()
             }
 
-            TaskyarTheme(darkTheme = isDarkTheme, preset = themePreset, pureBlack = pureBlack) {
+            TaskyarTheme(darkTheme = isDarkTheme, preset = themePreset) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background

@@ -84,7 +84,6 @@ import com.example.data.NoteEntity
 import com.example.data.TaskCategories
 import com.example.desktop.AppState
 
-private val NOTE_COLORS = listOf("#3B82F6", "#10B981", "#F59E0B", "#EF4444", "#8B5CF6", "#EC4899", "#64748B")
 
 @Composable
 fun NotesScreen(state: AppState) {
@@ -194,12 +193,13 @@ fun NotesScreen(state: AppState) {
 
 @Composable
 private fun NoteCard(note: NoteEntity, selected: Boolean, onTogglePin: () -> Unit, onToggleItem: (Int) -> Unit, onClick: () -> Unit) {
-    val accent = TaskCategories.parseHexColor(note.tagColorHex)?.let { Color(it) } ?: MaterialTheme.colorScheme.primary
+    // Notes share the theme accent (stored colours are kept for sync but not painted).
+    val accent = MaterialTheme.colorScheme.primary
     Surface(
         shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surface,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth().heightIn(min = 150.dp)
-            .border(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
+            .border(if (selected) 1.5.dp else 0.dp, if (selected) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
     ) {
         Column(Modifier.padding(16.dp)) {
@@ -262,7 +262,8 @@ private fun NoteEditor(
     var title by remember(note.id, note.syncId) { mutableStateOf(note.title) }
     var content by remember(note.id, note.syncId) { mutableStateOf(note.content) }
     var tags by remember(note.id, note.syncId) { mutableStateOf(note.tags) }
-    var color by remember(note.id, note.syncId) { mutableStateOf(note.tagColorHex) }
+    // The stored colour is kept as is; the editor no longer offers colours.
+    val color = note.tagColorHex
     var date by remember(note.id, note.syncId) { mutableStateOf(JalaliDate.parse(note.dateJalali) ?: JalaliCalendar.now()) }
     fun save() {
         if (content.isBlank() && title.isBlank()) return
@@ -319,20 +320,6 @@ private fun NoteEditor(
             Spacer(Modifier.height(16.dp))
             FieldLabel("تاریخ")
             DateField(date) { date = it }
-            Spacer(Modifier.height(16.dp))
-            FieldLabel("رنگ")
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NOTE_COLORS.forEach { hex ->
-                    val c = Color(TaskCategories.parseHexColor(hex)!!)
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = c,
-                        modifier = Modifier.size(28.dp)
-                            .border(if (hex.equals(color, true)) 3.dp else 0.dp, MaterialTheme.colorScheme.onSurface, RoundedCornerShape(50))
-                            .clickable { color = hex }
-                    ) {}
-                }
-            }
             Spacer(Modifier.height(24.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Button(onClick = ::save) { Text("ذخیره  (Ctrl+S)") }

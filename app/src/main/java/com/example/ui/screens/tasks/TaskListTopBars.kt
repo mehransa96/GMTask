@@ -231,13 +231,12 @@ private fun TopBarIconButton(
     val container = when {
         highlighted && strongHighlight -> colors.primary
         highlighted -> colors.primaryContainer
-        else -> colors.surfaceVariant.copy(alpha = 0.7f)
+        else -> Color.Transparent
     }
     val tint = when {
         highlighted && strongHighlight -> colors.onPrimary
         highlighted -> colors.primary
-        tintNeutral -> colors.onSurfaceVariant
-        else -> colors.primary
+        else -> colors.onSurfaceVariant
     }
     IconButton(onClick = onClick, modifier = modifier) {
         Surface(shape = RoundedCornerShape(12.dp), color = container, modifier = Modifier.size(40.dp)) {
@@ -259,11 +258,12 @@ private fun SyncButton(syncState: SyncState?, onSyncNow: () -> Unit, onOpenSetti
     )
     val colors = MaterialTheme.colorScheme
     val (container, tint, icon) = when (syncState) {
-        null -> Triple(colors.surfaceVariant.copy(alpha = 0.5f), colors.onSurfaceVariant.copy(alpha = 0.7f), Icons.Default.CloudOff)
-        SyncState.SYNCING -> Triple(colors.primaryContainer.copy(alpha = 0.8f), colors.primary, Icons.Default.Sync)
-        SyncState.SUCCESS -> Triple(AppTheme.status.successContainer, AppTheme.status.success, Icons.Default.CloudDone)
+        // Plain icons; only an error gets a tinted background.
+        null -> Triple(Color.Transparent, colors.onSurfaceVariant.copy(alpha = 0.6f), Icons.Default.CloudOff)
+        SyncState.SYNCING -> Triple(Color.Transparent, colors.primary, Icons.Default.Sync)
+        SyncState.SUCCESS -> Triple(Color.Transparent, colors.primary, Icons.Default.CloudDone)
         SyncState.ERROR -> Triple(colors.errorContainer.copy(alpha = 0.8f), colors.error, Icons.Default.CloudOff)
-        SyncState.IDLE -> Triple(colors.surfaceVariant.copy(alpha = 0.7f), colors.primary, Icons.Default.CloudSync)
+        SyncState.IDLE -> Triple(Color.Transparent, colors.onSurfaceVariant, Icons.Default.CloudSync)
     }
     IconButton(onClick = if (syncState == null) onOpenSettings else onSyncNow, enabled = !isSyncing, modifier = Modifier.testTag("btn_quick_cloud_sync")) {
         Surface(shape = RoundedCornerShape(12.dp), color = container, modifier = Modifier.size(40.dp)) {
@@ -290,7 +290,6 @@ internal fun FocusModeBackdrop() {
                 Brush.radialGradient(
                     colors = listOf(
                         MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
-                        MaterialTheme.colorScheme.tertiary.copy(alpha = 0.10f),
                         Color.Transparent
                     ),
                     radius = 900f

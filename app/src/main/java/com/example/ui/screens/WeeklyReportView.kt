@@ -71,14 +71,13 @@ fun WeeklyReportView(
     }
 
     // Priority breakdown
-    val priorityStats = remember(allTasks) {
-        listOf(
-            Triple(TaskPriority.URGENT, allTasks.count { it.priority == TaskPriority.URGENT && !it.isCompleted }, UrgentRed),
-            Triple(TaskPriority.HIGH, allTasks.count { it.priority == TaskPriority.HIGH && !it.isCompleted }, HighOrange),
-            Triple(TaskPriority.MEDIUM, allTasks.count { it.priority == TaskPriority.MEDIUM && !it.isCompleted }, MediumAmber),
-            Triple(TaskPriority.LOW, allTasks.count { it.priority == TaskPriority.LOW && !it.isCompleted }, LowEmerald)
-        )
-    }
+    val openByPriority = remember(allTasks) { allTasks.filter { !it.isCompleted }.groupingBy { it.priority }.eachCount() }
+    val priorityStats = listOf(
+        Triple(TaskPriority.URGENT, openByPriority[TaskPriority.URGENT] ?: 0, UrgentRed),
+        Triple(TaskPriority.HIGH, openByPriority[TaskPriority.HIGH] ?: 0, HighOrange),
+        Triple(TaskPriority.MEDIUM, openByPriority[TaskPriority.MEDIUM] ?: 0, MediumAmber),
+        Triple(TaskPriority.LOW, openByPriority[TaskPriority.LOW] ?: 0, PriorityLow)
+    )
 
     Column(
         modifier = modifier
@@ -134,7 +133,7 @@ fun WeeklyReportView(
             KpiCard(
                 label = "نرخ انجام",
                 value = report.rate?.let { PersianText.toPersianDigits("$it٪") } ?: "–",
-                accent = LowEmerald,
+                accent = MaterialTheme.colorScheme.onSurface,
                 detail = report.rateChange?.let { change ->
                     when {
                         change > 0 -> PersianText.toPersianDigits("▲ $change٪ نسبت به دوره قبل")
@@ -150,13 +149,13 @@ fun WeeklyReportView(
             KpiCard(
                 label = "زنجیره روزهای فعال",
                 value = PersianText.toPersianDigits("${report.streak} روز"),
-                accent = MediumAmber,
+                accent = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f).testTag("report_kpi_streak")
             )
             KpiCard(
                 label = "عقب‌افتاده",
                 value = PersianText.toPersianDigits(report.overdue.toString()),
-                accent = if (report.overdue > 0) MaterialTheme.colorScheme.error else LowEmerald,
+                accent = if (report.overdue > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f)
             )
         }
@@ -192,9 +191,7 @@ fun WeeklyReportView(
             Spacer(modifier = Modifier.height(16.dp))
             Surface(
                 shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 1.dp,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -240,9 +237,7 @@ fun WeeklyReportView(
         Spacer(modifier = Modifier.height(16.dp))
         Surface(
             shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 1.dp,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
@@ -297,8 +292,7 @@ fun WeeklyReportView(
         Spacer(modifier = Modifier.height(16.dp))
         Surface(
             shape = RoundedCornerShape(18.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
             modifier = Modifier.fillMaxWidth()
         ) {
             com.example.ui.components.ProductivityHeatmap(allTasks = allTasks, scrollable = false)
@@ -314,8 +308,7 @@ private val WEEKDAY_INITIALS = listOf("ش", "ی", "د", "س", "چ", "پ", "ج")
 private fun KpiCard(label: String, value: String, accent: Color, modifier: Modifier = Modifier, detail: String? = null) {
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = modifier
     ) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
@@ -334,9 +327,7 @@ private fun KpiCard(label: String, value: String, accent: Color, modifier: Modif
 private fun HabitsCard(insights: ProductivityInsights.Insights) {
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth().testTag("report_habits")
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -348,7 +339,7 @@ private fun HabitsCard(insights: ProductivityInsights.Insights) {
                         PersianText.toPersianDigits("$rate٪"),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
-                        color = if (rate >= 70) LowEmerald else MediumAmber,
+                        color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.testTag("report_on_time")
                     )
                     Spacer(Modifier.width(10.dp))

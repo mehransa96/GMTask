@@ -77,7 +77,7 @@ fun ReportsScreen(state: AppState) {
         Row(Modifier.padding(horizontal = 28.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             StatCard("انجام‌شده", fa("${report.completed} از ${report.planned}"), MaterialTheme.colorScheme.primary, Modifier.weight(1f))
             StatCard(
-                "نرخ انجام", report.rate?.let { fa("$it٪") } ?: "–", Color(0xFF059669), Modifier.weight(1f),
+                "نرخ انجام", report.rate?.let { fa("$it٪") } ?: "–", MaterialTheme.colorScheme.primary, Modifier.weight(1f),
                 detail = report.rateChange?.let { c -> if (c > 0) fa("▲ $c٪ نسبت به دوره قبل") else if (c < 0) fa("▼ ${-c}٪ نسبت به دوره قبل") else "بدون تغییر" }
             )
             StatCard("زنجیره روزهای فعال", fa("${report.streak} روز"), MaterialTheme.colorScheme.tertiary, Modifier.weight(1f),
@@ -100,7 +100,7 @@ fun ReportsScreen(state: AppState) {
             Spacer(Modifier.height(16.dp))
             Row(Modifier.padding(horizontal = 28.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 StatCard(
-                    "انجام به‌موقع", insights.onTimeRate?.let { fa("$it٪") } ?: "–", Color(0xFF059669), Modifier.weight(2f),
+                    "انجام به‌موقع", insights.onTimeRate?.let { fa("$it٪") } ?: "–", MaterialTheme.colorScheme.primary, Modifier.weight(2f),
                     detail = fa("${insights.onTime} به‌موقع · ${insights.late} با تأخیر")
                 )
                 SectionCard(
@@ -119,7 +119,7 @@ fun ReportsScreen(state: AppState) {
             val open = tasks.filter { !it.isCompleted }
             // Built-in categories plus custom ones from the phone (only built-ins were listed before).
             TaskFilters.categoryNames(tasks).forEach { name ->
-                val color = TaskCategories.getColor(name, tasks.firstOrNull { it.category == name }?.categoryColor)
+                val color = MaterialTheme.colorScheme.primary
                 BreakdownRow(name, open.count { it.category == name }, open.size.coerceAtLeast(1), color)
             }
         }

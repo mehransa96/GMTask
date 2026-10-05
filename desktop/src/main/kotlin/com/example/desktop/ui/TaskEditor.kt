@@ -253,7 +253,7 @@ fun FlowChips(options: List<String>, selected: String, onSelect: (String) -> Uni
                 row.forEach { o ->
                     FilterChip(
                         selected = o == selected, onClick = { onSelect(o) }, label = { Text(o) },
-                        leadingIcon = { ColorDot(TaskCategories.getColor(o)) }
+                        leadingIcon = null
                     )
                 }
             }

@@ -101,9 +101,7 @@ internal fun MonthSelector(
 ) {
     Surface(
         shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 2.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -142,7 +140,7 @@ internal fun MonthSelector(
                     Surface(
                         shape = RoundedCornerShape(10.dp),
                         color = HolidayColor.copy(alpha = 0.12f),
-                        border = BorderStroke(0.8.dp, HolidayColor.copy(alpha = 0.28f))
+
                     ) {
                         Text(
                             text = stringResource(R.string.calendar_header_02, PersianText.toPersianDigits(holidayCount.toString())),

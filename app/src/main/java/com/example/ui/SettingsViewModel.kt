@@ -37,7 +37,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     val themeMode = preferences.themeMode.state(ThemeMode.SYSTEM)
     val themePreset = preferences.themePreset.state(ThemePreset.DEFAULT)
-    val pureBlack = preferences.pureBlack.state(false)
     val isTwoColumnLayout = preferences.twoColumnLayout.state(false)
     val fontScale = preferences.fontScale.state(1.0f)
     val isBiometricLockEnabled = preferences.biometricLockEnabled.state(false)
@@ -48,7 +47,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun setThemeMode(mode: ThemeMode) = launch { preferences.setThemeMode(mode) }
     fun setThemePreset(preset: ThemePreset) = launch { preferences.setThemePreset(preset) }
-    fun setPureBlack(enabled: Boolean) = launch { preferences.setPureBlack(enabled) }
     fun setTwoColumnLayout(enabled: Boolean) = launch { preferences.setTwoColumnLayout(enabled) }
     fun setFontScale(scale: Float) = launch { preferences.setFontScale(scale) }
     fun setAutoLockTimeoutMinutes(minutes: Int) = launch { preferences.setAutoLockTimeoutMinutes(minutes) }

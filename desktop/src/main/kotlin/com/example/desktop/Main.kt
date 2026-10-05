@@ -84,7 +84,7 @@ fun main() {
                     Screen.entries.forEachIndexed { i, s -> Item(s.title, shortcut = KeyShortcut(NUMBER_KEYS[i], ctrl = true)) { state.screen = s } }
                 }
             }
-            DesktopTheme(state.themePreset, state.themeMode, state.pureBlack) { AppShell(state) }
+            DesktopTheme(state.themePreset, state.themeMode) { AppShell(state) }
         }
     }
 }

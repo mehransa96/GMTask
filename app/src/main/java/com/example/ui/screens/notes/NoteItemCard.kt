@@ -67,7 +67,8 @@ internal fun NoteItemCard(
     modifier: Modifier = Modifier
 ) {
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    val accentColor = parseHexColor(note.tagColorHex)
+    // Notes share the theme accent; per-note colours made the grid a patchwork.
+    val accentColor = MaterialTheme.colorScheme.primary
     val jalaliDate = remember(note.dateJalali) { JalaliDate.parse(note.dateJalali) }
     // "۸ مهر", plus the year when it is not this year.
     val dateLabel = remember(jalaliDate, note.dateJalali) {
@@ -100,10 +101,9 @@ internal fun NoteItemCard(
     Card(
         shape = RoundedCornerShape(if (columnCount >= 3) 12.dp else 16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
-        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = modifier
             .fillMaxWidth()
             .pressScaleEffect(pressedScale = 0.97f)
@@ -128,13 +128,6 @@ internal fun NoteItemCard(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(if (columnCount >= 3) 7.dp else 9.dp)
-                            .clip(CircleShape)
-                            .background(accentColor)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
                     if (note.title.isNotBlank()) {
                         Text(
                             text = note.title,
@@ -309,7 +302,7 @@ internal fun NoteItemCard(
                                 Surface(
                                     shape = RoundedCornerShape(5.dp),
                                     color = accentColor.copy(alpha = 0.12f),
-                                    border = BorderStroke(0.5.dp, accentColor.copy(alpha = 0.4f)),
+                                    
                                     modifier = Modifier.clickable { onTagClick(tag) }
                                 ) {
                                     Text(
