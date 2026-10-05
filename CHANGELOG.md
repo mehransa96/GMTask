@@ -15,6 +15,10 @@ A second round of tools for every tab (phone and Windows), on top of 1.7.0's too
   bar; «خروجی همه یادداشت‌ها» shares every note as one text (Windows: copy all).
 - **Reports:** **daily goal** (1–20 tasks, − / +): today's progress, the goal streak and how
   many days of the period met it; a **90-day** period (weekly bars). Same on Windows.
+- **Design polish:** the remaining dialogs, sheets and settings cards (add/edit task, date
+  picker, voice, sign-in, sync, AI settings, memory, focus banner, celebration) lose shadows,
+  tinted elevation and hairline borders and use the same flat container tone as the tabs, so
+  every screen follows the one-accent, pure-black design of 1.7.0.
 - **Assistant:** starter suggestions follow your tasks («۲ کار عقب‌افتاده را مرور کن»,
   «برنامه ۳ کار امروز…», «فردا ۴ کار داری…»); share the whole conversation.
 
