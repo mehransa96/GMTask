@@ -102,6 +102,11 @@ object NoteTools {
         syncId = UUID.randomUUID().toString()
     )
 
+    /** Every note as one readable text (newest day first), e.g. to keep a copy elsewhere. */
+    fun exportAll(notes: List<NoteEntity>): String =
+        notes.sortedWith(compareByDescending<NoteEntity> { it.dateJalali }.thenByDescending { it.updatedAt })
+            .joinToString("\n\n— — —\n\n") { shareText(it) }
+
     /** The note as readable text for sharing. */
     fun shareText(note: NoteEntity): String = buildString {
         if (note.title.isNotBlank()) appendLine("📝 " + note.title)

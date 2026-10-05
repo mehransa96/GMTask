@@ -1,5 +1,7 @@
 package com.example.ui.screens.assistant
 
+import com.example.ai.ChatStarter
+
 import android.app.TimePickerDialog
 import android.widget.Toast
 import androidx.compose.animation.*
@@ -60,7 +62,6 @@ import androidx.compose.ui.res.stringResource
 import com.example.R
 
 /** A starter shown on the empty chat: a short label and the message it sends. */
-internal data class ChatStarter(val label: String, val prompt: String)
 
 /**
  * The assistant screen: one conversation with the secretary. Everything AI-related lives here,

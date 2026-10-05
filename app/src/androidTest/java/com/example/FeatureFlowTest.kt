@@ -332,6 +332,75 @@ class FeatureFlowTest {
         runBlocking { repository.deleteTasks(repository.getAllTasksSync().filter { it.title == title }) }
     }
 
+    @Test
+    fun aNoteOpensToReadAndItsChecklistIsTickedThere() {
+        passWelcomeIfShown()
+        val title = "خواندنی ${System.currentTimeMillis()}"
+        runBlocking {
+            repository.saveNote(NoteEntity(title = title, dateJalali = JalaliCalendar.now().formatNumeric(false), content = "## بخش اول\n- [ ] قدم یک\nسایت www.example.com"))
+        }
+        val note = runBlocking { repository.getAllNotesSync().single { it.title == title } }
+        compose.onNode(tab(MainTab.NOTES)).performClick()
+        waitFor(hasTestTag("note_card_${note.id}"))
+        compose.onNodeWithTag("note_card_${note.id}").performClick()
+        waitFor(hasTestTag("note_reader"))
+        waitFor(hasText("بخش اول"))
+        compose.onNodeWithTag("note_reader_item_1").performClick()
+        waitUntil("the item ticked from the reader") {
+            runBlocking { repository.getAllNotesSync().single { it.title == title }.content }.contains("- [x] قدم یک")
+        }
+        compose.onNodeWithTag("note_reader_edit").performClick()
+        waitFor(hasTestTag("note_title_input"))
+        runBlocking { repository.deleteNote(repository.getAllNotesSync().single { it.title == title }) }
+    }
+
+    @Test
+    fun yearHolidaysTodayProgressGoalAndTailoredStarters() {
+        passWelcomeIfShown()
+        val stamp = System.currentTimeMillis()
+        val today = JalaliCalendar.now()
+        runBlocking {
+            repository.saveTask(TaskEntity(title = "امروز $stamp", dueDateJalali = today.formatNumeric(false)))
+            repository.saveTask(TaskEntity(title = "دیروز $stamp", dueDateJalali = today.plusDays(-1).formatNumeric(false)))
+        }
+        // Tasks: today's progress strip.
+        waitFor(hasTestTag("today_progress"), unmerged = true)
+
+        // Calendar: every holiday of the year.
+        compose.onNode(tab(MainTab.CALENDAR)).performClick()
+        waitFor(hasTestTag("btn_year_holidays"))
+        compose.onAllNodes(hasTestTag("btn_year_holidays"))[0].performClick()
+        waitFor(hasTestTag("year_holidays_dialog"))
+        compose.onNodeWithTag("year_holidays_close").performClick()
+
+        // Report: the daily goal goes up and back down.
+        compose.onNode(tab(MainTab.WEEKLY_REPORT)).performClick()
+        waitFor(hasTestTag("report_goal_value"), unmerged = true)
+        val goalNode = compose.onNode(hasTestTag("report_goal_value"), useUnmergedTree = true)
+        val before = goalNode.fetchSemanticsNode().config.getOrNull(SemanticsProperties.Text)!!.joinToString("") { it.text }
+        val canRaise = before != "۲۰"
+        compose.onNodeWithTag(if (canRaise) "btn_goal_plus" else "btn_goal_minus").performScrollTo().performClick()
+        waitUntil("the goal changed") {
+            compose.onNode(hasTestTag("report_goal_value"), useUnmergedTree = true).fetchSemanticsNode()
+                .config.getOrNull(SemanticsProperties.Text)!!.joinToString("") { it.text } != before
+        }
+        compose.onNodeWithTag(if (canRaise) "btn_goal_minus" else "btn_goal_plus").performScrollTo().performClick()
+
+        // Assistant: a starter that names the overdue work.
+        compose.onNode(tab(MainTab.AI_PLANNER)).performClick()
+        // Starters show on a fresh chat; an earlier test may have left a conversation.
+        waitFor(hasTestTag("btn_clear_secretary_chat"))
+        compose.waitForIdle()
+        if (compose.onAllNodes(hasTestTag("chat_starter")).fetchSemanticsNodes().isEmpty()) {
+            compose.onNodeWithTag("btn_clear_secretary_chat").performClick()
+            waitFor(hasTestTag("btn_confirm_clear_chat"))
+            compose.onNodeWithTag("btn_confirm_clear_chat").performClick()
+        }
+        waitFor(hasText("کار عقب‌افتاده را مرور کن", substring = true))
+
+        runBlocking { repository.deleteTasks(repository.getAllTasksSync().filter { it.title.endsWith("$stamp") }) }
+    }
+
     private fun collectTags(node: androidx.compose.ui.semantics.SemanticsNode): List<String> =
         listOfNotNull(node.config.getOrNull(SemanticsProperties.TestTag)) +
             node.children.flatMap { collectTags(it) }

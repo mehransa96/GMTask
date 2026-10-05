@@ -131,7 +131,10 @@ fun TasksScreen(state: AppState) {
         Column(Modifier.weight(1f).fillMaxHeight()) {
             ScreenHeader(
                 title = category ?: filter.title,
-                subtitle = fa(today.formatDetailed()) + "، " + fa(visible.size) + " وظیفه"
+                subtitle = fa(today.formatDetailed()) + "، " + fa(visible.size) + " وظیفه" +
+                    com.example.util.DailyGoal.todayProgress(tasks, today).let { (done, total) ->
+                        if (total > 0) fa(" · امروز $done از $total انجام شد") else ""
+                    }
             ) {
                 // Overdue tasks (shown in «امروز» and «عقب‌افتاده») move to today in one click.
                 val overdue = visible.filter { isOverdue(it, today) }

@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.8.0 — 2026-10-05
+
+A second round of tools for every tab (phone and Windows), on top of 1.7.0's tools and redesign.
+
+- **Tasks:** «امروز ۲ از ۵» with a thin progress bar under the search field; web links, e-mail
+  addresses and phone numbers in a task's description can be tapped (Iranian numbers with
+  Persian digits too). Windows shows today's progress in the list header.
+- **Calendar:** «تعطیلات سال»: every official holiday of the year with its weekday and days left
+  (past ones muted, forecast years marked), year by year, tap to open the day; days are tinted
+  by how many open tasks they hold. Same on Windows.
+- **Notes:** a note now opens in a full-screen reading view — headings, bullets and checklists
+  drawn properly, links tappable, items ticked in place, pin / share / to-tasks / edit in the
+  bar; «خروجی همه یادداشت‌ها» shares every note as one text (Windows: copy all).
+- **Reports:** **daily goal** (1–20 tasks, − / +): today's progress, the goal streak and how
+  many days of the period met it; a **90-day** period (weekly bars). Same on Windows.
+- **Assistant:** starter suggestions follow your tasks («۲ کار عقب‌افتاده را مرور کن»,
+  «برنامه ۳ کار امروز…», «فردا ۴ کار داری…»); share the whole conversation.
+
 ## 1.7.0 — 2026-10-05
 
 Professional tools in every tab (phone and Windows); no database change.

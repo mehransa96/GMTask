@@ -286,4 +286,15 @@ class DesktopRepositoryTest {
         val fromNote = store.allTasks().filter { it.dueDateJalali == "1405/07/12" }.map { it.title }.sorted()
         assertEquals(listOf("الف", "ج"), fromNote)
     }
+
+    @Test
+    fun goalCountsTasksFinishedTodayFromTheStore() {
+        val today = JalaliDate(1405, 7, 8)
+        now = today.toLocalDate().atTime(10, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        repeat(2) { repo.saveTask(TaskEntity(title = "g$it", dueDateJalali = today.formatNumeric(false))) }
+        store.allTasks().filter { it.title.startsWith("g") }.forEach { repo.setCompleted(it, true) }
+        val status = com.example.util.DailyGoal.status(store.allTasks(), today, goal = 2, periodDays = 7)
+        assertEquals(2, status.doneToday)
+        assertTrue(status.metToday)
+    }
 }

@@ -64,6 +64,7 @@ import com.example.calendar.PersianText
 import com.example.util.NoteChecklist
 import com.example.util.NoteTools
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.material.icons.outlined.AddTask
@@ -100,6 +101,7 @@ fun NotesScreen(state: AppState) {
 
     Row(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).fillMaxHeight()) {
+            val clipboardAll = LocalClipboardManager.current
             ScreenHeader("یادداشت‌ها", fa(notes.size) + " یادداشت") {
                 var sortOpen by remember { mutableStateOf(false) }
                 Box {
@@ -109,6 +111,14 @@ fun NotesScreen(state: AppState) {
                             DropdownMenuItem(text = { Text(order.titleFa) }, onClick = {
                                 sortOpen = false; sort = order
                                 state.io { state.store.setSetting("ui.noteSort", order.name) }
+                            })
+                        }
+                        if (notes.isNotEmpty()) {
+                            HorizontalDivider()
+                            DropdownMenuItem(text = { Text(fa("کپی همه یادداشت‌ها (${notes.size})")) }, onClick = {
+                                sortOpen = false
+                                clipboardAll.setText(AnnotatedString(NoteTools.exportAll(notes)))
+                                state.notify("همه یادداشت‌ها کپی شد")
                             })
                         }
                     }

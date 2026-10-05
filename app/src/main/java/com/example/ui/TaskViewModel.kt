@@ -86,6 +86,11 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
     // ---------------------------------------------------------------------------------------------
 
     val isTwoColumnLayout: StateFlow<Boolean> = preferences.twoColumnLayout.state(false)
+    val dailyGoal: StateFlow<Int> = preferences.dailyGoal.state(com.example.util.DailyGoal.DEFAULT)
+
+    fun setDailyGoal(goal: Int) {
+        viewModelScope.launch { preferences.setDailyGoal(goal) }
+    }
 
     fun setTwoColumnLayout(enabled: Boolean) {
         viewModelScope.launch { preferences.setTwoColumnLayout(enabled) }

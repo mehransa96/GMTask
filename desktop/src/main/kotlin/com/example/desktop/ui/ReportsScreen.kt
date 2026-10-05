@@ -35,6 +35,7 @@ import com.example.data.TaskPriority
 import com.example.desktop.AppState
 import com.example.util.PeriodReport
 import com.example.util.ProductivityInsights
+import com.example.util.DailyGoal
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContentCopy
@@ -56,13 +57,14 @@ fun ReportsScreen(state: AppState) {
     // Same figures as the phone (shared PeriodReport).
     val report = remember(tasks, periodDays) { PeriodReport.build(tasks, today, periodDays) }
     val insights = remember(tasks, periodDays) { ProductivityInsights.build(tasks, today, periodDays) }
+    val goal = remember(tasks, periodDays, state.dailyGoal) { DailyGoal.status(tasks, today, state.dailyGoal, periodDays) }
     val clipboard = LocalClipboardManager.current
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         ScreenHeader("گزارش عملکرد", fa("$periodDays روز اخیر تا ") + fa(today.formatDetailed())) {
             SingleChoiceSegmentedButtonRow {
-                listOf(7, 30).forEachIndexed { i, d ->
-                    SegmentedButton(periodDays == d, { periodDays = d }, SegmentedButtonDefaults.itemShape(i, 2)) { Text(fa("$d روز")) }
+                listOf(7, 30, 90).forEachIndexed { i, d ->
+                    SegmentedButton(periodDays == d, { periodDays = d }, SegmentedButtonDefaults.itemShape(i, 3)) { Text(fa("$d روز")) }
                 }
             }
             OutlinedButton(onClick = {
@@ -94,6 +96,30 @@ fun ReportsScreen(state: AppState) {
                 TaskPriority.entries.sortedByDescending { it.level }.forEach { p ->
                     BreakdownRow(p.titleFa, open.count { it.priority == p }, open.size.coerceAtLeast(1), priorityColor(p))
                 }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        SectionCard("هدف روزانه", Modifier.padding(horizontal = 28.dp).fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        fa(if (goal.metToday) "امروز ${goal.doneToday} کار؛ به هدف رسیدید" else "امروز ${goal.doneToday} از ${goal.goal} کار"),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = if (goal.metToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        fa("زنجیره هدف: ${goal.streak} روز · در $periodDays روز اخیر ${goal.daysMet} روز به هدف رسیدید"),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                OutlinedButton(onClick = { state.chooseDailyGoal(goal.goal - 1) }, enabled = goal.goal > DailyGoal.RANGE.first) { Text("−") }
+                Text(fa(goal.goal), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 14.dp))
+                OutlinedButton(onClick = { state.chooseDailyGoal(goal.goal + 1) }, enabled = goal.goal < DailyGoal.RANGE.last) { Text("+") }
+            }
+            Spacer(Modifier.height(10.dp))
+            Box(Modifier.fillMaxWidth().height(8.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(4.dp))) {
+                Box(Modifier.fillMaxHeight().fillMaxWidth(goal.progress).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(4.dp)))
             }
         }
         if (insights.onTimeRate != null || insights.bestSlot != null) {

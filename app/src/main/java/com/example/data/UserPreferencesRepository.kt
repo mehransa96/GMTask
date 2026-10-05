@@ -50,6 +50,8 @@ class UserPreferencesRepository(private val context: Context) {
     val soundEffects: Flow<Boolean> = pref(KEY_SOUND_EFFECT, true)
     val noteColumnCount: Flow<Int> = pref(KEY_NOTE_COLUMN_COUNT, 2)
     val noteSortOrder: Flow<String> = pref(KEY_NOTE_SORT, "UPDATED")
+    /** Tasks to finish per day, shown in the report (see [com.example.util.DailyGoal]). */
+    val dailyGoal: Flow<Int> = pref(KEY_DAILY_GOAL, com.example.util.DailyGoal.DEFAULT)
     val firstLaunchAuthDone: Flow<Boolean> = pref(KEY_FIRST_LAUNCH_AUTH_DONE, true)
 
     val recentVoiceCommands: Flow<List<RecentVoiceCommand>> =
@@ -71,6 +73,7 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun setSoundEffects(enabled: Boolean) = set(KEY_SOUND_EFFECT, enabled)
     suspend fun setNoteColumnCount(count: Int) = set(KEY_NOTE_COLUMN_COUNT, count.coerceIn(1, 3))
     suspend fun setNoteSortOrder(order: String) = set(KEY_NOTE_SORT, order)
+    suspend fun setDailyGoal(goal: Int) = set(KEY_DAILY_GOAL, goal.coerceIn(com.example.util.DailyGoal.RANGE))
     suspend fun setFirstLaunchAuthDone(done: Boolean) = set(KEY_FIRST_LAUNCH_AUTH_DONE, done)
 
     suspend fun isBiometricLockEnabledNow(): Boolean = biometricLockEnabled.first()
@@ -112,6 +115,7 @@ class UserPreferencesRepository(private val context: Context) {
         private val KEY_RECENT_VOICE_COMMANDS = stringPreferencesKey("pref_recent_voice_commands_json")
         private val KEY_NOTE_COLUMN_COUNT = intPreferencesKey("pref_note_column_count")
         private val KEY_NOTE_SORT = stringPreferencesKey("pref_note_sort")
+        private val KEY_DAILY_GOAL = intPreferencesKey("pref_daily_goal")
         private val KEY_FIRST_LAUNCH_AUTH_DONE = booleanPreferencesKey("pref_first_launch_auth_done")
     }
 }

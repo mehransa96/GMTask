@@ -196,6 +196,8 @@ private fun DayCell(date: JalaliDate, isSelected: Boolean, isToday: Boolean, tas
             // borders made the month look busy.
             isSelected -> colors.primary
             isToday -> colors.primaryContainer.copy(alpha = 0.55f)
+            // Workload at a glance: the more open tasks, the deeper the accent tint.
+            tasks != null && tasks.open > 0 -> colors.primary.copy(alpha = (0.05f * tasks.open.coerceAtMost(4)).coerceAtLeast(0.05f))
             else -> Color.Transparent
         },
         animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium),

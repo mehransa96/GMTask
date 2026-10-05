@@ -56,6 +56,10 @@ import com.example.calendar.PersianHolidays
 import com.example.data.TaskEntity
 import com.example.desktop.AppState
 import com.example.util.Agenda
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -75,6 +79,7 @@ fun CalendarScreen(state: AppState) {
     val byDate = remember(tasks) { tasks.groupBy { it.dueDateJalali } }
     var showConverter by remember { mutableStateOf(false) }
     var agenda by remember { mutableStateOf(false) }
+    var showYearHolidays by remember { mutableStateOf(false) }
 
     Row(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).fillMaxHeight()) {
@@ -90,6 +95,7 @@ fun CalendarScreen(state: AppState) {
                     SegmentedButton(!agenda, { agenda = false }, SegmentedButtonDefaults.itemShape(0, 2)) { Text("ماه") }
                     SegmentedButton(agenda, { agenda = true }, SegmentedButtonDefaults.itemShape(1, 2)) { Text("برنامه") }
                 }
+                OutlinedButton(onClick = { showYearHolidays = true }) { Text("تعطیلات سال") }
                 OutlinedButton(onClick = { showConverter = true }) { Text("تبدیل تاریخ") }
                 if (!agenda) {
                     OutlinedButton(onClick = { month = JalaliDate(today.year, today.month, 1); selected = today }) { Text("امروز") }
@@ -175,6 +181,11 @@ fun CalendarScreen(state: AppState) {
             }
         }
         VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        if (showYearHolidays) {
+            YearHolidaysDialog(today, onOpen = { d ->
+                agenda = false; month = JalaliDate(d.year, d.month, 1); selected = d; showYearHolidays = false
+            }, onDismiss = { showYearHolidays = false })
+        }
         if (showConverter) {
             DateConverterDialog(
                 initial = selected,
@@ -219,6 +230,8 @@ private fun DayCell(date: JalaliDate, isToday: Boolean, isSelected: Boolean, isH
         color = when {
             isSelected -> scheme.primaryContainer
             hovered -> scheme.surfaceContainerHigh
+            // Workload at a glance: more open tasks, a deeper accent tint.
+            tasks.any { !it.isCompleted } -> lerp(scheme.surfaceContainerLow, scheme.primary, 0.06f * tasks.count { !it.isCompleted }.coerceAtMost(4))
             else -> scheme.surfaceContainerLow
         },
         modifier = Modifier.fillMaxSize()
@@ -295,4 +308,54 @@ private fun DayPanel(state: AppState, date: JalaliDate, today: JalaliDate, tasks
             }
         }
     }
+}
+
+/** Official holidays of a year with how far away each is; a click shows the day. */
+@Composable
+private fun YearHolidaysDialog(today: JalaliDate, onOpen: (JalaliDate) -> Unit, onDismiss: () -> Unit) {
+    var year by remember { mutableStateOf(today.year) }
+    val holidays = remember(year) { Agenda.yearHolidays(year) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { year-- }, enabled = year > today.year - 10) { Icon(Icons.Outlined.ChevronRight, contentDescription = "سال قبل") }
+                Text(fa("تعطیلات رسمی $year"), modifier = Modifier.weight(1f))
+                IconButton(onClick = { year++ }, enabled = year < today.year + 10) { Icon(Icons.Outlined.ChevronLeft, contentDescription = "سال بعد") }
+            }
+        },
+        text = {
+            Column {
+                if (PersianHolidays.isProvisional(year)) {
+                    Text(PersianHolidays.PROVISIONAL_NOTE, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(8.dp))
+                }
+                LazyColumn(Modifier.heightIn(max = 460.dp)) {
+                    items(holidays, key = { it.date.formatNumeric(false) }) { h ->
+                        val diff = h.date.toEpochDay() - today.toEpochDay()
+                        val past = diff < 0
+                        val muted = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().clickable { onOpen(h.date) }.padding(vertical = 8.dp)
+                        ) {
+                            Text(
+                                fa("${h.date.day} ${h.date.getMonthName()}") + " · " + h.date.getDayOfWeekName(),
+                                color = if (past) muted else AppTheme.status.holiday,
+                                style = MaterialTheme.typography.labelLarge,
+                                modifier = Modifier.width(150.dp)
+                            )
+                            Text(h.title, color = if (past) muted else MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                            Text(
+                                when { diff == 0L -> "امروز"; diff == 1L -> "فردا"; past -> "گذشته"; else -> fa("$diff روز") },
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (past) muted else MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("بستن") } }
+    )
 }

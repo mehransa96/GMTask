@@ -61,6 +61,14 @@ class AppState(
     var themeMode by mutableStateOf(ThemeMode.fromId(store.getSetting(KEY_MODE)) ?: ThemeMode.SYSTEM)
         private set
 
+    /** Tasks to finish per day, shown in the report (shared DailyGoal rules). */
+    var dailyGoal by mutableStateOf(store.getSetting(KEY_DAILY_GOAL)?.toIntOrNull()?.coerceIn(com.example.util.DailyGoal.RANGE) ?: com.example.util.DailyGoal.DEFAULT)
+        private set
+    fun chooseDailyGoal(goal: Int) {
+        dailyGoal = goal.coerceIn(com.example.util.DailyGoal.RANGE)
+        io { store.setSetting(KEY_DAILY_GOAL, dailyGoal.toString()) }
+    }
+
     fun choosePreset(p: ThemePreset) { themePreset = p; io { store.setSetting(KEY_PRESET, p.id) } }
     fun chooseMode(m: ThemeMode) { themeMode = m; io { store.setSetting(KEY_MODE, m.id) } }
 
@@ -115,5 +123,6 @@ class AppState(
     companion object {
         private const val KEY_PRESET = "ui.themePreset"
         private const val KEY_MODE = "ui.themeMode"
+        private const val KEY_DAILY_GOAL = "ui.dailyGoal"
     }
 }

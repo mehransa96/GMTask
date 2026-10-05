@@ -46,6 +46,7 @@ import com.example.calendar.PersianText
 import com.example.util.Agenda
 import com.example.ui.screens.calendar.AGENDA_DAYS
 import com.example.ui.screens.calendar.AgendaList
+import com.example.ui.screens.calendar.YearHolidaysDialog
 import com.example.data.TaskEntity
 import com.example.data.TaskRecurrence
 import com.example.ui.CalendarViewModel
@@ -94,6 +95,7 @@ fun CalendarView(
     var noteDraft by rememberSaveable(selectedDate.formatNumeric(false)) { mutableStateOf(dailyNote?.content.orEmpty()) }
     var showConverter by rememberSaveable { mutableStateOf(false) }
     var isAgenda by rememberSaveable { mutableStateOf(false) }
+    var showYearHolidays by rememberSaveable { mutableStateOf(false) }
     var recurringTaskToDelete by remember { mutableStateOf<TaskEntity?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
@@ -205,14 +207,15 @@ fun CalendarView(
                 visibleYear = date.year
                 visibleMonth = date.month
                 selectDate(date)
-            })
+            }, onShowYear = { showYearHolidays = true })
         } else {
             Spacer(modifier = Modifier.height(8.dp))
             MonthHolidaysCard(
                 month = visibleMonth,
                 holidays = monthHolidays,
                 selectedDay = selectedDate.day.takeIf { selectedDate.year == visibleYear && selectedDate.month == visibleMonth },
-                onSelectDay = { day -> selectDate(JalaliDate(visibleYear, visibleMonth, day)) }
+                onSelectDay = { day -> selectDate(JalaliDate(visibleYear, visibleMonth, day)) },
+                onShowYear = { showYearHolidays = true }
             )
         }
 
@@ -300,6 +303,20 @@ fun CalendarView(
                 recurringTaskToDelete = null
             },
             onDismiss = { recurringTaskToDelete = null }
+        )
+    }
+
+    if (showYearHolidays) {
+        YearHolidaysDialog(
+            today = today,
+            onOpen = { date ->
+                isAgenda = false
+                visibleYear = date.year
+                visibleMonth = date.month
+                selectDate(date)
+                showYearHolidays = false
+            },
+            onDismiss = { showYearHolidays = false }
         )
     }
 

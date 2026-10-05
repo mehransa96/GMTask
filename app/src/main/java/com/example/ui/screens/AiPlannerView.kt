@@ -19,6 +19,8 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.Share
+import com.example.ui.util.shareText
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -49,16 +51,8 @@ import com.example.ui.TaskViewModel
 import com.example.ui.components.AiMemoryDialog
 import com.example.ui.components.TaskEditDialog
 import com.example.ui.components.VoiceToTaskDialog
-import com.example.ui.screens.assistant.ChatStarter
 import com.example.ui.screens.assistant.SecretaryChatTab
 
-/** Conversation starters on the empty chat: what people most often ask a secretary. */
-private val CHAT_STARTERS = listOf(
-    ChatStarter("برنامه ساعت‌به‌ساعت امروزم را بچین", "🚀 برنامه‌ریزی دقیق ساعت‌به‌ساعت امروز"),
-    ChatStarter("کدام کارها فوری و مهم‌ترند؟", "🎯 تحلیل ماتریس آیزنهاور (فوری و مهم)"),
-    ChatStarter("وظایف عقب‌افتاده‌ام را مرور کن", "⚠️ بررسی وظایف معوقه و مدیریت ریسک"),
-    ChatStarter("فردا چه کارهایی دارم؟", "📅 قرارهای فردا و تقویم پیش‌رو")
-)
 
 /**
  * The assistant tab: a single, minimal chat with the secretary. Everything AI-related in the app
@@ -81,6 +75,9 @@ fun AiPlannerView(
     val dailyPulse by viewModel.dailyPulse.collectAsState()
     val isPulseLoading by viewModel.isDailyPulseLoading.collectAsState()
     val allTasks by viewModel.allTasks.collectAsState()
+    val today by viewModel.today.collectAsState()
+    // Suggestions follow the user's tasks ("۳ کار عقب‌افتاده را مرور کن").
+    val starters = remember(allTasks, today) { com.example.ai.ChatStarters.build(allTasks, today) }
 
     var input by rememberSaveable { mutableStateOf("") }
     var taskMode by rememberSaveable { mutableStateOf(false) }
@@ -132,6 +129,14 @@ fun AiPlannerView(
             IconButton(onClick = { showSettings = true }, modifier = Modifier.testTag("btn_ai_settings_dialog")) {
                 Icon(Icons.Outlined.Tune, contentDescription = stringResource(R.string.ai_planner_view_08))
             }
+            if (messages.any { it.role == com.example.ai.ChatRole.USER }) {
+                IconButton(
+                    onClick = { context.shareText(com.example.ai.conversationText(messages), "اشتراک‌گذاری گفتگو") },
+                    modifier = Modifier.testTag("btn_share_conversation")
+                ) {
+                    Icon(Icons.Outlined.Share, contentDescription = "اشتراک‌گذاری کل گفتگو")
+                }
+            }
             IconButton(onClick = { showClearConfirm = true }, modifier = Modifier.testTag("btn_clear_secretary_chat")) {
                 Icon(Icons.Outlined.RestartAlt, contentDescription = stringResource(R.string.ai_planner_view_10))
             }
@@ -142,7 +147,7 @@ fun AiPlannerView(
             messages = messages,
             greeting = greeting,
             isThinking = isThinking,
-            starters = CHAT_STARTERS,
+            starters = starters,
             input = input,
             onInputChange = { input = it },
             onSendMessage = { text ->
@@ -193,7 +198,7 @@ fun AiPlannerView(
                 TextButton(onClick = {
                     assistantViewModel.clearSecretaryChat()
                     showClearConfirm = false
-                }) { Text(stringResource(R.string.ai_planner_view_06)) }
+                }, modifier = Modifier.testTag("btn_confirm_clear_chat")) { Text(stringResource(R.string.ai_planner_view_06)) }
             },
             dismissButton = { TextButton(onClick = { showClearConfirm = false }) { Text(stringResource(R.string.add_task_bottom_sheet_18)) } }
         )

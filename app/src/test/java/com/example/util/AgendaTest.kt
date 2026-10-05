@@ -53,4 +53,13 @@ class AgendaTest {
         assertEquals("امروز", Agenda.dayLabelFa(today, today))
         assertEquals("فردا", Agenda.dayLabelFa(today.plusDays(1), today))
     }
+
+    @Test
+    fun yearHolidaysAreOfficialAndInOrder() {
+        val list = Agenda.yearHolidays(1405)
+        assertTrue(list.size >= 20)
+        assertEquals(list.map { it.date }, list.map { it.date }.sorted())
+        assertTrue(list.any { it.date == JalaliDate(1405, 1, 1) })
+        assertTrue(list.any { it.date == JalaliDate(1405, 8, 22) })
+    }
 }

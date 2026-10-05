@@ -353,13 +353,13 @@ private fun TaskDescriptionBlock(task: TaskEntity, onToggleSubtask: ((Int) -> Un
     }
     Spacer(modifier = Modifier.height(2.dp))
     if (plain.isNotBlank()) {
-        Text(
+        // Links, e-mail addresses and phone numbers in the description can be tapped.
+        LinkifiedText(
             text = plain,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 11.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            maxLines = if (compact) 1 else 2
         )
     }
     if (items.isEmpty()) return

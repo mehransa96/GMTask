@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.testTag
 import com.example.calendar.PersianText
 import com.example.ui.components.DayProgressData
 import com.example.util.PeriodReport
+import com.example.util.DailyGoal
 import com.example.util.ProductivityInsights
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -52,7 +53,18 @@ fun WeeklyReportView(
     val report = remember(allTasks, today, periodDays) { PeriodReport.build(allTasks, today, periodDays) }
     val insights = remember(allTasks, today, periodDays) { ProductivityInsights.build(allTasks, today, periodDays) }
     val context = androidx.compose.ui.platform.LocalContext.current
+    val dailyGoal by viewModel.dailyGoal.collectAsState()
+    val goalStatus = remember(allTasks, today, dailyGoal, periodDays) { DailyGoal.status(allTasks, today, dailyGoal, periodDays) }
     val chartDays = remember(report) {
+        // 90 days are shown as 13 weekly bars; a bar per day would be too thin to read.
+        if (periodDays > 30) return@remember report.days.reversed().chunked(7).reversed().map { week ->
+            val chronological = week.reversed()
+            DayProgressData(
+                PersianText.toPersianDigits(chronological.first().date.let { "${it.day}/${it.month}" }),
+                week.sumOf { it.done },
+                week.sumOf { it.total }
+            )
+        }
         report.days.mapIndexed { index, day ->
             // Seven days get weekday initials; thirty get the day of month every fifth bar.
             val label = when {
@@ -95,21 +107,6 @@ fun WeeklyReportView(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            SingleChoiceSegmentedButtonRow {
-                listOf(7, 30).forEachIndexed { index, days ->
-                    SegmentedButton(
-                        selected = periodDays == days,
-                        onClick = {
-                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                            periodDays = days
-                        },
-                        shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
-                        icon = {},
-                        modifier = Modifier.testTag("report_period_$days"),
-                        label = { Text(PersianText.toPersianDigits("$days روز"), fontSize = 12.sp) }
-                    )
-                }
-            }
             IconButton(
                 onClick = {
                     context.shareText(ProductivityInsights.summaryText(report, insights, periodDays, today), "اشتراک‌گذاری گزارش")
@@ -117,6 +114,23 @@ fun WeeklyReportView(
                 modifier = Modifier.testTag("btn_share_report")
             ) {
                 Icon(Icons.Default.Share, contentDescription = "اشتراک‌گذاری گزارش", tint = MaterialTheme.colorScheme.primary)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            listOf(7, 30, 90).forEachIndexed { index, days ->
+                SegmentedButton(
+                    selected = periodDays == days,
+                    onClick = {
+                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                        periodDays = days
+                    },
+                    shape = SegmentedButtonDefaults.itemShape(index = index, count = 3),
+                    icon = {},
+                    modifier = Modifier.testTag("report_period_$days"),
+                    label = { Text(PersianText.toPersianDigits("$days روز"), fontSize = 12.sp) }
+                )
             }
         }
 
@@ -160,10 +174,19 @@ fun WeeklyReportView(
             )
         }
 
+        Spacer(modifier = Modifier.height(10.dp))
+        DailyGoalCard(
+            status = goalStatus,
+            onChangeGoal = { goal ->
+                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                viewModel.setDailyGoal(goal)
+            }
+        )
+
         Spacer(modifier = Modifier.height(16.dp))
         WeeklyTaskBarChart(
             daysData = chartDays,
-            title = PersianText.toPersianDigits("انجام وظایف در $periodDays روز اخیر")
+            title = PersianText.toPersianDigits(if (periodDays > 30) "انجام وظایف در $periodDays روز اخیر (هفتگی)" else "انجام وظایف در $periodDays روز اخیر")
         )
 
         // One factual line instead of generic advice.
@@ -387,6 +410,64 @@ private fun HabitsCard(insights: ProductivityInsights.Insights) {
                     }
                 }
             }
+        }
+    }
+}
+
+/** The daily target with − / + to change it, today's progress, and how often it was met. */
+@Composable
+private fun DailyGoalCard(status: DailyGoal.Status, onChangeGoal: (Int) -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth().testTag("report_daily_goal")
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("هدف روزانه", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        PersianText.toPersianDigits(
+                            if (status.metToday) "امروز ${status.doneToday} کار؛ به هدف رسیدید" else "امروز ${status.doneToday} از ${status.goal} کار"
+                        ),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (status.metToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag("report_goal_today")
+                    )
+                }
+                IconButton(
+                    onClick = { onChangeGoal(status.goal - 1) },
+                    enabled = status.goal > DailyGoal.RANGE.first,
+                    modifier = Modifier.testTag("btn_goal_minus")
+                ) { Icon(Icons.Default.Remove, contentDescription = "کم کردن هدف") }
+                Text(
+                    PersianText.toPersianDigits(status.goal.toString()),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.testTag("report_goal_value")
+                )
+                IconButton(
+                    onClick = { onChangeGoal(status.goal + 1) },
+                    enabled = status.goal < DailyGoal.RANGE.last,
+                    modifier = Modifier.testTag("btn_goal_plus")
+                ) { Icon(Icons.Default.Add, contentDescription = "افزایش هدف") }
+            }
+            Spacer(Modifier.height(8.dp))
+            AnimatedProgressBar(
+                progress = status.progress,
+                modifier = Modifier.fillMaxWidth(),
+                height = 8.dp,
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                PersianText.toPersianDigits(
+                    "زنجیره هدف: ${status.streak} روز · در ${status.periodDays} روز اخیر ${status.daysMet} روز به هدف رسیدید"
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

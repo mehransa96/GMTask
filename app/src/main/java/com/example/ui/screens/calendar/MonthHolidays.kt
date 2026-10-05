@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -46,7 +47,8 @@ internal fun MonthHolidaysCard(
     month: Int,
     holidays: List<MonthHolidayItem>,
     selectedDay: Int?,
-    onSelectDay: (Int) -> Unit
+    onSelectDay: (Int) -> Unit,
+    onShowYear: () -> Unit
 ) {
     Surface(
         shape = RoundedCornerShape(14.dp),
@@ -68,10 +70,11 @@ internal fun MonthHolidaysCard(
                     )
                 }
                 Text(
-                    text = if (holidays.isNotEmpty()) stringResource(R.string.month_holidays_03, PersianText.toPersianDigits(holidays.size.toString())) else stringResource(R.string.month_holidays_04),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (holidays.isNotEmpty()) HolidayColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.SemiBold
+                    text = "تعطیلات سال ›",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onShowYear).padding(horizontal = 6.dp, vertical = 2.dp).testTag("btn_year_holidays")
                 )
             }
             Spacer(modifier = Modifier.height(6.dp))
@@ -131,7 +134,7 @@ private fun HolidayChip(holiday: MonthHolidayItem, isSelected: Boolean, onClick:
 
 /** "تعطیلی بعدی: ۲۲ آبان، شهادت حضرت فاطمه زهرا (س)، ۴۴ روز دیگر"; tap to open that day. */
 @Composable
-internal fun NextHolidayLine(today: com.example.calendar.JalaliDate, onOpen: (com.example.calendar.JalaliDate) -> Unit) {
+internal fun NextHolidayLine(today: com.example.calendar.JalaliDate, onOpen: (com.example.calendar.JalaliDate) -> Unit, onShowYear: () -> Unit) {
     val next = remember(today) { com.example.calendar.PersianHolidays.nextHoliday(today) } ?: return
     val (date, info) = next
     val days = (date.toEpochDay() - today.toEpochDay()).toInt()
@@ -141,15 +144,24 @@ internal fun NextHolidayLine(today: com.example.calendar.JalaliDate, onOpen: (co
         onClick = { onOpen(date) },
         modifier = Modifier.fillMaxWidth().testTag("calendar_next_holiday")
     ) {
-        Text(
-            text = com.example.calendar.PersianText.toPersianDigits(
-                "تعطیلی بعدی: ${date.day} ${date.getMonthName()}، ${info.title}، ${if (days == 1) "فردا" else "$days روز دیگر"}"
-            ),
-            style = MaterialTheme.typography.labelMedium,
-            color = HolidayColor,
-            maxLines = 1,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = com.example.calendar.PersianText.toPersianDigits(
+                    "تعطیلی بعدی: ${date.day} ${date.getMonthName()}، ${info.title}، ${if (days == 1) "فردا" else "$days روز دیگر"}"
+                ),
+                style = MaterialTheme.typography.labelMedium,
+                color = HolidayColor,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(start = 12.dp, top = 8.dp, bottom = 8.dp)
+            )
+            Text(
+                text = "همه ›",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.clickable(onClick = onShowYear).padding(horizontal = 12.dp, vertical = 8.dp).testTag("btn_year_holidays")
+            )
+        }
     }
 }

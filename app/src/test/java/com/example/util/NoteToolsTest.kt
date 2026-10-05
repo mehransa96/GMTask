@@ -75,4 +75,12 @@ class NoteToolsTest {
         assertEquals(NoteTools.TEMPLATES.size, NoteTools.TEMPLATES.map { it.key }.toSet().size)
         assertTrue(NoteTools.TEMPLATES.all { it.titleFa.isNotBlank() && it.content.isNotBlank() })
     }
+
+    @Test
+    fun exportAllPutsTheNewestDayFirst() {
+        val older = note.copy(title = "قدیمی", dateJalali = "1405/07/01", content = "الف")
+        val text = NoteTools.exportAll(listOf(older, note))
+        assertTrue(text, text.indexOf("جلسه بودجه") < text.indexOf("قدیمی"))
+        assertTrue(text, text.contains("— — —"))
+    }
 }

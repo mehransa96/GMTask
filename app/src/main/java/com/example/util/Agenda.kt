@@ -43,6 +43,15 @@ object Agenda {
         return MonthSummary(total = inMonth.size, done = inMonth.count { it.isCompleted }, busiestDay = busiest)
     }
 
+    data class Holiday(val date: JalaliDate, val title: String)
+
+    /** Official holidays of a Jalali year, in date order (for the calendar's year list). */
+    fun yearHolidays(year: Int): List<Holiday> = (1..12).flatMap { month ->
+        PersianHolidays.getMonthHolidays(year, month)
+            .filter { it.isOfficial }
+            .map { Holiday(JalaliDate(year, month, it.day), it.title) }
+    }
+
     private val DAY_ORDER: Comparator<TaskEntity> =
         compareBy<TaskEntity> { it.isCompleted }
             .thenBy { it.dueTime == null }
