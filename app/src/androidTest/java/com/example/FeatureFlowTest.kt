@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -342,7 +343,8 @@ class FeatureFlowTest {
         val note = runBlocking { repository.getAllNotesSync().single { it.title == title } }
         compose.onNode(tab(MainTab.NOTES)).performClick()
         waitFor(hasTestTag("note_card_${note.id}"))
-        compose.onNodeWithTag("note_card_${note.id}").performClick()
+        // Tap the card's top edge: its middle holds the checklist line, which ticks instead.
+        compose.onNodeWithTag("note_card_${note.id}").performTouchInput { click(androidx.compose.ui.geometry.Offset(centerX, 8f)) }
         waitFor(hasTestTag("note_reader"))
         waitFor(hasText("بخش اول"))
         compose.onNodeWithTag("note_reader_item_1").performClick()
