@@ -194,6 +194,144 @@ class FeatureFlowTest {
         runBlocking { repository.deleteTask(repository.getAllTasksSync().single { it.title == title }) }
     }
 
+    @Test
+    fun quickAddHintFillsDateTimeAndPriorityFromTheTitle() {
+        passWelcomeIfShown()
+        val stamp = System.currentTimeMillis()
+        val today = JalaliCalendar.now()
+        waitFor(hasTestTag("fab_add_task"))
+        compose.onNodeWithTag("fab_add_task").performClick()
+        waitFor(hasTestTag("new_task_title_input"))
+        compose.onNodeWithTag("new_task_title_input").performTextInput("جلسه بودجه $stamp فردا ساعت ۱۰ فوری")
+        waitFor(hasTestTag("quick_add_hint"))
+        compose.onNodeWithTag("quick_add_hint").performClick()
+        compose.onNodeWithTag("save_task_button").performScrollTo().performClick()
+        waitUntil("the parsed task saved") {
+            runBlocking { repository.getAllTasksSync() }.any { it.title == "جلسه بودجه $stamp" }
+        }
+        val saved = runBlocking { repository.getAllTasksSync().single { it.title == "جلسه بودجه $stamp" } }
+        assertEquals(today.plusDays(1).formatNumeric(false), saved.dueDateJalali)
+        assertEquals("10:00", saved.dueTime)
+        assertEquals(com.example.data.TaskPriority.URGENT, saved.priority)
+        runBlocking { repository.deleteTasks(listOf(saved)) }
+    }
+
+    @Test
+    fun aTaskIsDuplicatedAndFinishedFromTheFocusTimer() {
+        passWelcomeIfShown()
+        val title = "تمرکز ${System.currentTimeMillis()}"
+        runBlocking { repository.saveTask(TaskEntity(title = title, dueDateJalali = JalaliCalendar.now().formatNumeric(false))) }
+        val task = runBlocking { repository.getAllTasksSync().single { it.title == title } }
+
+        waitFor(hasTestTag("task_card_${task.id}"))
+        compose.onNodeWithTag("task_card_${task.id}").performClick()
+        waitFor(hasTestTag("task_edit_menu"))
+        compose.onNodeWithTag("task_edit_menu").performClick()
+        waitFor(hasTestTag("menu_duplicate_task"))
+        compose.onNodeWithTag("menu_duplicate_task").performClick()
+        waitUntil("the copy saved") { runBlocking { repository.getAllTasksSync() }.any { it.title == "$title (کپی)" } }
+
+        // The copy opens in the editor; start a focus session on it and finish the task there.
+        waitFor(hasTestTag("task_edit_menu"))
+        compose.onNodeWithTag("task_edit_menu").performClick()
+        waitFor(hasTestTag("menu_focus_task"))
+        compose.onNodeWithTag("menu_focus_task").performClick()
+        waitFor(hasTestTag("focus_timer_dialog"))
+        compose.onNodeWithTag("focus_start").performClick()
+        waitFor(hasTestTag("focus_pause"))
+        compose.onNodeWithTag("focus_pause").performClick()
+        waitFor(hasTestTag("focus_start"))
+        compose.onNodeWithTag("focus_mark_done").performClick()
+        waitUntil("the copy completed") {
+            runBlocking { repository.getAllTasksSync() }.single { it.title == "$title (کپی)" }.isCompleted
+        }
+        assertTrue(!runBlocking { repository.getAllTasksSync().single { it.title == title } }.isCompleted)
+        runBlocking { repository.deleteTasks(repository.getAllTasksSync().filter { it.title.startsWith(title) }) }
+    }
+
+    @Test
+    fun calendarAgendaListsTheComingDays() {
+        passWelcomeIfShown()
+        val stamp = System.currentTimeMillis()
+        val today = JalaliCalendar.now()
+        val title = "دستور کار $stamp"
+        runBlocking {
+            repository.saveTask(TaskEntity(title = title, dueDateJalali = today.plusDays(1).formatNumeric(false)))
+            repository.saveTask(TaskEntity(title = "امروز $stamp", dueDateJalali = today.formatNumeric(false)))
+        }
+        compose.onNode(tab(MainTab.CALENDAR)).performClick()
+        // The month header counts this month's tasks.
+        waitFor(hasTestTag("calendar_month_summary"))
+        compose.onNodeWithTag("calendar_mode_agenda").performClick()
+        waitFor(hasTestTag("calendar_agenda"))
+        waitFor(hasTestTag("agenda_day_${today.plusDays(1).formatNumeric(false)}"))
+        waitFor(hasText(title))
+        compose.onNodeWithTag("calendar_mode_month").performClick()
+        waitFor(hasTestTag("calendar_day_15"))
+        runBlocking { repository.deleteTasks(repository.getAllTasksSync().filter { it.title.endsWith("$stamp") }) }
+    }
+
+    @Test
+    fun noteTemplatesFillTheEditorAndChecklistsBecomeTasks() {
+        passWelcomeIfShown()
+        val stamp = System.currentTimeMillis()
+        val title = "تبدیل $stamp"
+        runBlocking {
+            repository.saveNote(NoteEntity(title = title, dateJalali = JalaliCalendar.now().formatNumeric(false), content = "- [ ] الف $stamp\n- [x] ب $stamp\n- [ ] ج $stamp"))
+        }
+        val note = runBlocking { repository.getAllNotesSync().single { it.title == title } }
+
+        compose.onNode(tab(MainTab.NOTES)).performClick()
+        // A new note from the meeting template.
+        waitFor(hasTestTag("add_note_fab"))
+        compose.onNodeWithTag("add_note_fab").performClick()
+        waitFor(hasTestTag("note_template_meeting"))
+        compose.onNodeWithTag("note_template_meeting").performClick()
+        waitFor(hasTestTag("note_word_count"), unmerged = true)
+        compose.onNodeWithTag("save_note_button").performClick()
+        val template = com.example.util.NoteTools.TEMPLATES.single { it.key == "meeting" }
+        waitUntil("the template note saved") {
+            runBlocking { repository.getAllNotesSync() }.any { it.content == template.content.trim() && it.title == template.noteTitle }
+        }
+
+        // Open checklist items of another note become tasks on its day.
+        waitFor(hasTestTag("note_menu_${note.id}"))
+        compose.onNodeWithTag("note_menu_${note.id}").performClick()
+        waitFor(hasTestTag("note_to_tasks_${note.id}"))
+        compose.onNodeWithTag("note_to_tasks_${note.id}").performClick()
+        waitUntil("the open items became tasks") {
+            runBlocking { repository.getAllTasksSync() }.map { it.title }.containsAll(listOf("الف $stamp", "ج $stamp"))
+        }
+        assertTrue(runBlocking { repository.getAllTasksSync() }.none { it.title == "ب $stamp" })
+
+        runBlocking {
+            repository.deleteTasks(repository.getAllTasksSync().filter { it.title.endsWith("$stamp") })
+            repository.getAllNotesSync().filter { it.title == title || it.content == template.content.trim() }.forEach { repository.deleteNote(it) }
+        }
+    }
+
+    @Test
+    fun reportShowsWorkHabits() {
+        passWelcomeIfShown()
+        val title = "عادت ${System.currentTimeMillis()}"
+        runBlocking {
+            repository.saveTask(
+                TaskEntity(
+                    title = title,
+                    dueDateJalali = JalaliCalendar.now().formatNumeric(false),
+                    isCompleted = true,
+                    completedTimestamp = System.currentTimeMillis()
+                )
+            )
+        }
+        compose.onNode(tab(MainTab.WEEKLY_REPORT)).performClick()
+        waitFor(hasTestTag("report_habits"))
+        waitFor(hasTestTag("report_on_time"), unmerged = true)
+        waitFor(hasTestTag("report_best_slot"), unmerged = true)
+        compose.onAllNodes(hasTestTag("btn_share_report")).assertCountEquals(1)
+        runBlocking { repository.deleteTasks(repository.getAllTasksSync().filter { it.title == title }) }
+    }
+
     private fun collectTags(node: androidx.compose.ui.semantics.SemanticsNode): List<String> =
         listOfNotNull(node.config.getOrNull(SemanticsProperties.TestTag)) +
             node.children.flatMap { collectTags(it) }

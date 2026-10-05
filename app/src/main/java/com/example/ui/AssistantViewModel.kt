@@ -402,4 +402,12 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
         const val VOICE_CHAT_SYSTEM_PROMPT =
             "شما دستیار گفتاری برنامهٔ GMTask هستید. به فارسی روان، کوتاه (حداکثر چند جمله) و بدون قالب‌بندی مارک‌داون پاسخ دهید، چون پاسخ بلند خوانده می‌شود."
     }
+
+    /** Keeps an assistant reply in the notes, dated today. */
+    fun saveReplyAsNote(reply: String, onSaved: () -> Unit) {
+        viewModelScope.launch {
+            repository.saveNote(com.example.util.NoteTools.fromAssistantReply(reply, today.value))
+            onSaved()
+        }
+    }
 }

@@ -17,6 +17,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.FileCopy
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
@@ -67,7 +69,16 @@ import com.example.util.TaskTimeInput
 
 /** Side-pane editor for a new (id 0) or existing task. Ctrl+Enter or Ctrl+S saves, Esc closes. */
 @Composable
-fun TaskEditor(task: TaskEntity, onSave: (edit: (TaskEntity) -> TaskEntity) -> Unit, onDelete: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
+fun TaskEditor(
+    task: TaskEntity,
+    onSave: (edit: (TaskEntity) -> TaskEntity) -> Unit,
+    onDelete: () -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+    /** Saves an open copy of the task (existing tasks only). */
+    onDuplicate: (() -> Unit)? = null
+) {
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     var title by remember(task.id, task.syncId) { mutableStateOf(task.title) }
     var description by remember(task.id, task.syncId) { mutableStateOf(task.description) }
     var date by remember(task.id, task.syncId) { mutableStateOf(JalaliDate.parse(task.dueDateJalali) ?: JalaliCalendar.now()) }
@@ -129,6 +140,14 @@ fun TaskEditor(task: TaskEntity, onSave: (edit: (TaskEntity) -> TaskEntity) -> U
         Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(if (task.id == 0L) "وظیفه جدید" else "ویرایش وظیفه", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                if (task.id != 0L) {
+                    IconButton(onClick = {
+                        clipboard.setText(androidx.compose.ui.text.AnnotatedString(com.example.util.TaskActions.shareText(task, JalaliCalendar.now())))
+                    }) { Icon(Icons.Outlined.ContentCopy, contentDescription = "کپی متن وظیفه") }
+                    if (onDuplicate != null) {
+                        IconButton(onClick = onDuplicate) { Icon(Icons.Outlined.FileCopy, contentDescription = "تکثیر وظیفه") }
+                    }
+                }
                 IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, contentDescription = "بستن (Esc)") }
             }
             Spacer(Modifier.height(16.dp))
@@ -260,6 +279,7 @@ fun DateField(date: JalaliDate, onChange: (JalaliDate) -> Unit) {
         }
         TextButton(onClick = { onChange(today) }) { Text("امروز") }
         TextButton(onClick = { onChange(today.plusDays(1)) }) { Text("فردا") }
+        TextButton(onClick = { onChange(today.plusDays(7)) }) { Text("هفته بعد") }
     }
 }
 

@@ -71,6 +71,7 @@ fun AiPlannerView(
     assistantViewModel: AssistantViewModel,
     modifier: Modifier = Modifier
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val messages by assistantViewModel.secretaryMessages.collectAsState()
     val greeting by assistantViewModel.secretaryGreeting.collectAsState()
     val isThinking by assistantViewModel.isSecretaryThinking.collectAsState()
@@ -164,6 +165,11 @@ fun AiPlannerView(
             isPulseLoading = isPulseLoading,
             onRefreshPulse = viewModel::refreshDailyPulse,
             onOpenTask = { id -> editingTask = allTasks.firstOrNull { it.id == id } },
+            onSaveAsNote = { reply ->
+                assistantViewModel.saveReplyAsNote(reply) {
+                    android.widget.Toast.makeText(context, "در یادداشت‌ها ذخیره شد", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            },
             modifier = Modifier.weight(1f)
         )
     }

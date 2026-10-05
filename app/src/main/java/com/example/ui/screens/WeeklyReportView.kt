@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.testTag
 import com.example.calendar.PersianText
 import com.example.ui.components.DayProgressData
 import com.example.util.PeriodReport
+import com.example.util.ProductivityInsights
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -49,6 +50,8 @@ fun WeeklyReportView(
     val today by viewModel.today.collectAsState()
     var periodDays by rememberSaveable { mutableIntStateOf(7) }
     val report = remember(allTasks, today, periodDays) { PeriodReport.build(allTasks, today, periodDays) }
+    val insights = remember(allTasks, today, periodDays) { ProductivityInsights.build(allTasks, today, periodDays) }
+    val context = androidx.compose.ui.platform.LocalContext.current
     val chartDays = remember(report) {
         report.days.mapIndexed { index, day ->
             // Seven days get weekday initials; thirty get the day of month every fifth bar.
@@ -107,6 +110,14 @@ fun WeeklyReportView(
                         label = { Text(PersianText.toPersianDigits("$days روز"), fontSize = 12.sp) }
                     )
                 }
+            }
+            IconButton(
+                onClick = {
+                    context.shareText(ProductivityInsights.summaryText(report, insights, periodDays, today), "اشتراک‌گذاری گزارش")
+                },
+                modifier = Modifier.testTag("btn_share_report")
+            ) {
+                Icon(Icons.Default.Share, contentDescription = "اشتراک‌گذاری گزارش", tint = MaterialTheme.colorScheme.primary)
             }
         }
 
@@ -170,6 +181,11 @@ fun WeeklyReportView(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth().testTag("report_insight")
         )
+
+        if (insights.onTimeRate != null || insights.bestSlot != null) {
+            Spacer(modifier = Modifier.height(16.dp))
+            HabitsCard(insights)
+        }
 
         // Category Breakdown Card
         if (categoryStats.isNotEmpty()) {
@@ -308,6 +324,77 @@ private fun KpiCard(label: String, value: String, accent: Color, modifier: Modif
             Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = accent)
             if (detail != null) {
                 Text(detail, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/** On-time rate and the parts of the day when tasks get done. */
+@Composable
+private fun HabitsCard(insights: ProductivityInsights.Insights) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 1.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+        modifier = Modifier.fillMaxWidth().testTag("report_habits")
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text("عادت‌های کاری", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            insights.onTimeRate?.let { rate ->
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        PersianText.toPersianDigits("$rate٪"),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = if (rate >= 70) LowEmerald else MediumAmber,
+                        modifier = Modifier.testTag("report_on_time")
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Column {
+                        Text("انجام به‌موقع", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            PersianText.toPersianDigits("${insights.onTime} به‌موقع · ${insights.late} با تأخیر"),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            if (insights.bestSlot != null) {
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    "پربازده‌ترین زمان: ${insights.bestSlot.titleFa}",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.testTag("report_best_slot")
+                )
+                Spacer(Modifier.height(8.dp))
+                val max = insights.slots.values.max().coerceAtLeast(1)
+                insights.slots.forEach { (slot, count) ->
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 3.dp)) {
+                        Text(slot.titleFa, style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(36.dp))
+                        Text(
+                            slot.hoursFa,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.width(56.dp)
+                        )
+                        AnimatedProgressBar(
+                            progress = count.toFloat() / max,
+                            modifier = Modifier.weight(1f),
+                            height = 8.dp,
+                            color = if (slot == insights.bestSlot) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
+                            trackColor = MaterialTheme.colorScheme.surfaceVariant
+                        )
+                        Text(
+                            PersianText.toPersianDigits(count.toString()),
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.width(28.dp).padding(start = 6.dp)
+                        )
+                    }
+                }
             }
         }
     }

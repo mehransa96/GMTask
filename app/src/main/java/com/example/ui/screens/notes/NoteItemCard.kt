@@ -59,6 +59,10 @@ internal fun NoteItemCard(
     onCopy: () -> Unit,
     onTagClick: (String) -> Unit,
     onTogglePin: () -> Unit = {},
+    onShare: (() -> Unit)? = null,
+    onDuplicate: (() -> Unit)? = null,
+    /** Turns the note's open checklist items (or the note itself) into tasks. */
+    onConvertToTasks: (() -> Unit)? = null,
     onToggleChecklistItem: (lineIndex: Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -181,6 +185,30 @@ internal fun NoteItemCard(
                             leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null) },
                             onClick = { menuOpen = false; onCopy() }
                         )
+                        if (onConvertToTasks != null) {
+                            DropdownMenuItem(
+                                text = { Text("تبدیل به وظیفه") },
+                                leadingIcon = { Icon(Icons.Outlined.AddTask, contentDescription = null) },
+                                onClick = { menuOpen = false; onConvertToTasks() },
+                                modifier = Modifier.testTag("note_to_tasks_${note.id}")
+                            )
+                        }
+                        if (onShare != null) {
+                            DropdownMenuItem(
+                                text = { Text("اشتراک‌گذاری") },
+                                leadingIcon = { Icon(Icons.Outlined.Share, contentDescription = null) },
+                                onClick = { menuOpen = false; onShare() },
+                                modifier = Modifier.testTag("note_share_${note.id}")
+                            )
+                        }
+                        if (onDuplicate != null) {
+                            DropdownMenuItem(
+                                text = { Text("تکثیر") },
+                                leadingIcon = { Icon(Icons.Outlined.FileCopy, contentDescription = null) },
+                                onClick = { menuOpen = false; onDuplicate() },
+                                modifier = Modifier.testTag("note_duplicate_${note.id}")
+                            )
+                        }
                         DropdownMenuItem(
                             text = { Text("حذف", color = MaterialTheme.colorScheme.error) },
                             leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },

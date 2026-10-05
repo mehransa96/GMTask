@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.7.0 — 2026-10-05
+
+Professional tools in every tab (phone and Windows); no database change.
+
+- **Tasks:** typing «جلسه با تیم فردا ساعت ۱۰ فوری» in the add form offers «تشخیص هوشمند:
+  فردا · ۱۰:۰۰ · فوری و حیاتی · کاری»; one tap fills the date, time, priority and category and
+  cleans the title (on-device, nothing leaves the phone). The edit form shows the date in words
+  with «امروز / فردا / پس‌فردا / هفته بعد» chips and a ⋮ menu: **focus timer** (15/25/50-minute
+  Pomodoro on wall-clock time that keeps the screen on, pause/resume, «انجام شد» ticks the
+  task), **duplicate** (an open copy that opens for editing) and **share** as readable text.
+  Windows: copy as text, duplicate, «هفته بعد» in the date field.
+- **Calendar:** «ماه | برنامه» switch: the agenda lists today and every day of the next 30
+  that has a task or an official holiday, tasks open first by time, with add per day. The month
+  header counts the month's tasks, done and open. Same on Windows.
+- **Notes:** templates for an empty note (صورت‌جلسه، روزنوشت، ایده، فهرست خرید، برنامه هفته);
+  word and character count; card menu: **turn into tasks** (each open checklist item, or the
+  note itself, becomes a task on the note's day), **share**, **duplicate**. Windows: the same in
+  the note editor (copy as text).
+- **Reports:** «عادت‌های کاری»: on-time rate (done by the due day vs late) and the most
+  productive part of the day (morning / noon / evening / night bars); share the report as text
+  (Windows: copy the summary).
+- **Assistant:** share a reply, or save it to the notes (titled by its first line, tagged
+  «دستیار»).
+
 ## 1.6.0 — 2026-10-02
 
 - **Tasks:** one filter row instead of three — status and sort open small menus (all four sort

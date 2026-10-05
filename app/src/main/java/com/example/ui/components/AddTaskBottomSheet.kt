@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import com.example.ai.QuickAddDetector
+
 import android.app.TimePickerDialog
 import androidx.compose.animation.*
 import androidx.compose.foundation.BorderStroke
@@ -37,6 +39,42 @@ import com.example.ui.util.pressScaleEffect
 import java.util.Locale
 import androidx.compose.ui.res.stringResource
 import com.example.R
+
+/** "تشخیص هوشمند: فردا · ۱۰:۰۰ · فوری" with an apply action. */
+@Composable
+private fun QuickAddHint(summary: String, onApply: () -> Unit) {
+    Surface(
+        onClick = onApply,
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp).testTag("quick_add_hint")
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+        ) {
+            Icon(
+                Icons.Default.AutoAwesome,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                "تشخیص هوشمند: $summary",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                "اعمال",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onTertiaryContainer
+            )
+        }
+    }
+}
 
 /**
  * Modal Bottom Sheet for quickly creating a new task,
@@ -202,6 +240,23 @@ fun AddTaskBottomSheet(
                     .fillMaxWidth()
                     .testTag("new_task_title_input")
             )
+
+            // On-device reading of "فردا ساعت ۱۰ فوری" in the title, applied in one tap.
+            val detection = remember(title, selectedDate) { QuickAddDetector.detect(title, today, selectedDate) }
+            androidx.compose.animation.AnimatedVisibility(visible = detection != null) {
+                detection?.let { found ->
+                    QuickAddHint(
+                        summary = found.summaryFa(today),
+                        onApply = {
+                            title = found.title
+                            found.date?.let { selectedDate = it }
+                            found.time?.let { selectedTime = it; hasTime = true }
+                            found.priority?.let { selectedPriority = it }
+                            found.category?.let { selectedCategory = it }
+                        }
+                    )
+                }
+            }
 
             Spacer(modifier = Modifier.height(8.dp))
 

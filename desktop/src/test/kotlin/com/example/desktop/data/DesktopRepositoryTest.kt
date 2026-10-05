@@ -270,4 +270,20 @@ class DesktopRepositoryTest {
         repo.rescheduleTasks(listOf(moved), "1405/07/01")
         assertEquals("1405/07/01", store.taskById(id)!!.dueDateJalali)
     }
+
+    @Test
+    fun duplicateAndNoteToTasksAreNewSyncedRows() {
+        val id = repo.saveTask(TaskEntity(title = "گزارش", dueDateJalali = "1405/07/10", isCompleted = true, completedTimestamp = 1))
+        val original = store.taskById(id)!!
+        val copyId = repo.saveTask(com.example.util.TaskActions.duplicate(original))
+        val copy = store.taskById(copyId)!!
+        assertTrue(copyId != id)
+        assertEquals("گزارش (کپی)", copy.title)
+        assertTrue(!copy.isCompleted && copy.isDirty && copy.syncId != original.syncId)
+
+        val note = com.example.data.NoteEntity(title = "جلسه", dateJalali = "1405/07/12", content = "- [ ] الف\n- [x] ب\n- [ ] ج")
+        com.example.util.NoteTools.toTasks(note).forEach { repo.saveTask(it) }
+        val fromNote = store.allTasks().filter { it.dueDateJalali == "1405/07/12" }.map { it.title }.sorted()
+        assertEquals(listOf("الف", "ج"), fromNote)
+    }
 }

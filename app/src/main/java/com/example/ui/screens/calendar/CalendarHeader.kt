@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,7 +44,7 @@ import androidx.compose.ui.res.stringResource
 import com.example.R
 
 @Composable
-internal fun CalendarBrandHeader(onOpenConverter: () -> Unit) {
+internal fun CalendarBrandHeader(isAgenda: Boolean, onToggleAgenda: () -> Unit, onOpenConverter: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -55,12 +56,17 @@ internal fun CalendarBrandHeader(onOpenConverter: () -> Unit) {
                     Text("GM", fontSize = 11.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onPrimary)
                 }
             }
-            Text(
-                text = stringResource(R.string.calendar_header_01),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.ExtraBold,
+            // Month grid ⇄ agenda list (the tab itself is already labelled «تقویم»).
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
                 modifier = Modifier.semantics { heading() }
-            )
+            ) {
+                Row(modifier = Modifier.padding(2.dp)) {
+                    ModeSegment("ماه", selected = !isAgenda, tag = "calendar_mode_month") { if (isAgenda) onToggleAgenda() }
+                    ModeSegment("برنامه", selected = isAgenda, tag = "calendar_mode_agenda") { if (!isAgenda) onToggleAgenda() }
+                }
+            }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             FilledTonalButton(
@@ -86,6 +92,8 @@ internal fun MonthSelector(
     year: Int,
     month: Int,
     holidayCount: Int,
+    /** "۱۲ وظیفه · ۵ انجام‌شده", or null for a month without tasks. */
+    summary: String?,
     showTodayButton: Boolean,
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
@@ -120,6 +128,15 @@ internal fun MonthSelector(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.testTag("calendar_gregorian_span")
                     )
+                    if (summary != null) {
+                        Text(
+                            text = summary,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.testTag("calendar_month_summary")
+                        )
+                    }
                 }
                 if (holidayCount > 0) {
                     Surface(
@@ -149,6 +166,25 @@ internal fun MonthSelector(
             IconButton(onClick = onNextMonth, modifier = Modifier.pressScaleEffect(0.92f).testTag("calendar_next_month")) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.persian_date_picker_dialog_05))
             }
+        }
+    }
+}
+
+@Composable
+private fun ModeSegment(label: String, selected: Boolean, tag: String, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(8.dp),
+        color = if (selected) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent,
+        modifier = Modifier.heightIn(min = 32.dp).testTag(tag).semantics { this.selected = selected }
+    ) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+            Text(
+                label,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

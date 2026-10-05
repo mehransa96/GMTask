@@ -203,6 +203,14 @@ fun TasksScreen(state: AppState) {
                         onSave = { edit -> val snapshot = t; state.io { state.repository.saveEdits(snapshot, edit) }; editing = null },
                         onDelete = { state.deleteTasksWithUndo(listOf(t)); editing = null },
                         onClose = { editing = null },
+                        onDuplicate = {
+                            val copy = com.example.util.TaskActions.duplicate(t)
+                            state.io {
+                                val id = state.repository.saveTask(copy)
+                                editing = copy.copy(id = id)
+                                state.notify("کپی وظیفه ساخته شد")
+                            }
+                        },
                         modifier = Modifier.width(420.dp).fillMaxHeight()
                     )
                 }

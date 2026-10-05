@@ -48,6 +48,7 @@ import com.example.ui.components.AuthWelcomeDialog
 import com.example.ui.components.BiometricScreenLock
 import com.example.ui.components.LottieCompletionCelebrationOverlay
 import com.example.ui.components.TaskEditDialog
+import com.example.ui.components.FocusTimerDialog
 import com.example.ui.navigation.AppNavHost
 import com.example.ui.navigation.AppRoute
 import com.example.ui.navigation.AppScreenModels
@@ -116,6 +117,7 @@ class MainActivity : FragmentActivity() {
                 editingTask = task
                 editingTaskId = task.id
             }
+            var focusTask by remember { mutableStateOf<TaskEntity?>(null) }
             fun closeEditor() {
                 editingTaskId = null
                 editingTask = null
@@ -288,7 +290,26 @@ class MainActivity : FragmentActivity() {
                                         onDelete = { toDelete ->
                                             viewModel.deleteTask(toDelete)
                                             closeEditor()
+                                        },
+                                        onDuplicate = { original ->
+                                            closeEditor()
+                                            viewModel.duplicateTask(original) { copy -> openEditor(copy) }
+                                        },
+                                        onStartFocus = { target ->
+                                            closeEditor()
+                                            focusTask = target
                                         }
+                                    )
+                                }
+
+                                focusTask?.let { task ->
+                                    FocusTimerDialog(
+                                        task = task,
+                                        onComplete = { done ->
+                                            viewModel.toggleTaskCompletion(done, true)
+                                            focusTask = null
+                                        },
+                                        onDismiss = { focusTask = null }
                                     )
                                 }
 

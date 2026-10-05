@@ -99,6 +99,14 @@ class AppState(
         offerUndo("یادداشت «${note.title.ifBlank { "بدون عنوان" }}» حذف شد") { io { repository.restoreNote(note) } }
     }
 
+    /** A short confirmation at the bottom of the window. */
+    fun notify(message: String) {
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(message, duration = SnackbarDuration.Short)
+        }
+    }
+
     private fun offerUndo(message: String, undo: () -> Unit) {
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()

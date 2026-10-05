@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -128,6 +129,29 @@ internal fun NoteEditorDialog(
                     }
                 }
 
+                // Templates, offered while the note is still empty.
+                if (content.isBlank()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.AutoMirrored.Outlined.Article, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                        Text("قالب:", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        com.example.util.NoteTools.TEMPLATES.forEach { template ->
+                            AssistChip(
+                                onClick = {
+                                    content = template.content
+                                    if (title.isBlank()) title = template.noteTitle
+                                    tags = com.example.util.Tags.format(com.example.util.Tags.parse(tags) + com.example.util.Tags.parse(template.tags))
+                                },
+                                label = { Text(template.titleFa, fontSize = 12.sp) },
+                                modifier = Modifier.testTag("note_template_${template.key}")
+                            )
+                        }
+                    }
+                }
+
                 // Note Content Field
                 OutlinedTextField(
                     value = content,
@@ -136,6 +160,15 @@ internal fun NoteEditorDialog(
                     placeholder = { Text(stringResource(R.string.note_editor_dialog_06)) },
                     minLines = 4,
                     maxLines = 8,
+                    supportingText = if (content.isNotBlank()) {
+                        {
+                            val (words, chars) = remember(content) { com.example.util.NoteTools.counts(content) }
+                            Text(
+                                com.example.calendar.PersianText.toPersianDigits("$words کلمه · $chars نویسه"),
+                                modifier = Modifier.testTag("note_word_count")
+                            )
+                        }
+                    } else null,
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()

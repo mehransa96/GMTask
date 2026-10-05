@@ -42,6 +42,10 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import com.example.calendar.JalaliDate
 import com.example.calendar.PersianHolidays
+import com.example.calendar.PersianText
+import com.example.util.Agenda
+import com.example.ui.screens.calendar.AGENDA_DAYS
+import com.example.ui.screens.calendar.AgendaList
 import com.example.data.TaskEntity
 import com.example.data.TaskRecurrence
 import com.example.ui.CalendarViewModel
@@ -89,6 +93,7 @@ fun CalendarView(
     // Draft is keyed on the date only, so a sync update of the note does not wipe typing.
     var noteDraft by rememberSaveable(selectedDate.formatNumeric(false)) { mutableStateOf(dailyNote?.content.orEmpty()) }
     var showConverter by rememberSaveable { mutableStateOf(false) }
+    var isAgenda by rememberSaveable { mutableStateOf(false) }
     var recurringTaskToDelete by remember { mutableStateOf<TaskEntity?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
@@ -110,6 +115,10 @@ fun CalendarView(
 
     val monthHolidays = remember(visibleYear, visibleMonth) { PersianHolidays.getMonthHolidays(visibleYear, visibleMonth) }
     val taskSummary = remember(allTasks) { summarizeTasksByDay(allTasks) }
+    val monthSummary = remember(allTasks, visibleYear, visibleMonth) { Agenda.monthSummary(allTasks, visibleYear, visibleMonth) }
+    val agendaDays = remember(allTasks, today, isAgenda) {
+        if (isAgenda) Agenda.build(allTasks, today, AGENDA_DAYS) else emptyList()
+    }
     val selectedHoliday = remember(selectedDate) { PersianHolidays.getHoliday(selectedDate.year, selectedDate.month, selectedDate.day) }
     val isSelectedFriday = remember(selectedDate) { PersianHolidays.isFriday(selectedDate.year, selectedDate.month, selectedDate.day) }
 
@@ -128,13 +137,38 @@ fun CalendarView(
     Box(modifier = modifier.fillMaxSize()) {
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Spacer(modifier = Modifier.height(4.dp))
-        CalendarBrandHeader(onOpenConverter = { showConverter = true })
+        CalendarBrandHeader(
+            isAgenda = isAgenda,
+            onToggleAgenda = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                isAgenda = !isAgenda
+            },
+            onOpenConverter = { showConverter = true }
+        )
         Spacer(modifier = Modifier.height(4.dp))
 
+        if (isAgenda) {
+            AgendaList(
+                days = agendaDays,
+                today = today,
+                onToggle = { task, done -> viewModel.toggleTaskCompletion(task, done) },
+                onEdit = onEditTask,
+                onDelete = { task ->
+                    if (task.recurrence != TaskRecurrence.NONE) recurringTaskToDelete = task else deleteWithUndo(task)
+                },
+                onAddTask = { date ->
+                    calendarViewModel.setSelectedDate(date)
+                    onAddNewTaskWithDate(date)
+                }
+            )
+        } else {
         MonthSelector(
             year = visibleYear,
             month = visibleMonth,
             holidayCount = monthHolidays.size,
+            summary = monthSummary.takeIf { it.total > 0 }?.let {
+                PersianText.toPersianDigits("${it.total} وظیفه · ${it.done} انجام‌شده" + if (it.open > 0) " · ${it.open} باز" else "")
+            },
             showTodayButton = visibleYear != today.year || visibleMonth != today.month,
             onPreviousMonth = { showMonth(-1) },
             onNextMonth = { showMonth(1) },
@@ -247,6 +281,7 @@ fun CalendarView(
                     }
                 }
             }
+        }
         }
     }
 

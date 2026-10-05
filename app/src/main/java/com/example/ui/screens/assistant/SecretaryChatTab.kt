@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.automirrored.outlined.NoteAdd
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -91,6 +92,8 @@ internal fun SecretaryChatTab(
     isPulseLoading: Boolean,
     onRefreshPulse: () -> Unit,
     onOpenTask: (Long) -> Unit,
+    /** Saves an assistant reply in the notes. */
+    onSaveAsNote: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
@@ -123,6 +126,7 @@ internal fun SecretaryChatTab(
                 ChatMessageBubble(
                     message = msg,
                     onSaveTask = { task -> onSaveTask(msg.id, task) },
+                    onSaveAsNote = onSaveAsNote,
                     modifier = Modifier.animateItem()
                 )
             }
@@ -285,7 +289,8 @@ private fun ChatMessageBubble(
     message: AssistantChatMessage,
     onSaveTask: (TaskEntity) -> Unit,
     modifier: Modifier = Modifier,
-    showTime: Boolean = true
+    showTime: Boolean = true,
+    onSaveAsNote: ((String) -> Unit)? = null
 ) {
     val isUser = message.role == ChatRole.USER
     val alignment = if (isUser) Alignment.End else Alignment.Start
@@ -378,6 +383,30 @@ private fun ChatMessageBubble(
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                                         modifier = Modifier.size(14.dp)
                                     )
+                                }
+                                IconButton(
+                                    onClick = { context.shareText(com.example.util.ChatMarkdown.toPlainText(message.content), "اشتراک‌گذاری پاسخ") },
+                                    modifier = Modifier.size(28.dp).testTag("chat_share_${message.id}")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Share,
+                                        contentDescription = "اشتراک‌گذاری پاسخ",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
+                                if (onSaveAsNote != null) {
+                                    IconButton(
+                                        onClick = { onSaveAsNote(message.content) },
+                                        modifier = Modifier.size(28.dp).testTag("chat_save_note_${message.id}")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Outlined.NoteAdd,
+                                            contentDescription = "ذخیره در یادداشت‌ها",
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                    }
                                 }
                             }
                             if (showTime) {

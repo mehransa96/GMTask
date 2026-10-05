@@ -32,6 +32,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.material.icons.automirrored.filled.Sort
 import com.example.util.NoteList
+import com.example.util.NoteTools
 import com.example.util.NoteSortOrder
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
@@ -320,15 +321,22 @@ fun NotesView(
                                 onTagClick = { clickedTag ->
                                     viewModel.setNoteSelectedTag(clickedTag)
                                 },
+                                onShare = { context.shareText(NoteTools.shareText(note), "اشتراک‌گذاری یادداشت") },
+                                onDuplicate = { viewModel.duplicateNote(note) },
+                                onConvertToTasks = {
+                                    viewModel.convertToTasks(note) { count ->
+                                        scope.launch {
+                                            snackbarHostState.currentSnackbarData?.dismiss()
+                                            snackbarHostState.showSnackbar(
+                                                if (count == 0) "موردی برای تبدیل به وظیفه پیدا نشد"
+                                                else PersianText.toPersianDigits("$count وظیفه برای ${JalaliDate.parse(note.dateJalali)?.formatDetailed() ?: note.dateJalali} ساخته شد")
+                                            )
+                                        }
+                                    }
+                                },
                                 onCopy = {
                                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                    val fullText = buildString {
-                                        if (note.title.isNotBlank()) appendLine("📌 ${note.title}")
-                                        appendLine("📅 تاریخ: ${note.dateJalali}")
-                                        if (note.tags.isNotBlank()) appendLine("🏷️ تگ‌ها: ${note.tags}")
-                                        appendLine()
-                                        append(note.content)
-                                    }
+                                    val fullText = NoteTools.shareText(note)
                                     val clip = ClipData.newPlainText(context.getString(R.string.notes_view_03), fullText)
                                     clipboard.setPrimaryClip(clip)
                                     Toast.makeText(context, "یادداشت در کلیپ‌بورد کپی شد", Toast.LENGTH_SHORT).show()

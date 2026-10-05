@@ -34,6 +34,14 @@ import com.example.data.TaskEntity
 import com.example.data.TaskPriority
 import com.example.desktop.AppState
 import com.example.util.PeriodReport
+import com.example.util.ProductivityInsights
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -47,6 +55,8 @@ fun ReportsScreen(state: AppState) {
     var periodDays by remember { mutableStateOf(7) }
     // Same figures as the phone (shared PeriodReport).
     val report = remember(tasks, periodDays) { PeriodReport.build(tasks, today, periodDays) }
+    val insights = remember(tasks, periodDays) { ProductivityInsights.build(tasks, today, periodDays) }
+    val clipboard = LocalClipboardManager.current
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         ScreenHeader("گزارش عملکرد", fa("$periodDays روز اخیر تا ") + fa(today.formatDetailed())) {
@@ -54,6 +64,14 @@ fun ReportsScreen(state: AppState) {
                 listOf(7, 30).forEachIndexed { i, d ->
                     SegmentedButton(periodDays == d, { periodDays = d }, SegmentedButtonDefaults.itemShape(i, 2)) { Text(fa("$d روز")) }
                 }
+            }
+            OutlinedButton(onClick = {
+                clipboard.setText(AnnotatedString(ProductivityInsights.summaryText(report, insights, periodDays, today)))
+                state.notify("خلاصه گزارش کپی شد")
+            }) {
+                Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("کپی خلاصه")
             }
         }
         Row(Modifier.padding(horizontal = 28.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -75,6 +93,24 @@ fun ReportsScreen(state: AppState) {
                 val open = tasks.filter { !it.isCompleted }
                 TaskPriority.entries.sortedByDescending { it.level }.forEach { p ->
                     BreakdownRow(p.titleFa, open.count { it.priority == p }, open.size.coerceAtLeast(1), priorityColor(p))
+                }
+            }
+        }
+        if (insights.onTimeRate != null || insights.bestSlot != null) {
+            Spacer(Modifier.height(16.dp))
+            Row(Modifier.padding(horizontal = 28.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                StatCard(
+                    "انجام به‌موقع", insights.onTimeRate?.let { fa("$it٪") } ?: "–", Color(0xFF059669), Modifier.weight(2f),
+                    detail = fa("${insights.onTime} به‌موقع · ${insights.late} با تأخیر")
+                )
+                SectionCard(
+                    "پربازده‌ترین زمان" + (insights.bestSlot?.let { ": " + it.titleFa } ?: ""),
+                    Modifier.weight(3f)
+                ) {
+                    val max = insights.slots.values.max().coerceAtLeast(1)
+                    insights.slots.forEach { (slot, count) ->
+                        BreakdownRow("${slot.titleFa} (${slot.hoursFa})", count, max, MaterialTheme.colorScheme.primary)
+                    }
                 }
             }
         }
