@@ -61,7 +61,7 @@
     <string name="auth_welcome_dialog_06">ثبت‌نام جدید</string>
     <string name="auth_welcome_dialog_07">ایمیل</string>
     <string name="auth_welcome_dialog_08">کلمه عبور</string>
-    <string name="auth_welcome_dialog_09">حداقل ۶ کاراکتر</string>
+    <string name="auth_welcome_dialog_09">حداقل 6 کاراکتر</string>
     <string name="auth_welcome_dialog_10">بازگشت به سایر روش‌های ورود</string>
     <string name="auth_welcome_dialog_11">شما هر زمان می‌توانید از بخش تنظیمات حساب کاربری خود را مدیریت نمایید.</string>
     <string name="biometric_screen_lock_01">برنامه جهت حفظ حریم خصوصی قفل است</string>
@@ -73,7 +73,7 @@
     <string name="daily_pulse_widget_02">تحلیل مجدد</string>
     <string name="email_auth_dialog_01">نام و نام خانوادگی (اختیاری)</string>
     <string name="email_auth_dialog_02">نشانی ایمیل</string>
-    <string name="email_auth_dialog_03">حداقل ۶ نویسه</string>
+    <string name="email_auth_dialog_03">حداقل 6 نویسه</string>
     <string name="email_auth_dialog_04">تکرار کلمه عبور</string>
     <string name="email_auth_dialog_05">فراموشی کلمه عبور؟</string>
     <string name="email_auth_dialog_06">ادامه به عنوان کاربر مهمان (آفلاین)</string>
@@ -110,7 +110,7 @@
     <string name="persian_date_picker_dialog_03">تایید</string>
     <string name="productivity_heatmap_01">فیلتر نمایش:</string>
     <string name="productivity_heatmap_02">توزیع وظایف در هفته</string>
-    <string name="productivity_heatmap_03">۷ روز × ۷ بازه</string>
+    <string name="productivity_heatmap_03">7 روز × 7 بازه</string>
     <string name="sign_out_dialog_01">خروج از حساب</string>
     <string name="sign_out_dialog_02">داده‌های شما در فضای ابری حساب باقی می‌مانند و با ورود دوباره برمی‌گردند. اگر بعداً با حساب دیگری وارد شوید، داده‌های این حساب از این دستگاه برداشته می‌شوند تا با حساب دیگر مخلوط نشوند.</string>
     <string name="sign_out_dialog_03">وظایف، یادداشت‌ها و گفتگوهای دستیار هوشمند از این دستگاه هم پاک شوند</string>
@@ -129,7 +129,7 @@
     <string name="task_item_card_01">حذف وظیفه</string>
     <string name="voice_to_task_dialog_01">ثبت وظیفه با صدا</string>
     <string name="voice_to_task_dialog_02">صحبت کنید، جزئیات را بررسی و ثبت کنید</string>
-    <string name="weekly_task_bar_chart_01">نمودار انجام وظایف ۷ روز اخیر</string>
+    <string name="weekly_task_bar_chart_01">نمودار انجام وظایف 7 روز اخیر</string>
     <string name="heatmap_cards_01">ساعات اوج فعالیت</string>
     <string name="heatmap_cards_02">بر اساس تاریخ و ساعت وظایف شما</string>
     <string name="heatmap_cards_03">هنوز داده‌ای برای تحلیل نیست</string>
@@ -362,7 +362,7 @@
     <string name="task_edit_dialog_24">ماه</string>
     <string name="task_item_card_09">علامت به عنوان ناتمام</string>
     <string name="task_item_card_10">تکمیل وظیفه</string>
-    <string name="heatmap_cards_15">برای وظایف خود ساعتی بین ۸ صبح تا ۱۰ شب تعیین کنید تا الگوی هفتگی شما اینجا نمایش داده شود.</string>
+    <string name="heatmap_cards_15">برای وظایف خود ساعتی بین 8 صبح تا 10 شب تعیین کنید تا الگوی هفتگی شما اینجا نمایش داده شود.</string>
     <string name="heatmap_cards_16">" %1$s وظیفه ساعت ندارد یا خارج از این بازه است."</string>
     <string name="heatmap_cards_17">اوج فعالیت</string>
     <string name="heatmap_cards_18">پرکار</string>
@@ -375,7 +375,7 @@
     <string name="voice_listening_content_10">در حال گوش دادن...</string>
     <string name="voice_listening_content_11">در حال پردازش گفتار...</string>
     <string name="voice_listening_content_12">برای شروع روی میکروفون بزنید</string>
-    <string name="voice_listening_content_13">مثال: «فردا ساعت ۴ عصر جلسه با تیم فنی، فوری»</string>
+    <string name="voice_listening_content_13">مثال: «فردا ساعت 4 عصر جلسه با تیم فنی، فوری»</string>
     <string name="voice_result_content_15">یادآور روشن</string>
     <string name="voice_result_content_16">یادآور خاموش</string>
     <string name="ai_provider_settings_screen_15">اتصال رسمی به Google Gemini (پشتیبانی از API Key رایگان Google AI Studio یا اشتراک توسعه‌دهنده).</string>

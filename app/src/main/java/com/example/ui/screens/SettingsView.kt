@@ -89,6 +89,7 @@ fun SettingsView(
     val themePreset by viewModel.themePreset.collectAsState()
     val isDark = themeMode.isDark(systemDark = isSystemInDarkTheme())
     val isTwoColumn by viewModel.isTwoColumnLayout.collectAsState()
+    val persianDigits by viewModel.persianDigits.collectAsState()
     val isLockEnabled by viewModel.isBiometricLockEnabled.collectAsState()
     val autoLockTimeoutMinutes by viewModel.autoLockTimeoutMinutes.collectAsState()
     val isSecureScreenEnabled by viewModel.isSecureScreenEnabled.collectAsState()
@@ -187,7 +188,9 @@ fun SettingsView(
                 isTwoColumn = isTwoColumn,
                 fontScale = fontScale,
                 onTwoColumnChange = viewModel::setTwoColumnLayout,
-                onFontScaleChange = viewModel::setFontScale
+                onFontScaleChange = viewModel::setFontScale,
+                persianDigits = persianDigits,
+                onPersianDigitsChange = viewModel::setPersianDigits
             )
 
             SoundSettingsSection(isSoundEnabled = isSoundEnabled, onSoundChange = viewModel::setSoundEffectEnabled)

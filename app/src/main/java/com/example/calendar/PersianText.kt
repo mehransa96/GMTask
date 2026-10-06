@@ -15,7 +15,24 @@ object PersianText {
     private const val PERSIAN_ZERO = '۰'
     private const val ARABIC_ZERO = '٠'
 
-    fun toPersianDigits(input: String): String {
+    /**
+     * Whether numbers on screen use Persian digits (۱۲۳). Off by default: the app shows Latin
+     * digits (123) unless the user turns «ارقام فارسی» on in settings.
+     */
+    @Volatile
+    @JvmStatic
+    var usePersianDigits: Boolean = false
+
+    /**
+     * Digits for display, in the style chosen in settings: Persian when [usePersianDigits] is on,
+     * otherwise Latin (Persian and Arabic-Indic digits are turned into Latin). Every number the
+     * app shows goes through here.
+     */
+    fun toPersianDigits(input: String): String =
+        if (usePersianDigits) persianDigitsAlways(input) else toLatinDigits(input)
+
+    /** Latin digits as Persian digits, whatever the display setting. */
+    fun persianDigitsAlways(input: String): String {
         val sb = StringBuilder(input.length)
         for (ch in input) {
             sb.append(if (ch in '0'..'9') PERSIAN_ZERO + (ch - '0') else ch)

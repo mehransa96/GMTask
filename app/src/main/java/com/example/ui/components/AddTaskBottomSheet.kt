@@ -591,17 +591,17 @@ fun AddTaskBottomSheet(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             listOf(
-                                "صبح (۰۹:۰۰)" to "09:00",
-                                "ظهر (۱۲:۰۰)" to "12:00",
-                                "عصر (۱۶:۰۰)" to "16:00",
-                                "شب (۲۰:۰۰)" to "20:00",
-                                "پایان وقت اداری (۱۴:۳۰)" to "14:30"
+                                "صبح (09:00)" to "09:00",
+                                "ظهر (12:00)" to "12:00",
+                                "عصر (16:00)" to "16:00",
+                                "شب (20:00)" to "20:00",
+                                "پایان وقت اداری (14:30)" to "14:30"
                             ).forEach { (display, rawTime) ->
                                 val isSelected = selectedTime == rawTime
                                 FilterChip(
                                     selected = isSelected,
                                     onClick = { selectedTime = rawTime },
-                                    label = { Text(display, fontSize = 11.5.sp) },
+                                    label = { Text(com.example.calendar.PersianText.toPersianDigits(display), fontSize = 11.5.sp) },
                                     shape = RoundedCornerShape(8.dp),
                                     modifier = Modifier.testTag("chip_time_${rawTime.replace(':', '_')}")
                                 )

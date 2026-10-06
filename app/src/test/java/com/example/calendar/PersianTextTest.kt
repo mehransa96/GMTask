@@ -8,8 +8,21 @@ import org.junit.Test
 class PersianTextTest {
 
     @Test
-    fun digitConversion() {
+    fun displayDigitsAreLatinByDefault() {
+        assertFalse(PersianText.usePersianDigits)
+        assertEquals("1403/07/06", PersianText.toPersianDigits("1403/07/06"))
+        assertEquals("1403/07/06", PersianText.toPersianDigits("۱۴۰۳/۰۷/۰۶"))
+    }
+
+    @Test
+    fun persianDigitSettingConvertsTheOtherWay() = withPersianDigits {
         assertEquals("۱۴۰۳/۰۷/۰۶", PersianText.toPersianDigits("1403/07/06"))
+        assertEquals("۱۴۰۳", PersianText.toPersianDigits("١٤٠٣".let(PersianText::toLatinDigits)))
+    }
+
+    @Test
+    fun digitConversion() {
+        assertEquals("۱۴۰۳/۰۷/۰۶", PersianText.persianDigitsAlways("1403/07/06"))
         assertEquals("1403", PersianText.toLatinDigits("۱۴۰۳"))
         assertEquals("1403", PersianText.toLatinDigits("١٤٠٣"))
     }

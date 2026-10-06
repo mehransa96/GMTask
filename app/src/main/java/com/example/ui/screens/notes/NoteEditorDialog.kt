@@ -156,18 +156,26 @@ internal fun NoteEditorDialog(
                 // Note Content Field
                 OutlinedTextField(
                     value = content,
-                    onValueChange = { content = it },
+                    onValueChange = { content = com.example.util.NoteTools.limitInput(it) },
                     label = { Text(stringResource(R.string.note_editor_dialog_05)) },
                     placeholder = { Text(stringResource(R.string.note_editor_dialog_06)) },
-                    minLines = 4,
-                    maxLines = 8,
+                    // No length limit; long text scrolls inside the field.
+                    minLines = 6,
+                    maxLines = 14,
                     supportingText = if (content.isNotBlank()) {
                         {
                             val (words, chars) = remember(content) { com.example.util.NoteTools.counts(content) }
-                            Text(
-                                com.example.calendar.PersianText.toPersianDigits("$words کلمه · $chars نویسه"),
-                                modifier = Modifier.testTag("note_word_count")
-                            )
+                            val tooBig = remember(content) { !com.example.sync.SyncLimits.fitsInCloud(com.example.data.NoteEntity(dateJalali = "", content = content)) }
+                            Column {
+                                Text(
+                                    com.example.calendar.PersianText.toPersianDigits(
+                                        "$words کلمه · $chars نویسه" + if (com.example.util.NoteTools.nearLimit(content))
+                                            " · ${content.length} از ${com.example.util.NoteTools.MAX_CONTENT_CHARS}" else ""
+                                    ),
+                                    modifier = Modifier.testTag("note_word_count")
+                                )
+                                if (tooBig) Text(com.example.calendar.PersianText.toPersianDigits(TOO_BIG_FOR_CLOUD), color = MaterialTheme.colorScheme.error)
+                            }
                         }
                     } else null,
                     shape = RoundedCornerShape(12.dp),
@@ -261,3 +269,6 @@ internal fun NoteEditorDialog(
         )
     }
 }
+
+/** Shown when a note is over the 1 MB a cloud document can hold. */
+internal const val TOO_BIG_FOR_CLOUD = "این یادداشت بیش از 1 مگابایت است و همگام‌سازی ابری نمی‌شود؛ روی همین دستگاه ذخیره می‌ماند و می‌توانید آن را به‌صورت فایل متنی ذخیره کنید."

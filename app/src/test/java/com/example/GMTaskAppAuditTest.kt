@@ -29,7 +29,9 @@ class GMTaskAppAuditTest {
     fun testJalaliDateFormattingAndParsing() {
         val date = JalaliDate(1403, 7, 6)
         assertEquals("1403/07/06", date.formatNumeric(persianDigits = false))
-        assertEquals("۱۴۰۳/۰۷/۰۶", date.formatNumeric(persianDigits = true))
+        // "persianDigits" means display digits: Latin by default, Persian with the setting on.
+        assertEquals("1403/07/06", date.formatNumeric(persianDigits = true))
+        assertEquals("۱۴۰۳/۰۷/۰۶", com.example.calendar.withPersianDigits { date.formatNumeric(persianDigits = true) })
 
         val parsed = JalaliDate.parse("1403/07/06")
         assertNotNull(parsed)

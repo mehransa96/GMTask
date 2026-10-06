@@ -325,7 +325,7 @@ fun EmailAuthDialog(
                             errorMessage = null
                         },
                         label = { Text(stringResource(R.string.auth_welcome_dialog_08)) },
-                        placeholder = { Text(stringResource(R.string.email_auth_dialog_03)) },
+                        placeholder = { Text(com.example.calendar.PersianText.toPersianDigits(stringResource(R.string.email_auth_dialog_03))) },
                         leadingIcon = { Icon(Icons.Default.VpnKey, contentDescription = null) },
                         trailingIcon = {
                             IconButton(onClick = { isPasswordVisible = !isPasswordVisible }) {

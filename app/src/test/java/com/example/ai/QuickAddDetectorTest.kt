@@ -17,7 +17,7 @@ class QuickAddDetectorTest {
         assertEquals("10:00", d.time)
         assertEquals(TaskPriority.URGENT, d.priority)
         assertEquals("کاری", d.category)
-        assertEquals("فردا · ۱۰:۰۰ · فوری و حیاتی · کاری", d.summaryFa(today))
+        assertEquals("فردا · 10:00 · فوری و حیاتی · کاری", d.summaryFa(today))
     }
 
     @Test

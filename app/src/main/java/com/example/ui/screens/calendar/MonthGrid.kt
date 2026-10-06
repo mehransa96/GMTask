@@ -121,17 +121,12 @@ internal fun MonthGrid(
     onSwipeMonth: (Int) -> Unit = {}
 ) {
     val swipeThreshold = with(androidx.compose.ui.platform.LocalDensity.current) { 64.dp.toPx() }
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     AnimatedContent(
         targetState = year to month,
         transitionSpec = {
             val forward = targetState.first * 12 + targetState.second >= initialState.first * 12 + initialState.second
-            (slideInHorizontally(
-                initialOffsetX = { width -> if (forward) width / 2 else -width / 2 },
-                animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow)
-            ) + fadeIn(tween(220))).togetherWith(
-                slideOutHorizontally(targetOffsetX = { width -> if (forward) -width / 2 else width / 2 }, animationSpec = tween(180)) +
-                    fadeOut(tween(180))
-            )
+            com.example.ui.util.sharedAxisX(forward, rtl)
         },
         label = "calendarMonthGrid",
         // Sized by its rows: the old fixed 240dp scrolling grid cut off the sixth week of

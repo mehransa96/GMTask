@@ -36,6 +36,10 @@ class GMTaskApp : Application() {
         }
         container.syncManager.start()
         container.syncScheduler.schedulePeriodicSync()
+        // Digit style for everything outside the UI too (notifications, widgets).
+        appScope.launch {
+            container.preferences.persianDigits.collect { com.example.calendar.PersianText.usePersianDigits = it }
+        }
         appScope.launch {
             runCatching { container.aiSettingsRepository.migrateLegacyPlaintextKeys() }
                 .onFailure { Log.w(TAG, "API key migration deferred: ${it.javaClass.simpleName}") }

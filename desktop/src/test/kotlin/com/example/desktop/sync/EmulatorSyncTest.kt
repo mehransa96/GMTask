@@ -69,4 +69,27 @@ class EmulatorSyncTest {
         assertEquals("جلسه تیم (ویرایش)", repoA.tasks.value.single { it.id == rootId }.title)
         assertTrue(repoA.notes.value.isEmpty())
     }
+
+    @Test
+    fun longNotesSyncWholeAndAnOversizedOneStaysLocal() {
+        assumeTrue("GMTASK_EMULATOR_HOST not set", host != null)
+        val email = "desktop-${UUID.randomUUID()}@example.com"
+        val (repoA, syncA) = device("long-a")
+        val (repoB, syncB) = device("long-b")
+        assertTrue(syncA.signIn(email, "secret123", createAccount = true).isSuccess)
+        assertTrue(syncB.signIn(email, "secret123", createAccount = false).isSuccess)
+
+        // Fifteen notes of ~760 KB each (~11 MB): over one 10 MiB request, so batches split by size.
+        val book = "یک متن بلند فارسی برای آزمون. ".repeat(13_000)
+        repeat(15) { i -> repoA.saveNote(NoteEntity(title = "کتاب $i", dateJalali = "1405/07/08", content = book)) }
+        // Three-byte characters at full length are over Firestore's 1 MiB document limit.
+        repoA.saveNote(NoteEntity(title = "خیلی بزرگ", dateJalali = "1405/07/08", content = "中".repeat(com.example.util.NoteTools.MAX_CONTENT_CHARS)))
+
+        syncA.syncNow().getOrThrow()
+        syncB.syncNow().getOrThrow()
+        val onB = repoB.notes.value
+        assertEquals(15, onB.size)
+        assertTrue(onB.all { it.content == book })
+        assertTrue(repoA.notes.value.any { it.title == "خیلی بزرگ" })
+    }
 }

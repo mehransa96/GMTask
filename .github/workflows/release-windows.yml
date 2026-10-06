@@ -55,7 +55,10 @@ jobs:
           (cd out && sha256sum * > "GMTask-${RELEASE_TAG}-windows.sha256")
           ls -la out
       - uses: actions/upload-artifact@v4
+        # A full artifact quota must not stop the release: the files go to the release below.
+        continue-on-error: true
         with:
+          retention-days: 3
           name: GMTask-${{ env.RELEASE_TAG }}-windows
           path: out/*
       # Upload the files only; the release text and APK written by release.yml stay untouched
