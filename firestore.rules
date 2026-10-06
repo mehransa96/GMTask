@@ -29,8 +29,9 @@ service cloud.firestore {
         && d.updatedAt is int
         && d.deleted is bool
         && optInt(d, 'schemaVersion')
-        && d.serverUpdatedAt == request.time
-        && request.resource.size() < 64 * 1024;
+        && d.serverUpdatedAt == request.time;
+      // No text-length limit here: notes may be long. Firestore itself rejects a document over
+      // 1 MiB, and the apps keep such an item on the device (SyncLimits).
     }
 
     function validTask() {

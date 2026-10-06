@@ -51,7 +51,7 @@ fun WeeklyTaskBarChart(
                 .padding(16.dp)
         ) {
             Text(
-                text = title ?: stringResource(R.string.weekly_task_bar_chart_01),
+                text = title ?: com.example.calendar.PersianText.toPersianDigits(stringResource(R.string.weekly_task_bar_chart_01)),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -72,12 +72,12 @@ fun WeeklyTaskBarChart(
                     val doneRatio = if (day.totalCount > 0) day.completedCount.toFloat() / day.totalCount else 0f
                     val animatedPlanned by animateFloatAsState(
                         targetValue = plannedRatio,
-                        animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow),
+                        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow),
                         label = "plannedHeight"
                     )
                     val animatedDone by animateFloatAsState(
                         targetValue = doneRatio,
-                        animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow),
+                        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow),
                         label = "doneHeight"
                     )
                     val isToday = index == daysData.lastIndex

@@ -180,9 +180,9 @@ fun TaskEditor(
             Spacer(Modifier.height(12.dp))
             OutlinedTextField(
                 value = time, onValueChange = { time = it },
-                label = { Text("ساعت (مثلاً ۱۴:۳۰) — خالی = تمام روز") }, singleLine = true,
+                label = { Text(com.example.calendar.PersianText.toPersianDigits("ساعت (مثلاً 14:30) — خالی = تمام روز")) }, singleLine = true,
                 isError = timeError,
-                supportingText = if (timeError) ({ Text("ساعت معتبر نیست؛ به شکل ۰۹:۳۰ بنویسید") }) else null,
+                supportingText = if (timeError) ({ Text(com.example.calendar.PersianText.toPersianDigits("ساعت معتبر نیست؛ به شکل 09:30 بنویسید")) }) else null,
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(16.dp))

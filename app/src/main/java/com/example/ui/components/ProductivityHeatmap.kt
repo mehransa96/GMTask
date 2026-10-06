@@ -173,7 +173,7 @@ private fun MatrixHeader(placed: Int, unplaced: Int) {
         }
         Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)) {
             Text(
-                text = stringResource(R.string.productivity_heatmap_03),
+                text = com.example.calendar.PersianText.toPersianDigits(stringResource(R.string.productivity_heatmap_03)),
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary,

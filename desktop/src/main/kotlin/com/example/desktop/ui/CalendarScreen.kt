@@ -135,13 +135,15 @@ fun CalendarScreen(state: AppState) {
                             }
                         }
                         items(day.tasks, key = { "a" + it.syncId }) { t ->
-                            TaskRow(
-                                task = t, today = today, selected = editing?.id == t.id,
-                                onToggle = { state.io { state.repository.setCompleted(t, !t.isCompleted) } },
-                                onOpen = { editing = t },
-                                onDelete = { state.deleteTasksWithUndo(listOf(t)) },
-                                compact = true
-                            )
+                            Box(smoothItem()) {
+                                TaskRow(
+                                    task = t, today = today, selected = editing?.id == t.id,
+                                    onToggle = { state.io { state.repository.setCompleted(t, !t.isCompleted) } },
+                                    onOpen = { editing = t },
+                                    onDelete = { state.deleteTasksWithUndo(listOf(t)) },
+                                    compact = true
+                                )
+                            }
                         }
                     }
                 }
@@ -297,13 +299,15 @@ private fun DayPanel(state: AppState, date: JalaliDate, today: JalaliDate, tasks
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
                 items(tasks.sortedWith(compareBy({ it.isCompleted }, { it.dueTime ?: "99" })), key = { it.syncId }) { t ->
-                    TaskRow(
-                        task = t, today = today, selected = false,
-                        onToggle = { state.io { state.repository.setCompleted(t, !t.isCompleted) } },
-                        onOpen = { onOpen(t) },
-                        onDelete = { state.deleteTasksWithUndo(listOf(t)) },
-                        compact = true
-                    )
+                    Box(smoothItem()) {
+                        TaskRow(
+                            task = t, today = today, selected = false,
+                            onToggle = { state.io { state.repository.setCompleted(t, !t.isCompleted) } },
+                            onOpen = { onOpen(t) },
+                            onDelete = { state.deleteTasksWithUndo(listOf(t)) },
+                            compact = true
+                        )
+                    }
                 }
             }
         }

@@ -39,7 +39,7 @@ object DateConverter {
         val m = parse(month) ?: return Result.Error("ماه را به عدد وارد کنید.")
         val d = parse(day) ?: return Result.Error("روز را به عدد وارد کنید.")
         if (y !in JALALI_YEARS) return Result.Error("سال شمسی باید بین ${JALALI_YEARS.first} و ${JALALI_YEARS.last} باشد.")
-        if (m !in 1..12) return Result.Error("ماه شمسی باید بین ۱ و ۱۲ باشد.")
+        if (m !in 1..12) return Result.Error(com.example.calendar.PersianText.toPersianDigits("ماه شمسی باید بین 1 و 12 باشد."))
         val days = JalaliCalendar.getDaysInMonth(y, m)
         if (d !in 1..days) {
             return Result.Error("${JalaliCalendar.monthName(m)} سال ${PersianText.toPersianDigits(y.toString())} ${PersianText.toPersianDigits(days.toString())} روز دارد.")
@@ -53,7 +53,7 @@ object DateConverter {
         val m = parse(month) ?: return Result.Error("ماه را به عدد وارد کنید.")
         val d = parse(day) ?: return Result.Error("روز را به عدد وارد کنید.")
         if (y !in GREGORIAN_YEARS) return Result.Error("سال میلادی باید بین ${GREGORIAN_YEARS.first} و ${GREGORIAN_YEARS.last} باشد.")
-        if (m !in 1..12) return Result.Error("ماه میلادی باید بین ۱ و ۱۲ باشد.")
+        if (m !in 1..12) return Result.Error(com.example.calendar.PersianText.toPersianDigits("ماه میلادی باید بین 1 و 12 باشد."))
         val gregorian = try {
             LocalDate.of(y, m, d)
         } catch (_: DateTimeException) {

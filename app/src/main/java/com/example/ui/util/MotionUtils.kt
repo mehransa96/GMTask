@@ -68,61 +68,79 @@ object MotionPhysics {
 }
 
 /**
- * Standard AnimatedContent transition for main screen and tab navigation.
- * Silky smooth parallax and soft scale transition tuned for 60Hz and 120Hz displays.
+ * The app's motion system (Material 3): one set of durations and easings, used by every tab.
+ * No overshoot on layout motion — content settles calmly instead of bouncing.
  */
-fun mainTabTransitionSpec(
-    targetIndex: Int = 0,
-    initialIndex: Int = 0
-): ContentTransform {
-    val direction = if (targetIndex >= initialIndex) 1 else -1
-    return (
-        slideInHorizontally(
-            initialOffsetX = { fullWidth -> (fullWidth * 0.18f * direction).toInt() },
-            animationSpec = spring(
-                dampingRatio = 0.86f,
-                stiffness = 360f
-            )
-        ) + fadeIn(
-            animationSpec = tween(durationMillis = 240, easing = MotionPhysics.EmphasizedDecelerate)
-        ) + scaleIn(
-            initialScale = 0.975f,
-            animationSpec = spring(
-                dampingRatio = 0.9f,
-                stiffness = 360f
-            )
-        )
-    ).togetherWith(
-        slideOutHorizontally(
-            targetOffsetX = { fullWidth -> (-fullWidth * 0.18f * direction).toInt() },
-            animationSpec = spring(
-                dampingRatio = 0.9f,
-                stiffness = 380f
-            )
-        ) + fadeOut(
-            animationSpec = tween(durationMillis = 160, easing = MotionPhysics.EmphasizedAccelerate)
-        ) + scaleOut(
-            targetScale = 0.975f,
-            animationSpec = tween(durationMillis = 160)
-        )
-    )
+object Motion {
+    const val SHORT = 90
+    const val MEDIUM = 210
+    const val LONG = 300
+
+    /** Spring for items moving to a new place in a list: quick, critically damped. */
+    fun <T> placement(visibilityThreshold: T? = null): SpringSpec<T> =
+        spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = visibilityThreshold)
 }
 
 /**
- * Sub-tab transition spec (e.g., inside AI Planner, Filters, or Calendars).
+ * Fade through: switching between top-level destinations (bottom-bar tabs, whole content
+ * states). The old content fades out quickly, then the new one fades and grows in slightly.
  */
-fun subTabTransitionSpec(): ContentTransform {
-    return (
-        fadeIn(animationSpec = tween(200, easing = MotionPhysics.EmphasizedDecelerate)) +
-        slideInHorizontally(
-            initialOffsetX = { 32 },
-            animationSpec = spring(dampingRatio = 0.82f, stiffness = 420f)
-        ) + scaleIn(initialScale = 0.98f, animationSpec = tween(180))
-    ).togetherWith(
-        fadeOut(animationSpec = tween(140, easing = MotionPhysics.EmphasizedAccelerate)) +
-        slideOutHorizontally(targetOffsetX = { -32 }, animationSpec = tween(140))
-    )
+fun fadeThrough(): ContentTransform =
+    (fadeIn(tween(Motion.MEDIUM, delayMillis = Motion.SHORT, easing = MotionPhysics.EmphasizedDecelerate)) +
+        scaleIn(initialScale = 0.96f, animationSpec = tween(Motion.MEDIUM, delayMillis = Motion.SHORT, easing = MotionPhysics.EmphasizedDecelerate)))
+        .togetherWith(fadeOut(tween(Motion.SHORT, easing = MotionPhysics.EmphasizedAccelerate)))
+
+/**
+ * Shared axis (Z): opening a screen on top of a tab (settings) and coming back from it.
+ * Forward grows in from slightly smaller; back shrinks away.
+ */
+fun sharedAxisZ(forward: Boolean): ContentTransform {
+    val enterScale = if (forward) 0.92f else 1.06f
+    val exitScale = if (forward) 1.06f else 0.92f
+    return (fadeIn(tween(Motion.MEDIUM, delayMillis = Motion.SHORT, easing = MotionPhysics.EmphasizedDecelerate)) +
+        scaleIn(initialScale = enterScale, animationSpec = tween(Motion.LONG, easing = MotionPhysics.EmphasizedEasing)))
+        .togetherWith(
+            fadeOut(tween(Motion.SHORT, easing = MotionPhysics.EmphasizedAccelerate)) +
+                scaleOut(targetScale = exitScale, animationSpec = tween(Motion.LONG, easing = MotionPhysics.EmphasizedEasing))
+        )
 }
+
+/**
+ * Shared axis (X): moving to the next or previous item of a sequence (months, days). [forward]
+ * means "later"; in a right-to-left layout later content comes in from the left.
+ */
+fun sharedAxisX(forward: Boolean, rtl: Boolean): ContentTransform {
+    val sign = (if (forward) 1 else -1) * (if (rtl) -1 else 1)
+    return (slideInHorizontally(tween(Motion.LONG, easing = MotionPhysics.EmphasizedEasing)) { width -> sign * width / 8 } +
+        fadeIn(tween(Motion.MEDIUM, delayMillis = Motion.SHORT, easing = MotionPhysics.EmphasizedDecelerate)))
+        .togetherWith(
+            slideOutHorizontally(tween(Motion.LONG, easing = MotionPhysics.EmphasizedEasing)) { width -> -sign * width / 8 } +
+                fadeOut(tween(Motion.SHORT, easing = MotionPhysics.EmphasizedAccelerate))
+        )
+}
+
+/** Kept for existing callers: tab switches now fade through. */
+@Suppress("UNUSED_PARAMETER")
+fun mainTabTransitionSpec(targetIndex: Int = 0, initialIndex: Int = 0): ContentTransform = fadeThrough()
+
+/** Sub-tab transition (inside a tab): a quick fade through. */
+fun subTabTransitionSpec(): ContentTransform = fadeThrough()
+
+/** Item animation for lazy lists: fade in, glide to a new place, fade out. */
+fun androidx.compose.foundation.lazy.LazyItemScope.smoothItem(modifier: Modifier = Modifier): Modifier =
+    modifier.animateItem(
+        fadeInSpec = tween(Motion.MEDIUM, easing = MotionPhysics.EmphasizedDecelerate),
+        placementSpec = Motion.placement(IntOffset.VisibilityThreshold),
+        fadeOutSpec = tween(Motion.SHORT, easing = MotionPhysics.EmphasizedAccelerate)
+    )
+
+/** [smoothItem] for lazy grids. */
+fun androidx.compose.foundation.lazy.grid.LazyGridItemScope.smoothItem(modifier: Modifier = Modifier): Modifier =
+    modifier.animateItem(
+        fadeInSpec = tween(Motion.MEDIUM, easing = MotionPhysics.EmphasizedDecelerate),
+        placementSpec = Motion.placement(IntOffset.VisibilityThreshold),
+        fadeOutSpec = tween(Motion.SHORT, easing = MotionPhysics.EmphasizedAccelerate)
+    )
 
 /**
  * Press-down bouncy tactile feedback modifier for buttons, cards, and list items.
@@ -135,10 +153,7 @@ fun Modifier.bouncyClickable(
     var isPressed by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
         targetValue = if (isPressed && enabled) scaleDownFactor else 1.0f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium
-        ),
+        animationSpec = spring(dampingRatio = 0.8f, stiffness = 700f),
         label = "bouncyClickScale"
     )
 
@@ -190,20 +205,14 @@ fun Modifier.staggeredEntrance(
     )
 
     val offsetY by animateFloatAsState(
-        targetValue = if (isAnimated) 0f else 32f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioLowBouncy,
-            stiffness = Spring.StiffnessMediumLow
-        ),
+        targetValue = if (isAnimated) 0f else 24f,
+        animationSpec = tween(Motion.LONG + 50, easing = MotionPhysics.EmphasizedDecelerate),
         label = "staggeredOffsetY"
     )
 
     val scale by animateFloatAsState(
-        targetValue = if (isAnimated) 1f else 0.94f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMediumLow
-        ),
+        targetValue = if (isAnimated) 1f else 0.97f,
+        animationSpec = tween(Motion.LONG + 50, easing = MotionPhysics.EmphasizedDecelerate),
         label = "staggeredScale"
     )
 
@@ -326,12 +335,10 @@ fun AnimatedNumberCounter(
     textStyle: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.titleMedium,
     textColor: Color = MaterialTheme.colorScheme.onSurface
 ) {
+    // No overshoot: a bouncing counter would briefly show numbers that are not true.
     val animatedCount by animateIntAsState(
         targetValue = targetValue,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioLowBouncy,
-            stiffness = Spring.StiffnessMediumLow
-        ),
+        animationSpec = tween(600, easing = MotionPhysics.EmphasizedDecelerate),
         label = "animatedCounter"
     )
 

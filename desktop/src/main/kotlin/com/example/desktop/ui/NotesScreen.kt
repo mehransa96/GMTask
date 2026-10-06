@@ -70,6 +70,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.material.icons.outlined.AddTask
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.FileCopy
+import androidx.compose.material.icons.outlined.Save
 import com.example.util.NoteList
 import com.example.util.NoteSortOrder
 import com.example.util.Tags
@@ -120,6 +121,10 @@ fun NotesScreen(state: AppState) {
                                 clipboardAll.setText(AnnotatedString(NoteTools.exportAll(notes)))
                                 state.notify("همه یادداشت‌ها کپی شد")
                             })
+                            DropdownMenuItem(text = { Text(fa("ذخیره همه در فایل متنی (${notes.size})…")) }, onClick = {
+                                sortOpen = false
+                                exportTxt(state, NoteTools.exportAllFileName(today), NoteTools.exportAll(notes))
+                            })
                         }
                     }
                 }
@@ -163,12 +168,14 @@ fun NotesScreen(state: AppState) {
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(visible, key = { it.syncId }) { n ->
-                        NoteCard(
-                            n,
-                            selected = editing?.id == n.id,
-                            onTogglePin = { state.io { state.repository.saveNoteEdits(n) { it.copy(isPinned = !it.isPinned) } } },
-                            onToggleItem = { line -> state.io { state.repository.saveNoteEdits(n) { it.copy(content = NoteChecklist.toggle(it.content, line)) } } }
-                        ) { editing = n }
+                        Box(smoothItem()) {
+                            NoteCard(
+                                n,
+                                selected = editing?.id == n.id,
+                                onTogglePin = { state.io { state.repository.saveNoteEdits(n) { it.copy(isPinned = !it.isPinned) } } },
+                                onToggleItem = { line -> state.io { state.repository.saveNoteEdits(n) { it.copy(content = NoteChecklist.toggle(it.content, line)) } } }
+                            ) { editing = n }
+                        }
                     }
                 }
             }
@@ -188,6 +195,7 @@ fun NotesScreen(state: AppState) {
                         state.notify("کپی یادداشت ساخته شد")
                     }
                 },
+                onExport = { name, text -> exportTxt(state, name, text) },
                 onToTasks = {
                     state.io {
                         val tasks = NoteTools.toTasks(n)
@@ -266,6 +274,7 @@ private fun NoteEditor(
     onClose: () -> Unit,
     onDuplicate: () -> Unit,
     onToTasks: () -> Unit,
+    onExport: (fileName: String, text: String) -> Unit,
     modifier: Modifier
 ) {
     val clipboard = LocalClipboardManager.current
@@ -296,6 +305,10 @@ private fun NoteEditor(
                     IconButton(onClick = { clipboard.setText(AnnotatedString(NoteTools.shareText(note))) }) {
                         Icon(Icons.Outlined.ContentCopy, contentDescription = "کپی متن یادداشت")
                     }
+                    IconButton(onClick = {
+                        val current = note.copy(title = title.trim(), content = content.trim(), tags = Tags.format(Tags.parse(tags)), dateJalali = date.formatNumeric(false))
+                        onExport(NoteTools.fileName(current), NoteTools.shareText(current))
+                    }) { Icon(Icons.Outlined.Save, contentDescription = "ذخیره به‌صورت فایل متنی (.txt)") }
                     IconButton(onClick = onDuplicate) { Icon(Icons.Outlined.FileCopy, contentDescription = "تکثیر یادداشت") }
                 }
                 IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, contentDescription = "بستن (Esc)") }
@@ -320,9 +333,19 @@ private fun NoteEditor(
             }
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(
-                content, { content = it }, label = { Text("متن") }, minLines = 10, modifier = Modifier.fillMaxWidth(),
+                content, { content = NoteTools.limitInput(it) }, label = { Text("متن") }, minLines = 10, modifier = Modifier.fillMaxWidth(),
                 supportingText = if (content.isNotBlank()) {
-                    { val (w, c) = remember(content) { NoteTools.counts(content) }; Text(fa("$w کلمه · $c نویسه")) }
+                    {
+                        val (w, c) = remember(content) { NoteTools.counts(content) }
+                        val tooBig = remember(content) { !com.example.sync.SyncLimits.fitsInCloud(NoteEntity(dateJalali = "", content = content)) }
+                        Column {
+                            Text(fa("$w کلمه · $c نویسه" + if (NoteTools.nearLimit(content)) " · ${content.length} از ${NoteTools.MAX_CONTENT_CHARS}" else ""))
+                            if (tooBig) Text(
+                                "این یادداشت بیش از 1 مگابایت است و همگام‌سازی ابری نمی‌شود؛ روی همین کامپیوتر ذخیره می‌ماند و می‌توانید آن را به‌صورت فایل متنی ذخیره کنید.".let(::fa),
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
                 } else null
             )
             Spacer(Modifier.height(8.dp))
@@ -343,5 +366,15 @@ private fun NoteEditor(
                 }
             }
         }
+    }
+}
+
+/** Saves [text] to a .txt file the user picks, and reports the outcome. */
+private fun exportTxt(state: AppState, name: String, text: String) {
+    try {
+        val file = saveTextFile("ذخیره فایل متنی", name, text) ?: return
+        state.notify("در «${file.name}» ذخیره شد")
+    } catch (e: Exception) {
+        state.notify("ذخیره فایل انجام نشد")
     }
 }

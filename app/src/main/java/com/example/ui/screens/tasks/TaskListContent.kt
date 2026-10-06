@@ -1,5 +1,6 @@
 package com.example.ui.screens.tasks
 
+import com.example.ui.util.smoothItem
 import com.example.calendar.PersianText
 
 import androidx.compose.ui.res.stringResource
@@ -7,6 +8,7 @@ import com.example.R
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -108,8 +110,8 @@ internal fun TaskListContent(
             modifier = Modifier.fillMaxSize()
         ) {
             state.sections.forEach { section ->
-                item(key = "header_${section.kind}", span = { GridItemSpan(maxLineSpan) }) { Header(section) }
-                items(section.tasks, key = { it.id }) { Card(it, isGrid = true, modifier = Modifier.animateItem()) }
+                item(key = "header_${section.kind}", span = { GridItemSpan(maxLineSpan) }) { Box(smoothItem()) { Header(section) } }
+                items(section.tasks, key = { it.id }) { Card(it, isGrid = true, modifier = smoothItem()) }
             }
             item(span = { GridItemSpan(maxLineSpan) }) { PagingFooter(state, onLoadMore, "btn_load_more_grid") }
             item(span = { GridItemSpan(maxLineSpan) }) { Spacer(modifier = Modifier.height(FabClearance)) }
@@ -121,8 +123,8 @@ internal fun TaskListContent(
             modifier = Modifier.fillMaxSize()
         ) {
             state.sections.forEach { section ->
-                item(key = "header_${section.kind}") { Header(section) }
-                items(section.tasks, key = { it.id }) { Card(it, isGrid = false, modifier = Modifier.animateItem()) }
+                item(key = "header_${section.kind}") { Box(smoothItem()) { Header(section) } }
+                items(section.tasks, key = { it.id }) { Card(it, isGrid = false, modifier = smoothItem()) }
             }
             item { PagingFooter(state, onLoadMore, "btn_load_more_list") }
             item { Spacer(modifier = Modifier.height(FabClearance)) }

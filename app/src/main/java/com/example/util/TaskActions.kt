@@ -40,7 +40,7 @@ object TaskActions {
             }
             date.formatDetailed() + relative
         } ?: task.dueDateJalali
-        appendLine("📅 " + dateText + (task.dueTime?.let { " — ساعت $it" } ?: ""))
+        appendLine("📅 " + dateText + (task.dueTime?.let { " — ساعت " + PersianText.toPersianDigits(it) } ?: ""))
         appendLine("⚡ اولویت: ${task.priority.titleFa}  •  🗂 ${task.category}")
         if (task.recurrence != TaskRecurrence.NONE) appendLine("🔁 تکرار: ${task.recurrence.titleFa}")
         val tags = Tags.parse(task.tags)
@@ -54,5 +54,5 @@ object TaskActions {
                 appendLine(if (item != null) (if (item.done) "☑ " else "☐ ") + item.text else line)
             }
         }
-    }.trimEnd().let(PersianText::toPersianDigits)
+    }.trimEnd() // The user's title and description keep their own digits.
 }

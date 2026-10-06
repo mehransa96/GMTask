@@ -43,6 +43,8 @@ class UserPreferencesRepository(private val context: Context) {
         data.map { ThemeMode.resolve(it[KEY_THEME_MODE], it[KEY_DARK_THEME]) }.distinctUntilChanged()
     val themePreset: Flow<ThemePreset> = data.map { ThemePreset.fromId(it[KEY_THEME_PRESET]) }.distinctUntilChanged()
     val twoColumnLayout: Flow<Boolean> = pref(KEY_TWO_COLUMN, false)
+    /** Persian digits (۱۲۳) instead of the default Latin ones (123) everywhere on screen. */
+    val persianDigits: Flow<Boolean> = pref(KEY_PERSIAN_DIGITS, false)
     val fontScale: Flow<Float> = pref(KEY_FONT_SCALE, 1.0f)
     val biometricLockEnabled: Flow<Boolean> = pref(KEY_BIOMETRIC_LOCK, false)
     val autoLockTimeoutMinutes: Flow<Int> = pref(KEY_AUTO_LOCK_TIMEOUT, 0)
@@ -66,6 +68,7 @@ class UserPreferencesRepository(private val context: Context) {
     }
     suspend fun setThemePreset(preset: ThemePreset) = set(KEY_THEME_PRESET, preset.id)
     suspend fun setTwoColumnLayout(enabled: Boolean) = set(KEY_TWO_COLUMN, enabled)
+    suspend fun setPersianDigits(enabled: Boolean) = set(KEY_PERSIAN_DIGITS, enabled)
     suspend fun setFontScale(scale: Float) = set(KEY_FONT_SCALE, scale.coerceIn(MIN_FONT_SCALE, MAX_FONT_SCALE))
     suspend fun setBiometricLockEnabled(enabled: Boolean) = set(KEY_BIOMETRIC_LOCK, enabled)
     suspend fun setAutoLockTimeoutMinutes(minutes: Int) = set(KEY_AUTO_LOCK_TIMEOUT, minutes.coerceAtLeast(0))
@@ -116,6 +119,7 @@ class UserPreferencesRepository(private val context: Context) {
         private val KEY_NOTE_COLUMN_COUNT = intPreferencesKey("pref_note_column_count")
         private val KEY_NOTE_SORT = stringPreferencesKey("pref_note_sort")
         private val KEY_DAILY_GOAL = intPreferencesKey("pref_daily_goal")
+        private val KEY_PERSIAN_DIGITS = booleanPreferencesKey("pref_persian_digits")
         private val KEY_FIRST_LAUNCH_AUTH_DONE = booleanPreferencesKey("pref_first_launch_auth_done")
     }
 }

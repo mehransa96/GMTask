@@ -25,10 +25,12 @@ import com.example.ui.theme.toColorScheme
 
 /** Vazirmatn (bundled) for Persian and Latin text, as in the Android app. */
 val Vazirmatn = FontFamily(
-    Font("font/vazirmatn.ttf", FontWeight.Normal),
-    Font("font/vazirmatn.ttf", FontWeight.Medium),
-    Font("font/vazirmatn.ttf", FontWeight.SemiBold),
-    Font("font/vazirmatn.ttf", FontWeight.Bold)
+    Font("font/vazirmatn_regular.ttf", FontWeight.Normal),
+    Font("font/vazirmatn_medium.ttf", FontWeight.Medium),
+    Font("font/vazirmatn_semibold.ttf", FontWeight.SemiBold),
+    Font("font/vazirmatn_bold.ttf", FontWeight.Bold),
+    Font("font/vazirmatn_extrabold.ttf", FontWeight.ExtraBold),
+    Font("font/vazirmatn_extrabold.ttf", FontWeight.Black)
 )
 
 /**

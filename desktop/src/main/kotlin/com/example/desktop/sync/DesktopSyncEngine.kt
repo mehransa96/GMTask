@@ -213,7 +213,7 @@ class DesktopSyncEngine(
     private fun pushTasks(fs: FirestoreRestClient, s: AuthSession): Int {
         val dirty = store.dirtyTasks()
         val parentSyncIds = HashMap<Long, String?>()
-        for (chunk in dirty.chunked(BATCH_LIMIT)) {
+        for (chunk in com.example.sync.SyncLimits.batches(dirty, com.example.sync.SyncLimits::taskBytes, BATCH_LIMIT)) {
             fs.mergeWrite(s.idToken, s.uid, TASKS, chunk.map { task ->
                 val parentSyncId = task.parentRecurringTaskId?.let { pid -> parentSyncIds.getOrPut(pid) { store.taskById(pid)?.syncId } }
                 task.syncId to SyncMapper.taskToRemote(task, parentSyncId)
@@ -225,7 +225,8 @@ class DesktopSyncEngine(
 
     private fun pushNotes(fs: FirestoreRestClient, s: AuthSession): Int {
         val dirty = store.dirtyNotes()
-        for (chunk in dirty.chunked(BATCH_LIMIT)) {
+        // A note too large for one cloud document stays dirty, on this computer only.
+        for (chunk in com.example.sync.SyncLimits.batches(dirty, com.example.sync.SyncLimits::noteBytes, BATCH_LIMIT)) {
             fs.mergeWrite(s.idToken, s.uid, NOTES, chunk.map { it.syncId to SyncMapper.noteToRemote(it) })
             chunk.forEach { store.markNoteClean(it.syncId, it.updatedAt) }
         }
@@ -329,7 +330,7 @@ class DesktopSyncEngine(
             "NOT_FOUND" -> "پایگاه داده Firestore در این پروژه ساخته نشده است."
             "CONFIGURATION_NOT_FOUND" -> "سرویس Authentication در پروژه Firebase راه‌اندازی نشده است."
             else -> when {
-                e.code.startsWith("WEAK_PASSWORD") -> "رمز عبور باید دست‌کم ۶ نویسه باشد."
+                e.code.startsWith("WEAK_PASSWORD") -> com.example.calendar.PersianText.toPersianDigits("رمز عبور باید دست‌کم 6 نویسه باشد.")
                 e.code.startsWith("API_KEY") || e.code == "INVALID_API_KEY" ->
                     "کلید API پذیرفته نشد؛ Web API Key پروژه را از تنظیمات Firebase وارد کنید (راهنما را ببینید)."
                 else -> "خطا در همگام‌سازی ابری (${e.code})"

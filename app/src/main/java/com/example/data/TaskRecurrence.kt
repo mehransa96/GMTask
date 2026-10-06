@@ -43,11 +43,11 @@ enum class TaskRecurrence(val titleFa: String) {
         fun getPersianDayName(dayIndex: Int): String? {
             return when (dayIndex) {
                 0 -> "شنبه"
-                1 -> "۱شنبه"
-                2 -> "۲شنبه"
-                3 -> "۳شنبه"
-                4 -> "۴شنبه"
-                5 -> "۵شنبه"
+                1 -> "یکشنبه"
+                2 -> "دوشنبه"
+                3 -> "سه‌شنبه"
+                4 -> "چهارشنبه"
+                5 -> "پنجشنبه"
                 6 -> "جمعه"
                 else -> null
             }

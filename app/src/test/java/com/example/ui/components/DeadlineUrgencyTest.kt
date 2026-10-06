@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.calendar.withPersianDigits
 import com.example.calendar.JalaliDate
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -31,7 +32,12 @@ class DeadlineUrgencyTest {
     }
 
     @Test
-    fun labelsUsePersianDigitsAndExactRemainingTime() {
+    fun labelsUseLatinDigitsByDefault() {
+        assertEquals("14:30 (1 ساعت و 30 دقیقه مانده)", DeadlineUrgency.label("14:30", DeadlineUrgency.Imminent(90)))
+    }
+
+    @Test
+    fun labelsUsePersianDigitsAndExactRemainingTime() = withPersianDigits {
         assertEquals("۱۴:۳۰", DeadlineUrgency.label("14:30", DeadlineUrgency.Normal))
         assertEquals("۱۴:۳۰ (گذشته از موعد)", DeadlineUrgency.label("14:30", DeadlineUrgency.Overdue))
         assertEquals("۱۴:۳۰ (۲۵ دقیقه مانده)", DeadlineUrgency.label("14:30", DeadlineUrgency.Imminent(25)))

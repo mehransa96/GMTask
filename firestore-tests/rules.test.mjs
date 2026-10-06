@@ -42,6 +42,14 @@ await check('non-string tags rejected', assertFails(setDoc(doc(alice, 'users/ali
 await check('owner writes a note', assertSucceeds(setDoc(doc(alice, 'users/alice/notes/n1'), note('n1'))));
 await check('owner writes a pinned note', assertSucceeds(setDoc(doc(alice, 'users/alice/notes/n3'), note('n3', { isPinned: true }))));
 await check('non-boolean isPinned rejected', assertFails(setDoc(doc(alice, 'users/alice/notes/n4'), note('n4', { isPinned: 'yes' }))));
+// Long notes: about 300 KB of Persian text (≈ 165,000 characters) syncs; Firestore's own 1 MiB
+// document limit is the only ceiling.
+const longText = 'یادداشت بلند با متن فارسی و English 123. '.repeat(4000);
+await check('owner writes a very long note', assertSucceeds(setDoc(doc(alice, 'users/alice/notes/n5'), note('n5', { content: longText }))));
+await check('long task description accepted', assertSucceeds(setDoc(doc(alice, 'users/alice/tasks/t12'), task('t12', { description: longText }))));
+// Firestore itself refuses it (INVALID_ARGUMENT), before the rules run.
+const rejected = (p) => p.then(() => { throw new Error('write was accepted'); }, () => undefined);
+await check('note over the 1 MiB document limit rejected', rejected(setDoc(doc(alice, 'users/alice/notes/n6'), note('n6', { content: 'x'.repeat(1100 * 1024) }))));
 await check('owner reads own task', assertSucceeds(getDoc(doc(alice, 'users/alice/tasks/t1'))));
 
 await check('other user cannot read', assertFails(getDoc(doc(bob, 'users/alice/tasks/t1'))));

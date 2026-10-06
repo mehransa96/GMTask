@@ -34,7 +34,7 @@ import com.example.ui.util.pressScaleEffect
 import androidx.compose.ui.res.stringResource
 import com.example.R
 
-private val AutoLockOptions = listOf(0 to "فوراً", 1 to "۱ دقیقه", 5 to "۵ دقیقه", 15 to "۱۵ دقیقه")
+private val AutoLockOptions = listOf(0 to "فوراً", 1 to "1 دقیقه", 5 to "5 دقیقه", 15 to "15 دقیقه")
 
 /**
  * App lock, auto-lock timeout, screenshot protection. The lock can only be switched on when
@@ -106,7 +106,7 @@ internal fun SecuritySettingsSection(
                     FilterChip(
                         selected = isSelected,
                         onClick = { onAutoLockTimeoutChange(minutes) },
-                        label = { Text(label, fontSize = 11.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal) },
+                        label = { Text(com.example.calendar.PersianText.toPersianDigits(label), fontSize = 11.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal) },
                         modifier = Modifier.weight(1f).pressScaleEffect(0.95f)
                     )
                 }

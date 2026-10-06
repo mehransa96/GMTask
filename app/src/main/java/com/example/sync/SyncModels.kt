@@ -200,3 +200,73 @@ object SyncConflictResolver {
         }
     }
 }
+
+/**
+ * Size limits of cloud sync. Notes and descriptions have no length limit on the device; Firestore
+ * stores at most 1 MiB per document and 10 MiB per write request, so long items are sent in
+ * smaller batches and an item too large for one document stays on this device only.
+ */
+object SyncLimits {
+    /** Largest document sent (Firestore's limit is 1,048,576 bytes; room left for field names). */
+    const val MAX_DOC_BYTES = 1_000_000
+
+    /** Largest write request (Firestore's limit is 10 MiB). */
+    const val MAX_BATCH_BYTES = 8_000_000
+
+    /** Approximate stored size of a note: its text in UTF-8 plus the fixed fields. */
+    fun noteBytes(note: NoteEntity): Int =
+        utf8(note.title) + utf8(note.content) + utf8(note.tags) + utf8(note.dateJalali) + FIXED_FIELDS_BYTES
+
+    fun taskBytes(task: TaskEntity): Int =
+        utf8(task.title) + utf8(task.description) + utf8(task.tags) + utf8(task.category) + FIXED_FIELDS_BYTES
+
+    fun fitsInCloud(note: NoteEntity): Boolean = noteBytes(note) <= MAX_DOC_BYTES
+
+    /**
+     * Splits [items] into write batches of at most [maxCount] items and [maxBytes] bytes, leaving
+     * out items larger than [maxDocBytes] (they cannot be stored as one document).
+     */
+    fun <T> batches(
+        items: List<T>,
+        sizeOf: (T) -> Int,
+        maxCount: Int,
+        maxBytes: Int = MAX_BATCH_BYTES,
+        maxDocBytes: Int = MAX_DOC_BYTES
+    ): List<List<T>> {
+        val result = ArrayList<List<T>>()
+        var current = ArrayList<T>()
+        var bytes = 0
+        for (item in items) {
+            val size = sizeOf(item)
+            if (size > maxDocBytes) continue
+            if (current.isNotEmpty() && (current.size >= maxCount || bytes + size > maxBytes)) {
+                result += current
+                current = ArrayList()
+                bytes = 0
+            }
+            current += item
+            bytes += size
+        }
+        if (current.isNotEmpty()) result += current
+        return result
+    }
+
+    private fun utf8(s: String?): Int {
+        if (s == null) return 0
+        var n = 0
+        var i = 0
+        while (i < s.length) {
+            val c = s[i]
+            n += when {
+                c.code < 0x80 -> 1
+                c.code < 0x800 -> 2
+                Character.isHighSurrogate(c) && i + 1 < s.length -> { i++; 4 }
+                else -> 3
+            }
+            i++
+        }
+        return n
+    }
+
+    private const val FIXED_FIELDS_BYTES = 1_024
+}

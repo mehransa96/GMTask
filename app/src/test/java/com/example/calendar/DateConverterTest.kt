@@ -51,11 +51,11 @@ class DateConverterTest {
     @Test
     fun invalidInputGivesPersianMessages() {
         assertTrue(error(DateConverter.fromJalali("", "1", "1")).contains("سال"))
-        assertTrue(error(DateConverter.fromJalali("1405", "13", "1")).contains("۱۲"))
+        assertTrue(error(DateConverter.fromJalali("1405", "13", "1")).contains("12"))
         // 1405 is not a leap year: Esfand has 29 days.
-        assertTrue(error(DateConverter.fromJalali("1405", "12", "30")).contains("۲۹"))
-        assertTrue(error(DateConverter.fromJalali("1405", "7", "31")).contains("۳۰"))
-        assertTrue(error(DateConverter.fromGregorian("2026", "2", "29")).contains("۲۸"))
+        assertTrue(error(DateConverter.fromJalali("1405", "12", "30")).contains("29"))
+        assertTrue(error(DateConverter.fromJalali("1405", "7", "31")).contains("30"))
+        assertTrue(error(DateConverter.fromGregorian("2026", "2", "29")).contains("28"))
         assertTrue(error(DateConverter.fromGregorian("2026", "0", "1")).contains("ماه"))
         assertTrue(error(DateConverter.fromGregorian("99999", "1", "1")).contains("سال"))
         assertTrue(error(DateConverter.fromJalali("abc", "1", "1")).contains("عدد"))
@@ -71,15 +71,16 @@ class DateConverterTest {
     @Test
     fun formattingAndRelativeDays() {
         val date = LocalDate.of(2026, 9, 30)
-        assertEquals("۳۰ سپتامبر ۲۰۲۶", DateConverter.formatGregorianFa(date))
+        assertEquals("30 سپتامبر 2026", DateConverter.formatGregorianFa(date))
         assertEquals("Wednesday, 30 September 2026", DateConverter.formatGregorianEn(date))
         val today = JalaliDate(1405, 7, 8)
         assertEquals("امروز", DateConverter.relativeToToday(today, today))
         assertEquals("فردا", DateConverter.relativeToToday(JalaliDate(1405, 7, 9), today))
         assertEquals("دیروز", DateConverter.relativeToToday(JalaliDate(1405, 7, 7), today))
-        assertEquals("۱۰ روز دیگر", DateConverter.relativeToToday(JalaliDate(1405, 7, 18), today))
-        assertEquals("۳ روز پیش", DateConverter.relativeToToday(JalaliDate(1405, 7, 5), today))
-        assertEquals("سپتامبر – اکتبر ۲۰۲۶", DateConverter.gregorianSpanOfJalaliMonth(1405, 7))
-        assertEquals("دسامبر ۲۰۲۶ – ژانویه ۲۰۲۷", DateConverter.gregorianSpanOfJalaliMonth(1405, 10))
+        assertEquals("10 روز دیگر", DateConverter.relativeToToday(JalaliDate(1405, 7, 18), today))
+        assertEquals("3 روز پیش", DateConverter.relativeToToday(JalaliDate(1405, 7, 5), today))
+        assertEquals("سپتامبر – اکتبر 2026", DateConverter.gregorianSpanOfJalaliMonth(1405, 7))
+        assertEquals("دسامبر 2026 – ژانویه 2027", DateConverter.gregorianSpanOfJalaliMonth(1405, 10))
+        withPersianDigits { assertEquals("۳۰ سپتامبر ۲۰۲۶", DateConverter.formatGregorianFa(date)) }
     }
 }

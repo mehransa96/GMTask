@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.CheckBox
 import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.outlined.AddTask
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Share
@@ -57,6 +58,7 @@ internal fun NoteReaderDialog(
     onDismiss: () -> Unit,
     onEdit: () -> Unit,
     onShare: () -> Unit,
+    onExportTxt: () -> Unit,
     onTogglePin: () -> Unit,
     onConvertToTasks: () -> Unit,
     onToggleChecklistItem: (Int) -> Unit
@@ -78,6 +80,9 @@ internal fun NoteReaderDialog(
                     }
                     IconButton(onClick = onConvertToTasks, modifier = Modifier.testTag("note_reader_to_tasks")) {
                         Icon(Icons.Outlined.AddTask, contentDescription = "تبدیل به وظیفه", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    IconButton(onClick = onExportTxt, modifier = Modifier.testTag("note_reader_export_txt")) {
+                        Icon(Icons.Outlined.Description, contentDescription = "ذخیره به‌صورت فایل متنی", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     IconButton(onClick = onShare) {
                         Icon(Icons.Outlined.Share, contentDescription = "اشتراک‌گذاری", tint = MaterialTheme.colorScheme.onSurfaceVariant)

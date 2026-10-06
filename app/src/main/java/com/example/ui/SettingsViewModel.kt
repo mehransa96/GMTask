@@ -38,6 +38,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     val themeMode = preferences.themeMode.state(ThemeMode.SYSTEM)
     val themePreset = preferences.themePreset.state(ThemePreset.DEFAULT)
     val isTwoColumnLayout = preferences.twoColumnLayout.state(false)
+    val persianDigits = preferences.persianDigits.state(false)
     val fontScale = preferences.fontScale.state(1.0f)
     val isBiometricLockEnabled = preferences.biometricLockEnabled.state(false)
     val autoLockTimeoutMinutes = preferences.autoLockTimeoutMinutes.state(0)
@@ -48,6 +49,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun setThemeMode(mode: ThemeMode) = launch { preferences.setThemeMode(mode) }
     fun setThemePreset(preset: ThemePreset) = launch { preferences.setThemePreset(preset) }
     fun setTwoColumnLayout(enabled: Boolean) = launch { preferences.setTwoColumnLayout(enabled) }
+    fun setPersianDigits(enabled: Boolean) = launch { preferences.setPersianDigits(enabled) }
     fun setFontScale(scale: Float) = launch { preferences.setFontScale(scale) }
     fun setAutoLockTimeoutMinutes(minutes: Int) = launch { preferences.setAutoLockTimeoutMinutes(minutes) }
     fun setSecureScreenEnabled(enabled: Boolean) = launch { preferences.setSecureScreen(enabled) }

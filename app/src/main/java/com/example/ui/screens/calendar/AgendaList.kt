@@ -1,5 +1,6 @@
 package com.example.ui.screens.calendar
 
+import com.example.ui.util.smoothItem
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -76,7 +77,7 @@ internal fun AgendaList(
                     onToggleCompleted = { onToggle(task, it) },
                     onClick = { onEdit(task) },
                     onDelete = { onDelete(task) },
-                    modifier = Modifier.animateItem()
+                    modifier = smoothItem()
                 )
             }
         }

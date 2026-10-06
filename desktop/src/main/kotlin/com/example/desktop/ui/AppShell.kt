@@ -58,12 +58,19 @@ fun AppShell(state: AppState) {
             SideRail(state)
             VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Box(Modifier.weight(1f).fillMaxHeight()) {
-                when (state.screen) {
-                    Screen.TASKS -> TasksScreen(state)
-                    Screen.CALENDAR -> CalendarScreen(state)
-                    Screen.NOTES -> NotesScreen(state)
-                    Screen.REPORTS -> ReportsScreen(state)
-                    Screen.SETTINGS -> SettingsScreen(state)
+                androidx.compose.animation.AnimatedContent(
+                    targetState = state.screen,
+                    transitionSpec = { fadeThrough() },
+                    label = "screen",
+                    modifier = Modifier.fillMaxSize()
+                ) { screen ->
+                    when (screen) {
+                        Screen.TASKS -> TasksScreen(state)
+                        Screen.CALENDAR -> CalendarScreen(state)
+                        Screen.NOTES -> NotesScreen(state)
+                        Screen.REPORTS -> ReportsScreen(state)
+                        Screen.SETTINGS -> SettingsScreen(state)
+                    }
                 }
                 SnackbarHost(state.snackbar, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp))
             }

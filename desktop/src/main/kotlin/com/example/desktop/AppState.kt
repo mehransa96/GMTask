@@ -72,6 +72,16 @@ class AppState(
     fun choosePreset(p: ThemePreset) { themePreset = p; io { store.setSetting(KEY_PRESET, p.id) } }
     fun chooseMode(m: ThemeMode) { themeMode = m; io { store.setSetting(KEY_MODE, m.id) } }
 
+    /** Persian (۱۲۳) instead of Latin (123) digits in the interface; off by default. */
+    var persianDigits by mutableStateOf(store.getSetting(KEY_PERSIAN_DIGITS) == "true")
+        private set
+
+    fun choosePersianDigits(on: Boolean) {
+        persianDigits = on
+        com.example.calendar.PersianText.usePersianDigits = on
+        io { store.setSetting(KEY_PERSIAN_DIGITS, on.toString()) }
+    }
+
     fun io(block: () -> Unit) {
         scope.launch(Dispatchers.IO) { block() }
     }
@@ -123,6 +133,7 @@ class AppState(
     companion object {
         private const val KEY_PRESET = "ui.themePreset"
         private const val KEY_MODE = "ui.themeMode"
+        private const val KEY_PERSIAN_DIGITS = "ui.persianDigits"
         private const val KEY_DAILY_GOAL = "ui.dailyGoal"
     }
 }

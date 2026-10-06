@@ -23,7 +23,9 @@ internal fun AppearanceSettingsSection(
     isTwoColumn: Boolean,
     fontScale: Float,
     onTwoColumnChange: (Boolean) -> Unit,
-    onFontScaleChange: (Float) -> Unit
+    onFontScaleChange: (Float) -> Unit,
+    persianDigits: Boolean,
+    onPersianDigitsChange: (Boolean) -> Unit
 ) {
     SettingsSection(title = stringResource(R.string.appearance_settings_02)) {
         SettingsSwitchRow(
@@ -31,6 +33,13 @@ internal fun AppearanceSettingsSection(
             description = stringResource(R.string.appearance_settings_06),
             checked = isTwoColumn,
             onCheckedChange = onTwoColumnChange
+        )
+        HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+        SettingsSwitchRow(
+            title = "ارقام فارسی",
+            description = if (persianDigits) "اعداد با ارقام فارسی نمایش داده می‌شوند (۱۲۳)" else "اعداد با ارقام انگلیسی نمایش داده می‌شوند (123)",
+            checked = persianDigits,
+            onCheckedChange = onPersianDigitsChange
         )
         HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
         val percent = PersianText.toPersianDigits("${(fontScale * 100).toInt()}") + "٪"

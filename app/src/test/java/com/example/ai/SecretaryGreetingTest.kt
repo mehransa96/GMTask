@@ -24,7 +24,7 @@ class SecretaryGreetingTest {
         )
         assertTrue(text, text.contains("**2** وظیفه باز و **1** انجام‌شده"))
         assertTrue(text, text.contains("**1** وظیفه عقب‌افتاده"))
-        assertTrue(text, text.contains("۸ مهر ۱۴۰۵"))
+        assertTrue(text, text.contains("8 مهر 1405"))
     }
 
     @Test

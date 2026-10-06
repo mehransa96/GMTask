@@ -13,8 +13,8 @@ class ChatStartersTest {
     @Test
     fun startersFollowTheTasks() {
         val starters = ChatStarters.build(listOf(t(-2), t(-1), t(0), t(1), t(0, done = true)), today)
-        assertEquals("۲ کار عقب‌افتاده را مرور کن", starters[0].label)
-        assertEquals("برنامه ۱ کار امروز را ساعت‌به‌ساعت بچین", starters[1].label)
+        assertEquals("2 کار عقب‌افتاده را مرور کن", starters[0].label)
+        assertEquals("برنامه 1 کار امروز را ساعت‌به‌ساعت بچین", starters[1].label)
         assertTrue(starters.size <= 4)
         assertEquals(starters.size, starters.map { it.prompt }.toSet().size)
     }

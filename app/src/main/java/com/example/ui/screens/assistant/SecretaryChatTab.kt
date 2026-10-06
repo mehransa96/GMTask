@@ -128,7 +128,7 @@ internal fun SecretaryChatTab(
                     message = msg,
                     onSaveTask = { task -> onSaveTask(msg.id, task) },
                     onSaveAsNote = onSaveAsNote,
-                    modifier = Modifier.animateItem()
+                    modifier = smoothItem()
                 )
             }
 
@@ -177,7 +177,7 @@ internal fun SecretaryChatTab(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.padding(vertical = 4.dp).animateItem()
+                        modifier = smoothItem(Modifier.padding(vertical = 4.dp))
                     ) {
                         CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
                         Text(
@@ -245,7 +245,7 @@ internal fun SecretaryChatTab(
                         onValueChange = onInputChange,
                         placeholder = {
                             Text(
-                                if (taskMode) "مثلاً: جلسه با تیم فردا ساعت ۱۰" else stringResource(R.string.secretary_chat_tab_03),
+                                if (taskMode) com.example.calendar.PersianText.toPersianDigits("مثلاً: جلسه با تیم فردا ساعت 10") else stringResource(R.string.secretary_chat_tab_03),
                                 fontSize = 13.sp
                             )
                         },

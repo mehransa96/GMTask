@@ -170,26 +170,30 @@ fun TasksScreen(state: AppState) {
                 LazyColumn(contentPadding = PaddingValues(start = 28.dp, end = 28.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     TaskFilters.groupByDate(visible).forEach { (date, group) ->
                         item(key = "h-$date") {
-                            val d = JalaliDate.parse(date)
-                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp)) {
-                                Text(
-                                    relativeDateLabel(d, today),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = if (d != null && d.toEpochDay() < today.toEpochDay() && filter != TaskFilter.COMPLETED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(fa(group.size), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Box(smoothItem()) {
+                                val d = JalaliDate.parse(date)
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp)) {
+                                    Text(
+                                        relativeDateLabel(d, today),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = if (d != null && d.toEpochDay() < today.toEpochDay() && filter != TaskFilter.COMPLETED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(fa(group.size), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
                             }
                         }
                         items(group, key = { it.syncId }) { task ->
-                            TaskRow(
-                                task = task,
-                                today = today,
-                                selected = editing?.id == task.id,
-                                onToggle = { state.io { state.repository.setCompleted(task, !task.isCompleted) } },
-                                onOpen = { editing = task },
-                                onDelete = { state.deleteTasksWithUndo(listOf(task)); if (editing?.id == task.id) editing = null }
-                            )
+                            Box(smoothItem()) {
+                                TaskRow(
+                                    task = task,
+                                    today = today,
+                                    selected = editing?.id == task.id,
+                                    onToggle = { state.io { state.repository.setCompleted(task, !task.isCompleted) } },
+                                    onOpen = { editing = task },
+                                    onDelete = { state.deleteTasksWithUndo(listOf(task)); if (editing?.id == task.id) editing = null }
+                                )
+                            }
                         }
                     }
                 }

@@ -1,5 +1,35 @@
 # Changelog
 
+## 1.9.0 — 2026-10-05
+
+Notes as text files, long notes, the full Vazirmatn font, Latin digits and calmer motion
+(phone and Windows); no database change.
+
+- **Notes → text file:** «ذخیره به‌صورت فایل متنی» saves one note (card menu and reading view;
+  Windows: the save button in the editor) or every note (sort menu) as a UTF-8 `.txt` file
+  wherever you choose (phone storage, Downloads, Drive; Windows: a save dialog). The text is
+  kept exactly as written. Sharing still works; a very long text is offered as a file instead,
+  because the share sheet cannot carry it.
+- **Long notes:** a note can hold up to 400,000 characters (about 70,000 words, a 250-page
+  book); the editor shows the count near the end. That ceiling keeps every note readable by the
+  phone's database (it cannot read a row over 2 MB) and inside one cloud document. Sync now
+  splits uploads by size as well as count, so many long notes go up together; a note over
+  Firestore's 1 MB document limit (only possible with 3-byte scripts) stays on the device with a
+  notice in the editor. The Firestore rule that claimed a 64 KB cap (it did not measure bytes)
+  was removed; Firestore's own 1 MiB limit applies.
+- **Font:** the bundled «Vazir» file only had Latin letters, so Persian text was drawn with the
+  system font. The app now ships the full **Vazirmatn** family (Regular, Medium, SemiBold, Bold,
+  ExtraBold; OFL, `licenses/Vazirmatn-OFL.txt`) on both apps.
+- **Digits:** numbers show in English digits (123) everywhere by default — calendar, times,
+  counts, reports, notifications and widgets. «ارقام فارسی» in Settings → Appearance (Windows:
+  Settings → «ارقام») switches every screen to ۱۲۳. Persian digits typed by the user are still
+  understood (search, quick-add, times) and kept as typed in notes and exports.
+- **Motion:** one motion system on every tab: tabs fade through (Material 3's motion for
+  top-level destinations), settings opens and closes on a shared Z axis, months slide on the
+  right axis for right-to-left, list items fade in and glide to new places, and the bouncy
+  springs are gone (counters no longer overshoot to numbers that are not true). Windows switches
+  sections and moves list items the same way.
+
 ## 1.8.0 — 2026-10-05
 
 A second round of tools for every tab (phone and Windows), on top of 1.7.0's tools and redesign.

@@ -54,7 +54,7 @@ object DayPlanner {
             pendingCount == 0 -> "وقت استراحت، تجدید قوا و سپری کردن زمان با علایق شخصی است."
             highPriorityCount > 0 -> "تمرکز اصلی شما روی $highPriorityCount وظیفه فوری باشد؛ سایر موارد در رده بعدی قرار دارند."
             overdueCount > 0 -> "بررسی $overdueCount وظیفه معوقه به شما احساس سبکی و تسلط بیشتری می‌دهد."
-            else -> "با تکنیک ۲۵ دقیقه کار و ۵ دقیقه استراحت، مابقی $pendingCount وظیفه را به پایان برسانید."
+            else -> com.example.calendar.PersianText.toPersianDigits("با تکنیک 25 دقیقه کار و 5 دقیقه استراحت، مابقی $pendingCount وظیفه را به پایان برسانید.")
         }
 
         return ExecutiveBriefing(
@@ -101,21 +101,21 @@ object DayPlanner {
         return listOf(
             DayScheduleTimeBlock(
                 title = "بازه صبحگاهی (تمرکز عمیق)",
-                timeSlot = "۰۸:۰۰ - ۱۲:۰۰",
+                timeSlot = com.example.calendar.PersianText.toPersianDigits("08:00 - 12:00"),
                 description = "بالاترین سطح انرژی مغز؛ مناسب برای تصمیم‌گیری‌ها، جلسات استراتژیک و کارهای دشوار.",
                 tasks = morningTasks,
                 energyTip = "قبل از شروع چک کردن پیام‌ها، مهم‌ترین وظیفه را شروع کنید."
             ),
             DayScheduleTimeBlock(
                 title = "بازه بعدازظهر (پیگیری و اجرا)",
-                timeSlot = "۱۲:۰۰ - ۱۷:۰۰",
+                timeSlot = com.example.calendar.PersianText.toPersianDigits("12:00 - 17:00"),
                 description = "مناسب برای کارهای تیمی، پاسخ به نامه‌ها، جلسات کاری و خریدهای روزمره.",
                 tasks = afternoonTasks,
-                energyTip = "بعد از ناهار یک تنفس کوتاه یا پیاده‌روی ۵ دقیقه‌ای به شادابی ذهن کمک می‌کند."
+                energyTip = com.example.calendar.PersianText.toPersianDigits("بعد از ناهار یک تنفس کوتاه یا پیاده‌روی 5 دقیقه‌ای به شادابی ذهن کمک می‌کند.")
             ),
             DayScheduleTimeBlock(
                 title = "بازه عصر و شب (جمع‌بندی و کارهای شخصی)",
-                timeSlot = "۱۷:۰۰ - ۲۲:۰۰",
+                timeSlot = com.example.calendar.PersianText.toPersianDigits("17:00 - 22:00"),
                 description = "برنامه‌های سلامت، خانواده، مطالعه شخصی و تیک زدن کارهای پایان روز.",
                 tasks = eveningTasks,
                 energyTip = "با ثبت پیشرفت امروز، خوابی آرام و با فراغ بال خواهید داشت."

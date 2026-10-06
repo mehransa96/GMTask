@@ -13,8 +13,16 @@ import com.example.R
 // Utilizes the clean, modern Vazirmatn font for optimal bilingual & Persian legibility.
 // ============================================================================
 
+// The full Vazirmatn (OFL, licenses/Vazirmatn-OFL.txt) in five real weights. The file bundled
+// before was a Latin-only subset, so Persian text silently fell back to the system font and
+// bold was synthesized.
 val VazirmatnFontFamily = FontFamily(
-    Font(R.font.vazirmatn)
+    Font(R.font.vazirmatn_regular, FontWeight.Normal),
+    Font(R.font.vazirmatn_medium, FontWeight.Medium),
+    Font(R.font.vazirmatn_semibold, FontWeight.SemiBold),
+    Font(R.font.vazirmatn_bold, FontWeight.Bold),
+    Font(R.font.vazirmatn_extrabold, FontWeight.ExtraBold),
+    Font(R.font.vazirmatn_extrabold, FontWeight.Black)
 )
 
 val AppFontFamily = VazirmatnFontFamily

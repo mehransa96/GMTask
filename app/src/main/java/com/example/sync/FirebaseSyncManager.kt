@@ -314,7 +314,7 @@ class FirebaseSyncManager private constructor(
         val dirty = taskDao.getDirtyTasks()
         if (dirty.isEmpty()) return 0
         val parentSyncIds = HashMap<Long, String?>()
-        for (chunk in dirty.chunked(BATCH_LIMIT)) {
+        for (chunk in SyncLimits.batches(dirty, SyncLimits::taskBytes, BATCH_LIMIT)) {
             val batch = fs.batch()
             for (task in chunk) {
                 val parentSyncId = task.parentRecurringTaskId?.let { pid ->
@@ -330,7 +330,8 @@ class FirebaseSyncManager private constructor(
 
     private suspend fun pushNotes(fs: FirebaseFirestore, col: CollectionReference): Int {
         val dirty = noteDao.getDirtyNotes()
-        for (chunk in dirty.chunked(BATCH_LIMIT)) {
+        // A note too large for one cloud document stays dirty, on this device only.
+        for (chunk in SyncLimits.batches(dirty, SyncLimits::noteBytes, BATCH_LIMIT)) {
             val batch = fs.batch()
             chunk.forEach { batch.set(col.document(it.syncId), withServerTime(SyncMapper.noteToRemote(it)), SetOptions.merge()) }
             batch.commit().await()

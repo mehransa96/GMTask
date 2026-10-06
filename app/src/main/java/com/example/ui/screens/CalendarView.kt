@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.util.smoothItem
 import androidx.compose.foundation.layout.PaddingValues
 
 import androidx.compose.ui.res.stringResource
@@ -252,11 +253,7 @@ fun CalendarView(
         Spacer(modifier = Modifier.height(8.dp))
         AnimatedContent(
             targetState = selectedDateTasks.isEmpty() to selectedDate,
-            transitionSpec = {
-                (fadeIn(tween(200, easing = MotionPhysics.EmphasizedDecelerate)) +
-                    slideInVertically(initialOffsetY = { 24 }, animationSpec = spring(dampingRatio = 0.86f, stiffness = 380f)))
-                    .togetherWith(fadeOut(tween(120, easing = MotionPhysics.EmphasizedAccelerate)))
-            },
+            transitionSpec = { com.example.ui.util.fadeThrough() },
             label = "calendarTasks",
             modifier = Modifier.fillMaxSize()
         ) { (isEmpty, _) ->
@@ -279,7 +276,7 @@ fun CalendarView(
                             onDelete = {
                                 if (task.recurrence != TaskRecurrence.NONE) recurringTaskToDelete = task else deleteWithUndo(task)
                             },
-                            modifier = Modifier.animateItem()
+                            modifier = smoothItem()
                         )
                     }
                 }

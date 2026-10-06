@@ -84,7 +84,10 @@ fun main() {
                     Screen.entries.forEachIndexed { i, s -> Item(s.title, shortcut = KeyShortcut(NUMBER_KEYS[i], ctrl = true)) { state.screen = s } }
                 }
             }
-            DesktopTheme(state.themePreset, state.themeMode) { AppShell(state) }
+            androidx.compose.runtime.key(state.persianDigits) {
+                com.example.calendar.PersianText.usePersianDigits = state.persianDigits
+                DesktopTheme(state.themePreset, state.themeMode) { AppShell(state) }
+            }
         }
     }
 }

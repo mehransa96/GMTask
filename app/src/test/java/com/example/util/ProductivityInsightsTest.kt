@@ -1,5 +1,6 @@
 package com.example.util
 
+import com.example.calendar.withPersianDigits
 import com.example.calendar.JalaliDate
 import com.example.data.TaskEntity
 import org.junit.Assert.assertEquals
@@ -60,12 +61,15 @@ class ProductivityInsightsTest {
     }
 
     @Test
-    fun summaryTextUsesPersianDigitsAndSkipsMissingFigures() {
+    fun summaryTextFollowsTheDigitSettingAndSkipsMissingFigures() {
         val tasks = listOf(task(0, 0, 9), task(1, null))
         val report = PeriodReport.build(tasks, today, 7)
         val text = ProductivityInsights.summaryText(report, ProductivityInsights.build(tasks, today, 7, zone), 7, today)
-        assertTrue(text, text.contains("انجام‌شده: ۱ از ۲"))
-        assertTrue(text, text.contains("پربازده‌ترین زمان: صبح"))
-        assertTrue(text, text.none { it in '0'..'9' })
+        assertTrue(text, text.contains("انجام‌شده: 1 از 2"))
+        assertTrue(text, text.contains("پربازده‌ترین زمان: صبح (5 تا 12)"))
+        assertTrue(text, text.none { it in '۰'..'۹' })
+        val persian = withPersianDigits { ProductivityInsights.summaryText(report, ProductivityInsights.build(tasks, today, 7, zone), 7, today) }
+        assertTrue(persian, persian.contains("انجام‌شده: ۱ از ۲"))
+        assertTrue(persian, persian.none { it in '0'..'9' })
     }
 }

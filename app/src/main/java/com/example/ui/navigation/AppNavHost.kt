@@ -33,7 +33,8 @@ import com.example.ui.screens.NotesView
 import com.example.ui.screens.SettingsView
 import com.example.ui.screens.TaskListView
 import com.example.ui.screens.WeeklyReportView
-import com.example.ui.util.mainTabTransitionSpec
+import com.example.ui.util.fadeThrough
+import com.example.ui.util.sharedAxisZ
 
 /** ViewModels shared by the screens; all are activity-scoped. */
 class AppScreenModels(
@@ -105,20 +106,16 @@ fun NavHostController.navigateToTab(tab: MainTab) {
     }
 }
 
-/** Horizontal slide between tabs (direction follows tab order); a lift for full screens. */
+/**
+ * Between bottom-bar tabs: fade through (Material 3's motion for top-level destinations). To and
+ * from a full screen such as settings: shared axis Z (it grows in, and shrinks away on Back).
+ */
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.transition(): ContentTransform {
     val from = tabForRoute(initialState.destination.route)
     val to = tabForRoute(targetState.destination.route)
-    if (from != null && to != null) {
-        return mainTabTransitionSpec(targetIndex = to.ordinal, initialIndex = from.ordinal)
+    return when {
+        from != null && to != null -> fadeThrough()
+        to == null -> sharedAxisZ(forward = true)
+        else -> sharedAxisZ(forward = false)
     }
-    return (
-        slideInVertically(
-            initialOffsetY = { 80 },
-            animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow)
-        ) + fadeIn(animationSpec = tween(260)) + scaleIn(initialScale = 0.96f)
-    ).togetherWith(
-        slideOutVertically(targetOffsetY = { 60 }, animationSpec = tween(180)) +
-            fadeOut(animationSpec = tween(180)) + scaleOut(targetScale = 0.96f)
-    )
 }

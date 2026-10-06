@@ -225,6 +225,11 @@ class MainActivity : FragmentActivity() {
                 if (isLocked) triggerAuthentication()
             }
 
+            // Every number on screen is formatted through PersianText; switching the digit style
+            // rebuilds the UI (key) so remembered labels are formatted again.
+            val persianDigits by appViewModel.persianDigits.collectAsStateWithLifecycle()
+            com.example.calendar.PersianText.usePersianDigits = persianDigits
+            androidx.compose.runtime.key(persianDigits) {
             TaskyarTheme(darkTheme = isDarkTheme, preset = themePreset) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
@@ -338,6 +343,7 @@ class MainActivity : FragmentActivity() {
                         }
                     }
                 }
+            }
             }
         }
     }

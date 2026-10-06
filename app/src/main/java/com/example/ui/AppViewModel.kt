@@ -34,6 +34,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     val themeMode: StateFlow<ThemeMode> = preferences.themeMode
         .stateIn(viewModelScope, SharingStarted.Eagerly, ThemeMode.SYSTEM)
+    val persianDigits: StateFlow<Boolean> = preferences.persianDigits
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
     val themePreset: StateFlow<ThemePreset> = preferences.themePreset
         .stateIn(viewModelScope, SharingStarted.Eagerly, ThemePreset.DEFAULT)
 

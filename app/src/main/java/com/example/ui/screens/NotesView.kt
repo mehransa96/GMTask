@@ -91,6 +91,7 @@ fun NotesView(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val saveTextFile = rememberTextFileSaver()
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val allNotes by viewModel.allNotes.collectAsState()
     val noteSearchQuery by viewModel.noteSearchQuery.collectAsState()
@@ -210,6 +211,15 @@ fun NotesView(
                                 },
                                 modifier = Modifier.testTag("notes_export_all")
                             )
+                            DropdownMenuItem(
+                                text = { Text(PersianText.toPersianDigits("ذخیره همه در فایل متنی (${allNotes.size})")) },
+                                leadingIcon = { Icon(Icons.Outlined.Description, contentDescription = null) },
+                                onClick = {
+                                    sortMenuOpen = false
+                                    saveTextFile(NoteTools.exportAllFileName(JalaliCalendar.now()), NoteTools.exportAll(allNotes))
+                                },
+                                modifier = Modifier.testTag("notes_export_all_txt")
+                            )
                         }
                     }
                 }
@@ -274,13 +284,7 @@ fun NotesView(
 
             AnimatedContent(
                 targetState = filteredNotes.isEmpty() to noteColumnCount,
-                transitionSpec = {
-                    (fadeIn(animationSpec = tween(220, easing = MotionPhysics.EmphasizedDecelerate)) +
-                     scaleIn(initialScale = 0.98f, animationSpec = spring(dampingRatio = 0.88f, stiffness = 380f)))
-                        .togetherWith(
-                            fadeOut(animationSpec = tween(140, easing = MotionPhysics.EmphasizedAccelerate))
-                        )
-                },
+                transitionSpec = { com.example.ui.util.fadeThrough() },
                 label = "notesContentAnimatedContent",
                 modifier = Modifier
                     .fillMaxSize()
@@ -329,7 +333,7 @@ fun NotesView(
                             NoteItemCard(
                                 note = note,
                                 columnCount = colCount,
-                                modifier = Modifier.animateItem(),
+                                modifier = smoothItem(),
                                 // A tap opens the note to read; editing is one tap further.
                                 onEdit = { readingNoteId = note.id },
                                 onDelete = { deleteWithUndo(note) },
@@ -340,6 +344,7 @@ fun NotesView(
                                 },
                                 onShare = { context.shareText(NoteTools.shareText(note), "اشتراک‌گذاری یادداشت") },
                                 onDuplicate = { viewModel.duplicateNote(note) },
+                                onExportTxt = { saveTextFile(NoteTools.fileName(note), NoteTools.shareText(note)) },
                                 onConvertToTasks = { convertToTasks(note) },
                                 onCopy = {
                                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -392,6 +397,7 @@ fun NotesView(
                 onDismiss = { readingNoteId = null },
                 onEdit = { readingNoteId = null; editingNote = note },
                 onShare = { context.shareText(NoteTools.shareText(note), "اشتراک‌گذاری یادداشت") },
+                onExportTxt = { saveTextFile(NoteTools.fileName(note), NoteTools.shareText(note)) },
                 onTogglePin = { viewModel.togglePinned(note) },
                 onConvertToTasks = { convertToTasks(note) },
                 onToggleChecklistItem = { line -> viewModel.toggleChecklistItem(note, line) }

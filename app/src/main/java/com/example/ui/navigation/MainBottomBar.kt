@@ -43,8 +43,8 @@ fun MainBottomBar(
         MainTab.entries.forEach { tab ->
             val isSelected = selectedTab == tab
             val iconScale by animateFloatAsState(
-                targetValue = if (isSelected) 1.14f else 1.0f,
-                animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
+                targetValue = if (isSelected) 1.08f else 1.0f,
+                animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
                 label = "navIconScale_${tab.name}"
             )
             NavigationBarItem(
@@ -64,7 +64,8 @@ fun MainBottomBar(
                                     AnimatedContent(
                                         targetState = todayPendingCount,
                                         transitionSpec = {
-                                            slideInVertically { it } + fadeIn() togetherWith slideOutVertically { -it } + fadeOut()
+                                            (slideInVertically(androidx.compose.animation.core.tween(com.example.ui.util.Motion.MEDIUM, easing = com.example.ui.util.MotionPhysics.EmphasizedDecelerate)) { it / 2 } + fadeIn(androidx.compose.animation.core.tween(com.example.ui.util.Motion.MEDIUM)))
+                                                .togetherWith(slideOutVertically(androidx.compose.animation.core.tween(com.example.ui.util.Motion.SHORT)) { -it / 2 } + fadeOut(androidx.compose.animation.core.tween(com.example.ui.util.Motion.SHORT)))
                                         },
                                         label = "badgeCounter"
                                     ) { count ->

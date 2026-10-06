@@ -83,4 +83,38 @@ class NoteToolsTest {
         assertTrue(text, text.indexOf("جلسه بودجه") < text.indexOf("قدیمی"))
         assertTrue(text, text.contains("— — —"))
     }
+
+    @Test
+    fun exportKeepsTheUsersOwnDigits() {
+        val n = NoteEntity(title = "قسط ۳", dateJalali = "1405/07/13", content = "مبلغ 1500 و ۲۵۰۰ تومان")
+        val text = NoteTools.shareText(n)
+        assertTrue(text, text.contains("📝 قسط ۳"))
+        assertTrue(text, text.contains("مبلغ 1500 و ۲۵۰۰ تومان"))
+    }
+
+    @Test
+    fun fileNamesAreSafeAndDated() {
+        val n = NoteEntity(title = "جلسه: بودجه/سال?", dateJalali = "1405/07/13", content = "")
+        assertEquals("جلسه بودجه سال 1405-07-13.txt", NoteTools.fileName(n))
+        val untitled = NoteEntity(title = "", dateJalali = "1405/07/13", content = "\n  خط اول\nخط دوم")
+        assertEquals("خط اول 1405-07-13.txt", NoteTools.fileName(untitled))
+        val empty = NoteEntity(title = "", dateJalali = "1405/07/13", content = "")
+        assertEquals("یادداشت 1405-07-13.txt", NoteTools.fileName(empty))
+        val long = NoteEntity(title = "الف".repeat(100), dateJalali = "1405/07/13", content = "")
+        assertTrue(NoteTools.fileName(long).length <= 60 + " 1405-07-13.txt".length)
+        assertEquals("GMTask notes 1405-07-13.txt", NoteTools.exportAllFileName(com.example.calendar.JalaliDate(1405, 7, 13)))
+    }
+
+    @Test
+    fun longNotesAreKeptWholeUpToTheLimit() {
+        val book = "یک متن بلند فارسی. ".repeat(20_000) // 380,000 characters
+        val n = NoteEntity(title = "کتاب", dateJalali = "1405/07/13", content = book)
+        assertEquals(book, NoteTools.withinLimit(n).content)
+        assertTrue(NoteTools.shareText(n).endsWith(book.trim()))
+        val tooLong = n.copy(content = "x".repeat(NoteTools.MAX_CONTENT_CHARS + 10))
+        assertEquals(NoteTools.MAX_CONTENT_CHARS, NoteTools.withinLimit(tooLong).content.length)
+        assertEquals(NoteTools.MAX_CONTENT_CHARS, NoteTools.limitInput(tooLong.content).length)
+        assertTrue(NoteTools.nearLimit(tooLong.content))
+        assertTrue(!NoteTools.nearLimit(book.take(1000)))
+    }
 }

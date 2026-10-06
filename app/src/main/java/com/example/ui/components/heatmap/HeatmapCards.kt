@@ -163,7 +163,7 @@ internal fun HeatmapEmptyCard(unplacedCount: Int, modifier: Modifier = Modifier)
                 Text(stringResource(R.string.heatmap_cards_03), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Text(
                     text = buildString {
-                        append(stringResource(R.string.heatmap_cards_15))
+                        append(com.example.calendar.PersianText.toPersianDigits(stringResource(R.string.heatmap_cards_15)))
                         if (unplacedCount > 0) append(stringResource(R.string.heatmap_cards_16, fa(unplacedCount)))
                     },
                     style = MaterialTheme.typography.bodySmall,

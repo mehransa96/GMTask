@@ -61,6 +61,7 @@ internal fun NoteItemCard(
     onTogglePin: () -> Unit = {},
     onShare: (() -> Unit)? = null,
     onDuplicate: (() -> Unit)? = null,
+    onExportTxt: (() -> Unit)? = null,
     /** Turns the note's open checklist items (or the note itself) into tasks. */
     onConvertToTasks: (() -> Unit)? = null,
     onToggleChecklistItem: (lineIndex: Int) -> Unit = {},
@@ -192,6 +193,14 @@ internal fun NoteItemCard(
                                 leadingIcon = { Icon(Icons.Outlined.Share, contentDescription = null) },
                                 onClick = { menuOpen = false; onShare() },
                                 modifier = Modifier.testTag("note_share_${note.id}")
+                            )
+                        }
+                        if (onExportTxt != null) {
+                            DropdownMenuItem(
+                                text = { Text("ذخیره به‌صورت فایل متنی") },
+                                leadingIcon = { Icon(Icons.Outlined.Description, contentDescription = null) },
+                                onClick = { menuOpen = false; onExportTxt() },
+                                modifier = Modifier.testTag("note_export_txt_${note.id}")
                             )
                         }
                         if (onDuplicate != null) {

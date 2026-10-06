@@ -151,6 +151,26 @@ sit on near-black container steps without borders or shadows; the separate setti
 on both apps (the old preference key is simply no longer read). `ThemePalettesTest` keeps every
 pair at WCAG AA in light, dark and black.
 
+## ADR-023 — Display digits, the Vazirmatn family, note size and motion
+**Digits.** Every screen formats numbers through `PersianText.toPersianDigits`, which now means
+"display digits": Latin by default, Persian when `PersianText.usePersianDigits` is set (preference
+`pref_persian_digits` on Android, `ui.persianDigits` on Windows; the app re-composes on change,
+and the process-wide value also covers notifications and widgets). `persianDigitsAlways` exists
+for the setting's own preview. Literal Persian digits in UI strings were changed to Latin and
+routed through the function. User text (note and task content, exports) is never converted.
+**Font.** The old `vazirmatn.ttf` was a Latin-only subset; the five-weight Vazirmatn family
+(v33.0.3, OFL) replaces it on both apps.
+**Note size.** Notes are capped at 400,000 characters (`NoteTools.MAX_CONTENT_CHARS`), applied in
+the editors and on save/import: Android's `CursorWindow` cannot read a row over 2 MB, and the
+cap keeps Persian text under Firestore's 1 MiB document limit. Uploads are batched by bytes
+(`SyncLimits`, 8 MB per request) as well as count; an item over 1,000,000 bytes is not sent and
+stays dirty on the device, so the rest of the sync proceeds. The rules' `size() < 64 * 1024`
+clause was removed — the emulator showed it accepted a 252 KB note, so it never limited bytes.
+**Motion.** `ui/util/MotionUtils.kt` (Android) and `desktop/ui/Motion.kt` hold the specs: fade
+through for top-level switches, shared axis Z for full screens, RTL-aware shared axis X for
+months, critically damped item placement; durations 90/210/300 ms with Material 3 emphasized
+easing. Android's "remove animations" setting still turns them off.
+
 ## ADR-010 — Creator attribution stays (owner's decision pending)
 "Created by Mehran Sabzali" is deliberate, visible branding by the app's author, not leaked
 personal data (no e-mail or contact). Kept; flagged in `RELEASE_READINESS.md` for the owner to confirm.
