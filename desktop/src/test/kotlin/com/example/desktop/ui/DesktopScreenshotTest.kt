@@ -109,6 +109,13 @@ class DesktopScreenshotTest {
                 render(state, "${mode.id}_${s.name.lowercase()}")
             }
         }
+        // Every «دستیار» tab (the TEXT tab was rendered above).
+        state.screen = Screen.DASTYAR
+        state.chooseMode(ThemeMode.LIGHT)
+        for (t in com.example.desktop.dastyar.DastyarTab.entries.drop(1)) {
+            state.dastyar.tab = t
+            render(state, "light_dastyar_${t.name.lowercase()}")
+        }
         state.screen = Screen.TASKS
         state.chooseMode(ThemeMode.LIGHT); state.choosePreset(ThemePreset.EMERALD); render(state, "preset_emerald_light")
         state.chooseMode(ThemeMode.DARK); state.choosePreset(ThemePreset.SUNSET); render(state, "preset_sunset_dark")
