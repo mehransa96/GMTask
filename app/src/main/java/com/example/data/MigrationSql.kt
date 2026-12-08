@@ -36,6 +36,16 @@ object MigrationSql {
         "ALTER TABLE daily_notes ADD COLUMN isPinned INTEGER NOT NULL DEFAULT 0"
     )
 
+    /** v9: Google sync links and per-device state (see GoogleLink). */
+    val V8_TO_V9 = listOf(
+        "CREATE TABLE IF NOT EXISTS `google_links` (`service` TEXT NOT NULL, `localSyncId` TEXT NOT NULL, " +
+            "`remoteId` TEXT NOT NULL, `remoteParentId` TEXT NOT NULL, `etag` TEXT NOT NULL, " +
+            "`remoteUpdatedAt` INTEGER NOT NULL, `baseJson` TEXT NOT NULL, PRIMARY KEY(`service`, `localSyncId`))",
+        "CREATE UNIQUE INDEX IF NOT EXISTS `index_google_links_service_remoteId` ON `google_links` (`service`, `remoteId`)",
+        "CREATE TABLE IF NOT EXISTS `google_sync_state` (`stateKey` TEXT NOT NULL, `stateValue` TEXT NOT NULL, " +
+            "PRIMARY KEY(`stateKey`))"
+    )
+
     const val V5_TO_V6_SELECT_TASKS = "SELECT id, title, dueDateJalali, createdAt, completedTimestamp FROM tasks"
     const val V5_TO_V6_SELECT_NOTES = "SELECT id, dateJalali, content FROM daily_notes"
 

@@ -143,6 +143,9 @@ class DesktopStore(dbFile: File) : AutoCloseable {
 
     fun wipeData() = transaction {
         execute("DELETE FROM tasks"); execute("DELETE FROM notes"); execute("DELETE FROM sync_tombstones")
+        // Google links must go with the data they point at: a stale link would make the next
+        // Google sync treat the (now missing) local rows as deleted and remove them from Google.
+        execute("DELETE FROM google_links"); execute("DELETE FROM google_sync_state")
     }
 
     override fun close() = synchronized(lock) { connection.close() }
@@ -205,7 +208,7 @@ class DesktopStore(dbFile: File) : AutoCloseable {
         const val TASK_PARAMS = "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?"
         const val NOTE_COLUMNS = "title, dateJalali, content, tags, tagColorHex, updatedAt, syncId, isDirty, isPinned"
 
-        // Same columns as the Android Room schema (v8), so rows map one-to-one.
+        // Same columns as the Android Room schema (v9), so rows map one-to-one.
         val SCHEMA = listOf(
             """CREATE TABLE IF NOT EXISTS tasks (
                 id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, description TEXT NOT NULL,
@@ -223,7 +226,14 @@ class DesktopStore(dbFile: File) : AutoCloseable {
                 syncId TEXT NOT NULL, isDirty INTEGER NOT NULL, isPinned INTEGER NOT NULL DEFAULT 0)""",
             "CREATE UNIQUE INDEX IF NOT EXISTS index_notes_syncId ON notes(syncId)",
             "CREATE TABLE IF NOT EXISTS sync_tombstones (syncId TEXT PRIMARY KEY NOT NULL, entityType TEXT NOT NULL, deletedAt INTEGER NOT NULL)",
-            "CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY NOT NULL, value TEXT)"
+            "CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY NOT NULL, value TEXT)",
+            // Google Tasks / Calendar links (per device, never synced through Firebase).
+            """CREATE TABLE IF NOT EXISTS google_links (
+                service TEXT NOT NULL, localSyncId TEXT NOT NULL, remoteId TEXT NOT NULL,
+                remoteParentId TEXT NOT NULL, etag TEXT NOT NULL, remoteUpdatedAt INTEGER NOT NULL,
+                baseJson TEXT NOT NULL, PRIMARY KEY(service, localSyncId))""",
+            "CREATE UNIQUE INDEX IF NOT EXISTS index_google_links_service_remoteId ON google_links(service, remoteId)",
+            "CREATE TABLE IF NOT EXISTS google_sync_state (stateKey TEXT PRIMARY KEY NOT NULL, stateValue TEXT NOT NULL)"
         )
     }
 }
