@@ -86,7 +86,8 @@ fun SettingsScreen(state: AppState) {
             SectionCard("میان‌برهای صفحه‌کلید") {
                 listOf(
                     "Ctrl+N" to "وظیفه جدید", "Ctrl+F" to "جستجو", "F5 یا Ctrl+R" to "همگام‌سازی",
-                    "Ctrl+1 … Ctrl+5" to "رفتن به بخش‌ها", "Ctrl+S / Ctrl+Enter" to "ذخیره در ویرایشگر", "Esc" to "بستن ویرایشگر"
+                    "Ctrl+1 … Ctrl+6" to "رفتن به بخش‌ها", "Ctrl+S / Ctrl+Enter" to "ذخیره در ویرایشگر", "Esc" to "بستن ویرایشگر",
+                    "Ctrl+Alt+L / Q / J / V / F" to "میان‌برهای سراسری «دستیار» (قابل تغییر در همان بخش)"
                 ).forEach { (k, v) ->
                     Row(Modifier.padding(vertical = 3.dp)) {
                         Text(k, style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(200.dp))

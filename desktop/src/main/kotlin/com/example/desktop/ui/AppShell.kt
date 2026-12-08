@@ -72,6 +72,7 @@ fun AppShell(state: AppState) {
                         Screen.CALENDAR -> CalendarScreen(state)
                         Screen.NOTES -> NotesScreen(state)
                         Screen.REPORTS -> ReportsScreen(state)
+                        Screen.DASTYAR -> DastyarScreen(state)
                         Screen.SETTINGS -> SettingsScreen(state)
                     }
                 }
