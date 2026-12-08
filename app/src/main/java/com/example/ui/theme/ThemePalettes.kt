@@ -255,8 +255,8 @@ object ThemePalettes {
             lightTint = ColorMath.mix(0xFFFFFFFF, Hues.rose.t100, 0.35), darkTint = ColorMath.mix(0xFF16181F, Hues.rose.t900, 0.30)
         )
         ThemePreset.GLASS_MIST -> GlassSpec(
-            lightBase = 0xFFEEF0F3, lightBlobs = listOf(0xFFD3DBE6, 0xFFE4E7EE, 0xFFC8D2E0, 0xFFE6E1EC),
-            darkBase = 0xFF050608, darkBlobs = listOf(0xFF1C2433, 0xFF262A36, 0xFF15202E, 0xFF2A2433),
+            lightBase = 0xFFEEF0F3, lightBlobs = listOf(0xFFD3DBE6, 0xFFD9DFEA, 0xFFC0CCDE, 0xFFE2D6EC),
+            darkBase = 0xFF050608, darkBlobs = listOf(0xFF1C2433, 0xFF262A36, 0xFF112038, 0xFF2E2438),
             lightTint = ColorMath.mix(0xFFFFFFFF, Hues.slate.t100, 0.35), darkTint = ColorMath.mix(0xFF16181F, Hues.slate.t900, 0.30)
         )
         else -> null
@@ -283,7 +283,9 @@ object ThemePalettes {
         t700 = ColorMath.mix(Hues.rose.t700, Hues.orange.t700, 0.4), t800 = ColorMath.mix(Hues.rose.t800, Hues.orange.t800, 0.4),
         t900 = ColorMath.mix(Hues.rose.t900, Hues.orange.t900, 0.4), t950 = ColorMath.mix(Hues.rose.t950, Hues.orange.t950, 0.4)
     )
-    private val glassSky = build(Hues.sky, tint = 0xFF0369A1, primaryLightTone = Hues.sky.t800)
+    // Sky's 100 tone is almost white, so selected chips would vanish on the bluish page: glass
+    // «آسمان» uses sky-200 (0xFFBAE6FD) for its containers.
+    private val glassSky = build(Hues.sky, tint = 0xFF0369A1, primaryLightTone = Hues.sky.t800, primaryContainerLight = 0xFFBAE6FD)
     private val glassAurora = build(Hues.violet, tint = 0xFF6D28D9, primaryLightTone = Hues.violet.t800)
     private val glassLagoon = build(Hues.teal, tint = 0xFF0F766E, primaryLightTone = Hues.teal.t800)
     private val glassCoral = build(coral, tint = coral.t700, primaryLightTone = coral.t800)
