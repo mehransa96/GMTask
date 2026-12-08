@@ -54,10 +54,10 @@ class SecretStore(
         if (sep <= 0) return null
         val tag = rest.substring(0, sep)
         val bytes = runCatching { Base64.getDecoder().decode(rest.substring(sep + 1)) }.getOrNull() ?: return null
+        val c = cipher
         return when {
             tag == PLAIN -> bytes.toString(Charsets.UTF_8)
-            cipher != null && tag == cipher.id ->
-                runCatching { cipher.open(bytes).toString(Charsets.UTF_8) }.getOrNull()
+            c != null && tag == c.id -> runCatching { c.open(bytes).toString(Charsets.UTF_8) }.getOrNull()
             else -> null // sealed by another cipher or another Windows account: treat as signed out
         }
     }
