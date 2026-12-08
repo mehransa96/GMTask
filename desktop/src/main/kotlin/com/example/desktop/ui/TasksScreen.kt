@@ -269,6 +269,7 @@ fun TaskRow(
             hovered -> scheme.surfaceContainerHigh
             else -> scheme.surfaceContainerLow
         },
+        border = if (selected) null else com.example.ui.theme.LocalGlassStyle.current.rim,
         modifier = Modifier
             .fillMaxWidth()
             .border(if (selected) 1.dp else 0.dp, if (selected) scheme.primary else Color.Transparent, RoundedCornerShape(12.dp))

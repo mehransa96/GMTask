@@ -458,4 +458,11 @@
     <string name="theme_preset_desert">کویر</string>
     <string name="theme_preset_graphite">گرافیت</string>
     <string name="theme_preset_dynamic">رنگ والپیپر</string>
+    <string name="theme_glass_title">شیشه مایع</string>
+    <string name="theme_glass_description">سطح‌های نیمه‌شفاف با لبه‌های نورانی روی پس‌زمینه‌ای رنگی</string>
+    <string name="theme_preset_glass_sky">آسمان</string>
+    <string name="theme_preset_glass_aurora">شفق</string>
+    <string name="theme_preset_glass_lagoon">تالاب</string>
+    <string name="theme_preset_glass_coral">مرجان</string>
+    <string name="theme_preset_glass_mist">مه</string>
 </resources>
