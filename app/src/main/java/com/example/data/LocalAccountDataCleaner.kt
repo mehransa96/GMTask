@@ -29,6 +29,10 @@ class LocalAccountDataCleaner(
                 db.taskDao().deleteAllTasks()
                 db.noteDao().deleteAllNotes()
                 db.syncTombstoneDao().deleteAll()
+                // Links to Google items point at the rows just deleted; kept, they would read as
+                // "deleted in GMTask" and delete the user's Google tasks on the next sync.
+                db.googleSyncDao().clearLinks()
+                db.googleSyncDao().clearState()
                 db.aiChatDao().clearAllMessages()
                 db.aiMemoryDao().clearAllMemories()
             }
