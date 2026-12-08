@@ -19,7 +19,7 @@
 | ۲ | Google Search Console | دامنه gmtc.ir تأییدشده |
 | ۳ | Google Cloud | APIهای Tasks و Calendar روشن |
 | ۴ | Google Auth Platform | صفحه رضایت (Branding، Audience، Data Access) |
-| ۵ | Google Auth Platform | کلاینت‌های OAuth اندروید و ویندوز |
+| ۵ | کامپیوتر خودتان + Google Auth Platform | کلید انتشار ثابت، کلاینت‌های OAuth اندروید و ویندوز |
 | ۶ | Firebase | ورود با گوگل روشن، حالت مهمان دست‌نخورده |
 | ۷ | GitHub | ذخیره شناسه‌ها به‌صورت Secret |
 | ۸ | — | فرستادن نتیجه برای من |
@@ -148,15 +148,16 @@
      keytool -list -v -keystore %USERPROFILE%\.android\debug.keystore -alias androiddebugkey -storepass android -keypass android
      ```
      و خط `SHA1:` را کپی کنید.
-   - برای نسخه انتشار، اثر انگشت کلید انتشار را هم اضافه کنید (راهنمای `docs/RELEASE_SIGNING.md`).
+   - برای نسخه انتشار، SHA-1 کلید انتشار را که اسکریپت `tools/new-release-keystore.ps1` نشان
+     می‌دهد اضافه کنید (فایل `gmtask-release.fingerprints.txt`، راهنمای `docs/RELEASE_SIGNING.md`).
      اگر برنامه را در Google Play منتشر کنید، اثر انگشت **App signing key** از Play Console هم لازم است.
    - برای هر اثر انگشت جداگانه یک کلاینت اندروید بسازید (گوگل در هر کلاینت فقط یکی می‌پذیرد).
 5. **Create** را بزنید. کلاینت اندروید رمز ندارد و چیزی برای کپی‌کردن لازم نیست.
 
-> ⚠ APKهایی که الان GitHub Actions می‌سازد با کلید debug خودِ سرور امضا می‌شوند و هر بار
-> ممکن است فرق کند. برای اینکه ورود با گوگل روی نسخه منتشرشده کار کند، اول باید کلید انتشار ثابت
-> ساخته و در GitHub Secrets ذخیره شود (`docs/RELEASE_SIGNING.md`). اگر خواستید، این را هم برایتان
-> آماده می‌کنم.
+> ⚠ تا کلید انتشار ثابت ساخته نشود، APKهای GitHub Actions با کلید موقت و متغیر امضا می‌شوند و
+> ورود با گوگل روی آن‌ها کار نمی‌کند. **اول** کلید را با اسکریپت `tools/new-release-keystore.ps1`
+> بسازید (`docs/RELEASE_SIGNING.md`، چند دقیقه کار است). اسکریپت SHA-1 لازم برای همین مرحله را
+> هم نشان می‌دهد.
 
 ### ۵-ب) کلاینت ویندوز
 1. دوباره **Create client**.
