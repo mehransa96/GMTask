@@ -45,6 +45,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.desktop.AppState
+import com.example.ui.theme.LocalGlassStyle
+import com.example.ui.theme.glassBackdrop
 import com.example.desktop.Screen
 import com.example.desktop.sync.DesktopSyncStatus
 import com.example.desktop.sync.SyncPhase
@@ -53,7 +55,8 @@ import java.util.Date
 
 @Composable
 fun AppShell(state: AppState) {
-    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+    // Liquid Glass presets paint their backdrop under the (then clear) page.
+    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize().glassBackdrop(LocalGlassStyle.current)) {
         Row(Modifier.fillMaxSize()) {
             SideRail(state)
             VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -99,6 +102,10 @@ private fun SideRail(state: AppState) {
         Screen.entries.forEachIndexed { index, s ->
             TooltipArea(tooltip = { Tooltip("${s.title}  (Ctrl+${index + 1})") }) {
                 NavigationRailItem(
+                    // On Liquid Glass, unselected icons use the theme's inactive opacity.
+                    colors = androidx.compose.material3.NavigationRailItemDefaults.colors(
+                        unselectedIconColor = LocalGlassStyle.current.inactiveIcon(MaterialTheme.colorScheme.onSurfaceVariant)
+                    ),
                     selected = state.screen == s,
                     onClick = { state.screen = s },
                     icon = { Icon(s.icon, contentDescription = null) },

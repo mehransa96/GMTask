@@ -43,7 +43,8 @@ val sharedFromAndroid = listOf(
     "com/example/ui/theme/Color.kt",
     "com/example/ui/theme/StatusColors.kt",
     "com/example/ui/theme/ThemePalettes.kt",
-    "com/example/ui/theme/SchemeColors.kt"
+    "com/example/ui/theme/SchemeColors.kt",
+    "com/example/ui/theme/Glass.kt"
 )
 
 sourceSets {
@@ -89,7 +90,7 @@ compose.desktop {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe)
             packageName = "GMTask"
             // Release builds pass -PappVersion from the tag (MSI needs a plain MAJOR.MINOR.BUILD).
-            packageVersion = (findProperty("appVersion") as String?) ?: "1.9.0"
+            packageVersion = (findProperty("appVersion") as String?) ?: "1.10.0"
             description = "GMTask — Persian task manager"
             vendor = "Mehran Sabzali"
             // Modules the JRE image needs (JDBC for SQLite, HTTP client for sync).

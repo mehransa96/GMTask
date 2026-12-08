@@ -110,6 +110,8 @@ fun SectionCard(title: String? = null, modifier: Modifier = Modifier, content: @
         shape = RoundedCornerShape(16.dp),
         // Flat quiet surface, no outline: cards read by tone, not by borders.
         color = MaterialTheme.colorScheme.surfaceContainerLow,
+        // Liquid Glass presets light the rim; opaque presets have none.
+        border = com.example.ui.theme.LocalGlassStyle.current.rim,
         modifier = modifier
     ) {
         Column(Modifier.padding(20.dp)) {
