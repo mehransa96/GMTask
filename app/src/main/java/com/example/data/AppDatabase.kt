@@ -16,9 +16,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         NoteEntity::class,
         AiChatMessageEntity::class,
         AiUserMemoryEntity::class,
-        SyncTombstone::class
+        SyncTombstone::class,
+        GoogleLink::class,
+        GoogleSyncState::class
     ],
-    version = 8,
+    version = 9,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -28,6 +30,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun aiChatDao(): AiChatDao
     abstract fun aiMemoryDao(): AiMemoryDao
     abstract fun syncTombstoneDao(): SyncTombstoneDao
+    abstract fun googleSyncDao(): GoogleSyncDao
 
     companion object {
         const val DATABASE_NAME = "taskyar_db"
@@ -84,7 +87,12 @@ abstract class AppDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) = MigrationSql.V7_TO_V8.forEach(db::execSQL)
         }
 
-        val ALL_MIGRATIONS = arrayOf(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+        /** v9: Google sync links and state (two new tables; existing data untouched). */
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) = MigrationSql.V8_TO_V9.forEach(db::execSQL)
+        }
+
+        val ALL_MIGRATIONS = arrayOf(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
 
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {

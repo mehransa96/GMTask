@@ -23,6 +23,8 @@ val sharedFromAndroid = listOf(
     "com/example/data/TaskIdentity.kt",
     "com/example/data/TaskSortOrder.kt",
     "com/example/data/TaskCategory.kt",
+    "com/example/data/GoogleLink.kt",
+    "com/example/googlesync/**",
     "com/example/sync/SyncModels.kt",
     "com/example/sync/AccountSwitch.kt",
     "com/example/util/RecurringTaskHelper.kt",
@@ -65,6 +67,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.9.0")
     implementation("org.xerial:sqlite-jdbc:3.46.1.3")
     implementation("org.json:json:20240303")
+    // Windows DPAPI (CryptProtectData) for the encrypted token store.
+    implementation("net.java.dev.jna:jna-platform:5.15.0")
 
     testImplementation(kotlin("test"))
     testImplementation(compose.desktop.currentOs)
