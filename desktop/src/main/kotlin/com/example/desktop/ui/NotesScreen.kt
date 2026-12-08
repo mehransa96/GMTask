@@ -216,6 +216,7 @@ private fun NoteCard(note: NoteEntity, selected: Boolean, onTogglePin: () -> Uni
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = if (selected) null else com.example.ui.theme.LocalGlassStyle.current.rim,
         modifier = Modifier.fillMaxWidth().heightIn(min = 150.dp)
             .border(if (selected) 1.5.dp else 0.dp, if (selected) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)

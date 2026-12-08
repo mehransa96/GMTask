@@ -50,6 +50,8 @@ import com.example.ui.theme.ThemeMode
 import com.example.ui.theme.ThemePalettes
 import com.example.ui.theme.ThemePreset
 import com.example.ui.theme.colorSchemeFor
+import com.example.ui.theme.glassBackdrop
+import com.example.ui.theme.glassStyleFor
 import com.example.ui.theme.supportsDynamicColor
 
 /** Display name of a preset. */
@@ -65,12 +67,18 @@ internal fun ThemePreset.label(): String = stringResource(
         ThemePreset.DESERT -> R.string.theme_preset_desert
         ThemePreset.GRAPHITE -> R.string.theme_preset_graphite
         ThemePreset.DYNAMIC -> R.string.theme_preset_dynamic
+        ThemePreset.GLASS_SKY -> R.string.theme_preset_glass_sky
+        ThemePreset.GLASS_AURORA -> R.string.theme_preset_glass_aurora
+        ThemePreset.GLASS_LAGOON -> R.string.theme_preset_glass_lagoon
+        ThemePreset.GLASS_CORAL -> R.string.theme_preset_glass_coral
+        ThemePreset.GLASS_MIST -> R.string.theme_preset_glass_mist
     }
 )
 
 /**
  * Theme picker: light/dark/system mode, the colour presets as live previews (each drawn with its
- * own scheme in the current mode). Dark mode is always pure black.
+ * own scheme in the current mode), Liquid Glass presets in their own group. Opaque presets are
+ * pure black in dark mode; glass presets are dark through their deep backdrop.
  */
 @Composable
 internal fun ThemeSettingsSection(
@@ -89,31 +97,56 @@ internal fun ThemeSettingsSection(
         Spacer(Modifier.height(8.dp))
         ThemeModeSelector(mode, onModeChange)
 
-        Spacer(Modifier.height(20.dp))
-        Text(
-            stringResource(R.string.theme_preset_title),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(Modifier.height(10.dp))
-        val presets = remember { if (supportsDynamicColor) listOf(ThemePreset.DYNAMIC) + ThemePalettes.fixed else ThemePalettes.fixed }
-        Column(
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.selectableGroup()
-        ) {
-            presets.chunked(3).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    row.forEach { p ->
-                        PresetCard(
-                            preset = p,
-                            selected = p == preset,
-                            dark = isDark,
-                            onSelect = { onPresetChange(p) },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+        // Liquid Glass presets first (the default is one of them), then the opaque ones. Both
+        // groups are one radio group: exactly one preset is selected across them.
+        val classic = remember { if (supportsDynamicColor) listOf(ThemePreset.DYNAMIC) + ThemePalettes.classic else ThemePalettes.classic }
+        Column(modifier = Modifier.selectableGroup()) {
+            Spacer(Modifier.height(20.dp))
+            Text(
+                stringResource(R.string.theme_glass_title),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                stringResource(R.string.theme_glass_description),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(10.dp))
+            PresetGrid(ThemePalettes.glass, preset, isDark, onPresetChange)
+
+            Spacer(Modifier.height(20.dp))
+            Text(
+                stringResource(R.string.theme_preset_title),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(10.dp))
+            PresetGrid(classic, preset, isDark, onPresetChange)
+        }
+    }
+}
+
+@Composable
+private fun PresetGrid(
+    presets: List<ThemePreset>,
+    preset: ThemePreset,
+    isDark: Boolean,
+    onPresetChange: (ThemePreset) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        presets.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { p ->
+                    PresetCard(
+                        preset = p,
+                        selected = p == preset,
+                        dark = isDark,
+                        onSelect = { onPresetChange(p) },
+                        modifier = Modifier.weight(1f)
+                    )
                 }
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
@@ -150,6 +183,7 @@ private fun PresetCard(
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val scheme = remember(preset, dark) { colorSchemeFor(preset, dark, context) }
+    val glass = remember(preset, dark) { glassStyleFor(preset, dark) }
     val border by animateColorAsState(
         if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
         label = "presetBorder"
@@ -170,7 +204,7 @@ private fun PresetCard(
             .padding(8.dp)
     ) {
         Box {
-            MiniScreen(scheme)
+            MiniScreen(scheme, glass)
             if (selected) {
                 Box(
                     contentAlignment = Alignment.Center,
@@ -197,14 +231,18 @@ private fun PresetCard(
     }
 }
 
-/** A tiny drawing of an app screen in [scheme]: top bar, a card, a primary button and accents. */
+/**
+ * A tiny drawing of an app screen in [scheme]: top bar, a card, a primary button and accents.
+ * Liquid Glass presets draw their backdrop under translucent bars and a rim-lit card.
+ */
 @Composable
-private fun MiniScreen(scheme: ColorScheme) {
+private fun MiniScreen(scheme: ColorScheme, glass: com.example.ui.theme.GlassStyle) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .height(72.dp)
             .clip(RoundedCornerShape(12.dp))
+            .glassBackdrop(glass)
             .background(scheme.background)
             .border(1.dp, scheme.outlineVariant, RoundedCornerShape(12.dp))
             .padding(6.dp),
@@ -221,6 +259,7 @@ private fun MiniScreen(scheme: ColorScheme) {
             modifier = Modifier
                 .fillMaxWidth()
                 .background(scheme.surfaceContainerLow, RoundedCornerShape(6.dp))
+                .then(glass.rim?.let { Modifier.border(it, RoundedCornerShape(6.dp)) } ?: Modifier)
                 .padding(5.dp)
         ) {
             Box(Modifier.size(8.dp).background(scheme.primary, CircleShape))

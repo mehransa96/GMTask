@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.10.0 — 2026-12-08
+
+Liquid Glass themes (phone and Windows); no database change.
+
+- **Five Liquid Glass presets** in Settings → Appearance, in their own group «شیشه مایع»:
+  «آسمان» (ocean blue), «شفق» (violet), «تالاب» (teal), «مرجان» (coral) and «مه» (graphite).
+  Each paints a soft mesh of four colours behind the app, and cards, the tab bar, settings
+  sections and report cards become translucent glass over it, with light along the rim. The
+  material follows Glisse (Apple's Liquid Glass for the web, MIT): light glass at about 60%
+  white, dark glass at about 60% near-black, and menus, dialogs, sheets and text fields frosted
+  to 86–92% so what is behind them cannot be read.
+- **New default: «آسمان».** New installs, and anyone who never picked a preset, start on it. A
+  preset you chose earlier (e.g. «یاقوت کبود») is kept.
+- **Floating tab bar:** on glass presets the bottom navigation is a capsule of glass floating
+  above the page instead of a full-width strip (Windows: the side rail and cards are glass).
+- **Icon opacity:** on glass, unselected tab icons and secondary icons are drawn at **76%** in
+  light and **70%** in dark; selected icons stay at 100% and disabled ones at 38%. Measured over
+  every backdrop colour, 66% (light) and 54% (dark) is the least that keeps icons at WCAG's 3:1;
+  Apple uses 75% / 65%; these values sit a step above both for small icons on colour.
+- **Readability is tested:** every glass preset is checked with its surfaces composited over every
+  colour of its backdrop: text keeps 4.5:1 and icons 3:1 in light and dark (`GlassPalettesTest`).
+- The eight opaque presets and wallpaper colours are unchanged under «رنگ‌بندی آماده».
+
 ## 1.9.0 — 2026-10-05
 
 Notes as text files, long notes, the full Vazirmatn font, Latin digits and calmer motion

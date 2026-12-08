@@ -231,6 +231,9 @@ class MainActivity : FragmentActivity() {
             com.example.calendar.PersianText.usePersianDigits = persianDigits
             androidx.compose.runtime.key(persianDigits) {
             TaskyarTheme(darkTheme = isDarkTheme, preset = themePreset) {
+                // Liquid Glass presets paint their backdrop here; the page colour above it is
+                // then clear, so every screen's glass surfaces sit over the same mesh of colour.
+                com.example.ui.theme.GlassBackdrop(Modifier.fillMaxSize()) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -342,6 +345,7 @@ class MainActivity : FragmentActivity() {
                             }
                         }
                     }
+                }
                 }
             }
             }
