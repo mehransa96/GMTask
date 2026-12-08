@@ -74,8 +74,11 @@ class ThemePalettesTest {
     @Test
     fun presetIdsRoundTripAndUnknownFallsBackToDefault() {
         for (p in ThemePreset.entries) assertEquals(p, ThemePreset.fromId(p.id))
-        assertEquals(ThemePreset.SAPPHIRE, ThemePreset.fromId("nope"))
-        assertEquals(ThemePreset.SAPPHIRE, ThemePreset.fromId(null))
+        // The default is Liquid Glass «آسمان»; a stored choice (e.g. "sapphire") is kept.
+        assertEquals(ThemePreset.GLASS_SKY, ThemePreset.DEFAULT)
+        assertEquals(ThemePreset.GLASS_SKY, ThemePreset.fromId("nope"))
+        assertEquals(ThemePreset.GLASS_SKY, ThemePreset.fromId(null))
+        assertEquals(ThemePreset.SAPPHIRE, ThemePreset.fromId("sapphire"))
     }
 
     @Test

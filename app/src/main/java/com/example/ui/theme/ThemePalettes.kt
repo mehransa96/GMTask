@@ -11,7 +11,16 @@ package com.example.ui.theme
  * slightly toward the preset's hue so screens feel coherent rather than grey.
  */
 enum class ThemePreset(val id: String) {
-    /** GMTask blue; the default. */
+    // Liquid Glass presets (see [GlassSpec]): translucent, rim-lit surfaces over a soft mesh
+    // gradient, after Apple's Liquid Glass as implemented for the web by Glisse (MIT).
+    /** Ocean blue on a sky / lavender / aqua mesh; the default. */
+    GLASS_SKY("glass_sky"),
+    GLASS_AURORA("glass_aurora"),
+    GLASS_LAGOON("glass_lagoon"),
+    GLASS_CORAL("glass_coral"),
+    GLASS_MIST("glass_mist"),
+
+    /** GMTask blue; the default before Liquid Glass (1.10.0). */
     SAPPHIRE("sapphire"),
     TURQUOISE("turquoise"),
     EMERALD("emerald"),
@@ -23,8 +32,11 @@ enum class ThemePreset(val id: String) {
     /** Android 12+ wallpaper colours (Material You); falls back to [SAPPHIRE] elsewhere. */
     DYNAMIC("dynamic");
 
+    /** Drawn as Liquid Glass: translucent surfaces over [GlassSpec]'s backdrop. */
+    val isGlass: Boolean get() = id.startsWith("glass_")
+
     companion object {
-        val DEFAULT = SAPPHIRE
+        val DEFAULT = GLASS_SKY
         fun fromId(id: String?): ThemePreset = entries.firstOrNull { it.id == id } ?: DEFAULT
     }
 }
@@ -83,6 +95,94 @@ data class SchemeTokens(
 
 data class ThemePalette(val light: SchemeTokens, val dark: SchemeTokens)
 
+/**
+ * A Liquid Glass preset's backdrop (a base colour under four soft colour blobs) and the tint of
+ * its glass. Values follow Glisse 1.0.2's material: light glass is near-white at about 60%
+ * (`--lg-glass: rgb(255 255 255 / 0.6)`), dark glass near-black at about 62%, and sheets, menus
+ * and dialogs are frosted almost solid (`--lg-surface: … / 0.86`) so text behind them never
+ * shows through enough to be read.
+ */
+data class GlassSpec(
+    val lightBase: Long, val lightBlobs: List<Long>,
+    val darkBase: Long, val darkBlobs: List<Long>,
+    val lightTint: Long, val darkTint: Long
+) {
+    fun base(dark: Boolean): Long = if (dark) darkBase else lightBase
+    fun blobs(dark: Boolean): List<Long> = if (dark) darkBlobs else lightBlobs
+    fun tint(dark: Boolean): Long = if (dark) darkTint else lightTint
+
+    /** Every colour the backdrop can show behind glass (the blobs fade into the base). */
+    fun backdropStops(dark: Boolean): List<Long> = blobs(dark) + base(dark)
+}
+
+/**
+ * How opaque each surface role is on Liquid Glass, and how bright icons and rims are. Cards and
+ * bars (the low containers) are the clearest; menus, dialogs and text fields, which open over
+ * other content, are frosted the most.
+ */
+object GlassLevels {
+    data class Levels(
+        val surfaceContainerLowest: Double, val surfaceContainerLow: Double, val surface: Double,
+        val surfaceVariant: Double, val surfaceContainer: Double, val surfaceContainerHigh: Double,
+        val surfaceContainerHighest: Double, val surfaceDim: Double, val surfaceBright: Double
+    ) {
+        fun all(): List<Double> = listOf(
+            surfaceContainerLowest, surfaceContainerLow, surface, surfaceVariant, surfaceContainer,
+            surfaceContainerHigh, surfaceContainerHighest, surfaceDim, surfaceBright
+        )
+    }
+
+    val light = Levels(
+        surfaceContainerLowest = 0.50, surfaceContainerLow = 0.58, surface = 0.62, surfaceVariant = 0.70,
+        surfaceContainer = 0.86, surfaceContainerHigh = 0.90, surfaceContainerHighest = 0.92,
+        surfaceDim = 0.45, surfaceBright = 0.80
+    )
+    val dark = Levels(
+        surfaceContainerLowest = 0.50, surfaceContainerLow = 0.56, surface = 0.60, surfaceVariant = 0.66,
+        surfaceContainer = 0.86, surfaceContainerHigh = 0.90, surfaceContainerHighest = 0.92,
+        surfaceDim = 0.45, surfaceBright = 0.80
+    )
+    fun of(dark: Boolean): Levels = if (dark) this.dark else light
+
+    /**
+     * Opacity of inactive icons (unselected tabs, secondary actions) on glass. Selected icons are
+     * fully opaque. Measured on every glass preset, the lowest opacity that still keeps an icon at
+     * WCAG's 3:1 against the glass over the brightest part of the backdrop is about 66% in light
+     * and 54% in dark; Apple's vibrant icons (Glisse `--lg-vibrant-icon`) are 75% and 65%. These
+     * sit a step above both, because 24 dp icons on a colourful backdrop need the margin.
+     */
+    const val ICON_INACTIVE_LIGHT = 0.76
+    const val ICON_INACTIVE_DARK = 0.70
+
+    /** Disabled icons and controls: Material's 38%, the same on every theme. */
+    const val ICON_DISABLED = 0.38
+
+    fun iconInactive(dark: Boolean): Double = if (dark) ICON_INACTIVE_DARK else ICON_INACTIVE_LIGHT
+
+    /** Brightness of the light along the top of the rim (Glisse `--lg-rim-shine`: 0.3 / 0.13). */
+    const val RIM_SHINE_LIGHT = 0.30
+    const val RIM_SHINE_DARK = 0.13
+}
+
+/**
+ * The scheme drawn as Liquid Glass: every surface role becomes the preset's glass tint at its
+ * [GlassLevels] opacity, and the page itself is clear (the backdrop shows through). The page keeps
+ * its colour channels with zero alpha, so code that reads its brightness still sees light or dark.
+ */
+fun SchemeTokens.asGlass(spec: GlassSpec, dark: Boolean): SchemeTokens {
+    val tint = spec.tint(dark)
+    val l = GlassLevels.of(dark)
+    fun g(alpha: Double) = ColorMath.withAlpha(tint, alpha)
+    return copy(
+        background = ColorMath.withAlpha(spec.base(dark), 0.0),
+        surface = g(l.surface), surfaceVariant = g(l.surfaceVariant),
+        surfaceDim = g(l.surfaceDim), surfaceBright = g(l.surfaceBright),
+        surfaceContainerLowest = g(l.surfaceContainerLowest), surfaceContainerLow = g(l.surfaceContainerLow),
+        surfaceContainer = g(l.surfaceContainer), surfaceContainerHigh = g(l.surfaceContainerHigh),
+        surfaceContainerHighest = g(l.surfaceContainerHighest)
+    )
+}
+
 /** Hue family at the tone steps the palettes use. */
 private data class Hue(
     val t100: Long, val t300: Long, val t700: Long, val t800: Long, val t900: Long, val t950: Long
@@ -116,10 +216,51 @@ object ThemePalettes {
         ThemePreset.ROSE -> rose
         ThemePreset.DESERT -> desert
         ThemePreset.GRAPHITE -> graphite
+        ThemePreset.GLASS_SKY -> glassSky
+        ThemePreset.GLASS_AURORA -> glassAurora
+        ThemePreset.GLASS_LAGOON -> glassLagoon
+        ThemePreset.GLASS_CORAL -> glassCoral
+        ThemePreset.GLASS_MIST -> glassMist
     }
 
     /** Presets offered on every device (DYNAMIC is added by the UI on Android 12+). */
     val fixed: List<ThemePreset> = ThemePreset.entries.filter { it != ThemePreset.DYNAMIC }
+
+    /** The Liquid Glass presets, shown as their own group in the theme pickers. */
+    val glass: List<ThemePreset> = fixed.filter { it.isGlass }
+
+    /** Opaque presets (the themes before 1.10.0). */
+    val classic: List<ThemePreset> = fixed.filter { !it.isGlass }
+
+    /** Backdrop and glass tints of a Liquid Glass preset; null for opaque presets. */
+    fun glassSpecOf(preset: ThemePreset): GlassSpec? = when (preset) {
+        ThemePreset.GLASS_SKY -> GlassSpec(
+            lightBase = 0xFFEEF3FB, lightBlobs = listOf(0xFFBFD9FF, 0xFFD9CCFF, 0xFFB8F0EE, 0xFFFFD6E5),
+            darkBase = 0xFF03050B, darkBlobs = listOf(0xFF0B2459, 0xFF2A1A66, 0xFF06404D, 0xFF3D1240),
+            lightTint = ColorMath.mix(0xFFFFFFFF, Hues.sky.t100, 0.35), darkTint = ColorMath.mix(0xFF16181F, Hues.sky.t900, 0.30)
+        )
+        ThemePreset.GLASS_AURORA -> GlassSpec(
+            lightBase = 0xFFF1EEFA, lightBlobs = listOf(0xFFCDBDFF, 0xFFA8EFD9, 0xFFFFC9E8, 0xFFB8D4FF),
+            darkBase = 0xFF05030C, darkBlobs = listOf(0xFF2B1470, 0xFF07473F, 0xFF4A1042, 0xFF0D2A66),
+            lightTint = ColorMath.mix(0xFFFFFFFF, Hues.violet.t100, 0.35), darkTint = ColorMath.mix(0xFF16181F, Hues.violet.t900, 0.30)
+        )
+        ThemePreset.GLASS_LAGOON -> GlassSpec(
+            lightBase = 0xFFEDF7F5, lightBlobs = listOf(0xFFA6EBE0, 0xFFC3E8FF, 0xFFD8F5C4, 0xFFFFE7C2),
+            darkBase = 0xFF020807, darkBlobs = listOf(0xFF04463F, 0xFF0B3358, 0xFF1E3D0F, 0xFF3D2A08),
+            lightTint = ColorMath.mix(0xFFFFFFFF, Hues.teal.t100, 0.35), darkTint = ColorMath.mix(0xFF16181F, Hues.teal.t900, 0.30)
+        )
+        ThemePreset.GLASS_CORAL -> GlassSpec(
+            lightBase = 0xFFFBF0EF, lightBlobs = listOf(0xFFFFC2C9, 0xFFFFD9B8, 0xFFE5C8FF, 0xFFFFE9A8),
+            darkBase = 0xFF0B0304, darkBlobs = listOf(0xFF55101F, 0xFF4D2408, 0xFF35145A, 0xFF453505),
+            lightTint = ColorMath.mix(0xFFFFFFFF, Hues.rose.t100, 0.35), darkTint = ColorMath.mix(0xFF16181F, Hues.rose.t900, 0.30)
+        )
+        ThemePreset.GLASS_MIST -> GlassSpec(
+            lightBase = 0xFFEEF0F3, lightBlobs = listOf(0xFFD3DBE6, 0xFFE4E7EE, 0xFFC8D2E0, 0xFFE6E1EC),
+            darkBase = 0xFF050608, darkBlobs = listOf(0xFF1C2433, 0xFF262A36, 0xFF15202E, 0xFF2A2433),
+            lightTint = ColorMath.mix(0xFFFFFFFF, Hues.slate.t100, 0.35), darkTint = ColorMath.mix(0xFF16181F, Hues.slate.t900, 0.30)
+        )
+        else -> null
+    }
 
     // One hue per preset: secondary and tertiary are muted / deeper steps of the primary hue, so a
     // screen never mixes accent families (earlier presets paired e.g. blue with teal and violet,
@@ -132,6 +273,21 @@ object ThemePalettes {
     private val rose = build(Hues.rose, tint = 0xFFBE123C, primaryLightTone = Hues.rose.t800)
     private val desert = build(Hues.amber, tint = 0xFF92400E, primaryLightTone = Hues.amber.t800)
     private val graphite = build(Hues.slate, tint = 0xFF334155, neutralTint = 0.0, primaryContainerLight = Hues.slate.t300)
+
+    // Liquid Glass accents: one tone deeper than the opaque presets (800 in light), because
+    // labels and links sit on translucent glass and directly on the coloured backdrop, both
+    // lighter and more colourful than a grey card. Coral blends rose into orange so it is its own
+    // colour rather than a copy of «گل سرخ».
+    private val coral = Hue(
+        t100 = 0xFFFFE6E1, t300 = 0xFFFDA99A,
+        t700 = ColorMath.mix(Hues.rose.t700, Hues.orange.t700, 0.4), t800 = ColorMath.mix(Hues.rose.t800, Hues.orange.t800, 0.4),
+        t900 = ColorMath.mix(Hues.rose.t900, Hues.orange.t900, 0.4), t950 = ColorMath.mix(Hues.rose.t950, Hues.orange.t950, 0.4)
+    )
+    private val glassSky = build(Hues.sky, tint = 0xFF0369A1, primaryLightTone = Hues.sky.t800)
+    private val glassAurora = build(Hues.violet, tint = 0xFF6D28D9, primaryLightTone = Hues.violet.t800)
+    private val glassLagoon = build(Hues.teal, tint = 0xFF0F766E, primaryLightTone = Hues.teal.t800)
+    private val glassCoral = build(coral, tint = coral.t700, primaryLightTone = coral.t800)
+    private val glassMist = build(Hues.slate, tint = 0xFF334155, neutralTint = 0.0, primaryLightTone = Hues.slate.t800, primaryContainerLight = Hues.slate.t300)
 
     private const val WHITE = 0xFFFFFFFFL
     private const val INK = 0xFF0F1115L
@@ -189,6 +345,16 @@ object ThemePalettes {
 /** sRGB helpers shared by the palettes and their contrast test. */
 object ColorMath {
     private fun ch(c: Long, shift: Int) = ((c shr shift) and 0xFF).toInt()
+
+    /** Alpha of an ARGB value, 0..1. */
+    fun alpha(c: Long): Double = ch(c, 24) / 255.0
+
+    /** [c]'s colour with [alpha] (0..1). */
+    fun withAlpha(c: Long, alpha: Double): Long =
+        (Math.round(alpha.coerceIn(0.0, 1.0) * 255).toLong() shl 24) or (c and 0xFFFFFF)
+
+    /** What a translucent [fg] looks like drawn over an opaque [bg]. */
+    fun over(fg: Long, bg: Long): Long = mix(bg, fg, alpha(fg))
 
     fun mix(a: Long, b: Long, t: Double): Long {
         fun m(shift: Int) = Math.round(ch(a, shift) + (ch(b, shift) - ch(a, shift)) * t).toLong()

@@ -105,6 +105,7 @@ internal fun NoteItemCard(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = com.example.ui.theme.AppTheme.glass.rim,
         modifier = modifier
             .fillMaxWidth()
             .pressScaleEffect(pressedScale = 0.97f)

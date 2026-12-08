@@ -29,7 +29,8 @@ import javax.imageio.ImageIO
 import javax.imageio.ImageWriteParam
 
 /**
- * Renders every desktop screen headlessly (light, dark, and the tasks screen in two more presets)
+ * Renders every desktop screen headlessly in the default preset (Liquid Glass «آسمان») light and
+ * dark, and the tasks screen in other presets
  * with sample data and writes JPEGs to $GMTASK_SCREENSHOTS for review; CI prints them. Also a
  * smoke test: every screen must compose without throwing and draw real content.
  */
@@ -111,6 +112,15 @@ class DesktopScreenshotTest {
         state.screen = Screen.TASKS
         state.chooseMode(ThemeMode.LIGHT); state.choosePreset(ThemePreset.EMERALD); render(state, "preset_emerald_light")
         state.chooseMode(ThemeMode.DARK); state.choosePreset(ThemePreset.SUNSET); render(state, "preset_sunset_dark")
+        // The default is Liquid Glass (GLASS_SKY, rendered above); the other glass presets and the
+        // former default, opaque Sapphire, on the tasks screen.
+        state.chooseMode(ThemeMode.LIGHT); state.choosePreset(ThemePreset.SAPPHIRE); render(state, "preset_sapphire_light")
+        state.chooseMode(ThemeMode.DARK); render(state, "preset_sapphire_dark")
+        for (p in listOf(ThemePreset.GLASS_AURORA, ThemePreset.GLASS_LAGOON, ThemePreset.GLASS_CORAL, ThemePreset.GLASS_MIST)) {
+            state.choosePreset(p)
+            state.chooseMode(ThemeMode.LIGHT); render(state, "${p.id}_light")
+            state.chooseMode(ThemeMode.DARK); render(state, "${p.id}_dark")
+        }
         state.store.close()
     }
 }

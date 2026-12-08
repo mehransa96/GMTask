@@ -1,5 +1,7 @@
 package com.example.ui.screens.notes
 
+import com.example.ui.theme.AppTheme
+import com.example.ui.theme.glassBackdrop
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -64,7 +66,8 @@ internal fun NoteReaderDialog(
     onToggleChecklistItem: (Int) -> Unit
 ) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize().testTag("note_reader")) {
+        // Its own window: on Liquid Glass presets the page is clear, so paint the backdrop here.
+        Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize().glassBackdrop(AppTheme.glass).testTag("note_reader")) {
             Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp)) {
                     IconButton(onClick = onDismiss, modifier = Modifier.testTag("note_reader_close")) {
