@@ -55,9 +55,38 @@ fun main() {
         LaunchedEffect(Unit) {
             Reminders.run(repository) { title, body -> trayState.sendNotification(Notification(title, body, Notification.Type.Info)) }
         }
+        val mainWindowRef = remember { java.util.concurrent.atomic.AtomicReference<java.awt.Window?>(null) }
+        LaunchedEffect(Unit) {
+            // «دستیار»: the global shortcuts work while GMTask is in the background, so their
+            // messages go to the tray when the window is not in front.
+            state.dastyar.showWindow = {
+                windowState.isMinimized = false
+                mainWindowRef.get()?.let { it.toFront(); it.requestFocus() }
+            }
+            state.dastyar.notify = { msg ->
+                if (mainWindowRef.get()?.isFocused == true) state.notify(msg)
+                else trayState.sendNotification(Notification("GMTask", msg, Notification.Type.Info))
+            }
+            state.dastyar.start()
+        }
+        val quit = { state.dastyar.shutdown(); store.close(); exitApplication() }
+
+        state.dastyar.qrText?.let { text ->
+            Window(
+                onCloseRequest = { state.dastyar.qrText = null },
+                state = rememberWindowState(size = DpSize(420.dp, 560.dp), position = WindowPosition.Aligned(androidx.compose.ui.Alignment.Center)),
+                title = "QR — GMTask",
+                icon = icon,
+                alwaysOnTop = true,
+                resizable = false,
+                onPreviewKeyEvent = { e -> if (e.type == KeyEventType.KeyDown && e.key == Key.Escape) { state.dastyar.qrText = null; true } else false }
+            ) {
+                DesktopTheme(state.themePreset, state.themeMode) { com.example.desktop.ui.QrWindowContent(state.dastyar, text) }
+            }
+        }
 
         Window(
-            onCloseRequest = { store.close(); exitApplication() },
+            onCloseRequest = quit,
             state = windowState,
             title = "GMTask — مدیریت وظایف",
             icon = icon,
@@ -73,12 +102,13 @@ fun main() {
             }
         ) {
             window.minimumSize = Dimension(1024, 680)
+            mainWindowRef.set(window)
             MenuBar {
                 Menu("فایل") {
                     Item("وظیفه جدید", shortcut = KeyShortcut(Key.N, ctrl = true)) { state.screen = Screen.TASKS; state.newTaskRequests++ }
                     Item("همگام‌سازی", shortcut = KeyShortcut(Key.F5)) { state.syncNow() }
                     Separator()
-                    Item("خروج") { store.close(); exitApplication() }
+                    Item("خروج") { quit() }
                 }
                 Menu("نمایش") {
                     Screen.entries.forEachIndexed { i, s -> Item(s.title, shortcut = KeyShortcut(NUMBER_KEYS[i], ctrl = true)) { state.screen = s } }
@@ -92,7 +122,7 @@ fun main() {
     }
 }
 
-private val NUMBER_KEYS = listOf(Key.One, Key.Two, Key.Three, Key.Four, Key.Five)
+private val NUMBER_KEYS = listOf(Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six)
 
 /**
  * A build can ship the Firebase project's public config (CI writes firebase-config.json from the

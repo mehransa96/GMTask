@@ -1,5 +1,41 @@
 # Changelog
 
+## 1.11.0 — 2026-12-08
+
+«دستیار» on Windows: the tools of Dastyar Farsi, built into GMTask (Windows only; the phone
+app is unchanged). Also ships the groundwork for Google sync (database version 9, no setup yet).
+
+- **New section «دستیار»** (side rail, Ctrl+6) with five tabs:
+  - «ابزار متن»: «اصلاح زبان متن» turns text typed in the wrong layout back
+    («sghl» → «سلام», and the other way round), with the standard Persian layout or the old
+    Windows one; Persian/Latin digits; QR code of any text (copy as image or save PNG).
+  - «هوش‌یار متن»: fix the writing, make it formal, summarise, translate or draft a reply with
+    Claude, using your own Anthropic API key (stored encrypted with Windows DPAPI, never in plain
+    text). «جایگزینی در برنامه مبدأ» puts the result back where the text came from.
+  - «فایل‌باز»: drop files (or click to choose) and convert in batches: images to WebP / JPG /
+    PNG / ICO, three web sizes or a chosen width, images to one PDF; video to small MP4, WebM or
+    GIF; audio (or a video's sound) to MP3 / WAV / M4A / FLAC; Excel (XLSX/XLSM) or CSV to CSV or
+    to an offline, searchable HTML table; PDF merge, split, compress and pages to PNG; ZIP create
+    and extract (archives that try to write outside their folder are refused). «ارسال به گوشی با
+    QR» serves the selected files on the local Wi‑Fi for a phone to download (a random link that
+    stops when you press «توقف ارسال» or close GMTask).
+  - «تصویرباز»: one click turns images into web-ready WebP in several widths (never enlarged)
+    or a full icon set (ICO 16–256 + PNG 512); also for the image on the clipboard.
+  - «میان‌برها و تنظیمات»: change or turn off the global shortcuts, choose where results go and
+    whether file names get a time stamp.
+- **Global shortcuts** that work in every Windows program while GMTask runs (also from the tray):
+  Ctrl+Alt+L fixes the selected text's layout in place, Ctrl+Alt+Q shows a QR of the selection,
+  Ctrl+Alt+J sends the selection to «هوش‌یار متن», Ctrl+Alt+V processes the copied image and
+  Ctrl+Alt+F opens the files copied in Explorer in «فایل‌باز». A shortcut another program already
+  owns is reported in red instead of failing silently.
+- **FFmpeg** (for video, audio and WebP) is downloaded once on request into GMTask's data folder
+  («نصب FFmpeg»); everything else works without it.
+- Not yet: offline Persian voice typing and the Explorer right-click menu (next release); old
+  `.xls` files (save as `.xlsx`); Excel dates appear as numbers.
+- **Google sync groundwork:** the database moves to version 9 (tables for linked Google items;
+  existing data is kept) and Windows sign-in sessions are now stored encrypted with DPAPI. There is
+  nothing to turn on yet.
+
 ## 1.10.0 — 2026-12-08
 
 Liquid Glass themes (phone and Windows); no database change.
