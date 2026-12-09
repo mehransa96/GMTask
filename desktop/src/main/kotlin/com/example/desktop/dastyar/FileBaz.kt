@@ -30,6 +30,9 @@ enum class FileOp(val title: String, val group: String, val kinds: Set<FileKind>
     PDF_COMPRESS("فشرده‌سازی", "PDF", setOf(FileKind.PDF)),
     PDF_PNG("صفحه‌ها به PNG", "PDF", setOf(FileKind.PDF)),
 
+    SPEECH_TEXT("متن گفتار (TXT)", "گفتار", setOf(FileKind.AUDIO, FileKind.VIDEO), needsFfmpeg = true),
+    SPEECH_SRT("زیرنویس SRT و متن زمان‌دار", "گفتار", setOf(FileKind.AUDIO, FileKind.VIDEO), needsFfmpeg = true),
+
     ZIP_CREATE("ساخت ZIP", "عملیات", FileKind.entries.toSet()),
     ZIP_EXTRACT("استخراج ZIP", "عملیات", setOf(FileKind.ARCHIVE));
 
@@ -45,7 +48,10 @@ data class FileOptions(
     val videoMaxHeight: Int = 0
 )
 
-class FileBaz(private val ffmpeg: Ffmpeg, private val images: ImageTools) {
+/** Speech to text for «متن گفتار»: 16 kHz samples → timed items (see VoiceTyping.transcribe). */
+typealias Transcriber = (samples: FloatArray, cancelled: () -> Boolean, onProgress: (Int) -> Unit) -> List<Transcripts.Item>
+
+class FileBaz(private val ffmpeg: Ffmpeg, private val images: ImageTools, private val transcriber: Transcriber? = null) {
     /**
      * Runs [op] on the matching files. [onProgress] receives (file index, file count, file,
      * percent within the file).
@@ -113,6 +119,24 @@ class FileBaz(private val ffmpeg: Ffmpeg, private val images: ImageTools) {
             FileOp.PDF_SPLIT -> each { f, p -> PdfTools.split(f, OutputPlan.unique(java.io.File(plan.dirFor(f), "${f.nameWithoutExtension}-pages")), p) }
             FileOp.PDF_COMPRESS -> each { f, _ -> listOf(PdfTools.compress(f, plan.fileFor(f, "compressed", "pdf"))) }
             FileOp.PDF_PNG -> each { f, p -> PdfTools.toPngs(f, OutputPlan.unique(java.io.File(plan.dirFor(f), "${f.nameWithoutExtension}-png")), onProgress = p) }
+
+            FileOp.SPEECH_TEXT, FileOp.SPEECH_SRT -> {
+                val speech = transcriber ?: throw IllegalStateException("تبدیل گفتار به متن در دسترس نیست")
+                each { f, p ->
+                    val samples = ffmpeg.decodePcm(f, job)
+                    p(5)
+                    val items = speech(samples, { job.cancelled }) { pct -> p(5 + pct * 95 / 100) }
+                    if (items.isEmpty()) throw java.io.IOException("گفتاری در این فایل تشخیص داده نشد")
+                    if (op == FileOp.SPEECH_TEXT) {
+                        listOf(plan.fileFor(f, "text", "txt").also { it.writeText("\uFEFF" + items.joinToString("\n") { i -> i.text }, Charsets.UTF_8) })
+                    } else {
+                        listOf(
+                            plan.fileFor(f, "", "srt").also { it.writeText("\uFEFF" + Transcripts.srt(items), Charsets.UTF_8) },
+                            plan.fileFor(f, "timed", "txt").also { it.writeText("\uFEFF" + Transcripts.timedText(items), Charsets.UTF_8) }
+                        )
+                    }
+                }
+            }
 
             FileOp.ZIP_CREATE -> single(list.first()) {
                 ZipTools.create(list, plan.fileFor(list.first(), if (list.size > 1) "files-${list.size}" else "", "zip"))

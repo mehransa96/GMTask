@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.12.0 — 2026-12-09
+
+«دستیار» stage 2 on Windows: offline Persian voice typing and the Explorer right-click menu
+(Windows only; the phone app is unchanged).
+
+- **«تایپ با گفتار»** (new tab in «دستیار»): put the cursor in any program, press
+  **Ctrl+Alt+Space** and speak Persian; the words are typed right there, and the same shortcut
+  stops. Recognition runs fully offline on the PC (sherpa-onnx, Apache-2.0).
+  - Three «شنوا» models (Apache-2.0) to choose from and download once: «شنوا ریزه‌پیزه» (fast,
+    33 MB), «شنوا ریزه» (balanced, recommended, 117 MB) and «شنوا کوچیک» (most accurate, 459 MB).
+    Each download is checked against its SHA-256; a folder with your own model also works.
+  - Words are typed while you speak, once the recogniser stops changing them (nothing is ever
+    erased with Backspace); the rest follows at each pause.
+  - Spoken commands: «نقطه»، «ویرگول»، «علامت سوال»، «علامت تعجب»، «دو نقطه»، «نقطه ویرگول»،
+    «خط جدید»، «پرانتز باز/بسته»، «خط تیره». Spoken numbers become digits («بیست و پنج» → ۲۵).
+  - If you switch to another window while speaking, typing waits until you come back. A small
+    «در حال شنیدن» strip shows the level and what is being heard, without taking the focus.
+  - Settings: microphone, typing while speaking or only at pauses, punctuation commands, Persian
+    digits, word stability, update interval and CPU threads; «آزمایش» tries it inside GMTask.
+- **Speech to text for files** in «فایل‌باز»: audio or video to «متن گفتار (TXT)», or to an SRT
+  subtitle plus a time-stamped text (uses FFmpeg and the chosen model).
+- **Explorer right-click menu** (installed app only; «میان‌برها و تنظیمات» → «منوی کلیک‌راست
+  ویندوز»): «ارسال به فایل‌باز GMTask» on any file. Several selected files arrive together in
+  «فایل‌باز» of the GMTask that is already running. Turn it off there before uninstalling, since
+  the installer does not remove it.
+- Opening GMTask a second time now brings the running window to the front instead of showing a
+  message.
+
 ## 1.11.0 — 2026-12-08
 
 «دستیار» on Windows: the tools of Dastyar Farsi, built into GMTask (Windows only; the phone
