@@ -79,7 +79,7 @@ import java.io.File
 fun DastyarScreen(state: AppState) {
     val d = state.dastyar
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader("دستیار", "ابزار متن، هوش‌یار، فایل‌باز و تصویرباز؛ با میان‌برهای سراسری در همه برنامه‌های ویندوز")
+        ScreenHeader("دستیار", "ابزار متن، هوش‌یار، تایپ با گفتار، فایل‌باز و تصویرباز؛ با میان‌برهای سراسری در همه برنامه‌های ویندوز")
         Row(Modifier.padding(horizontal = 28.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             DastyarTab.entries.forEach { t -> FilterChip(selected = d.tab == t, onClick = { d.tab = t }, label = { Text(t.title) }) }
         }
@@ -91,6 +91,7 @@ fun DastyarScreen(state: AppState) {
             when (d.tab) {
                 DastyarTab.TEXT -> TextToolsTab(d)
                 DastyarTab.SMART -> SmartTab(d)
+                DastyarTab.VOICE -> VoiceTab(d)
                 DastyarTab.FILES -> FilesTab(d)
                 DastyarTab.IMAGES -> ImagesTab(d)
                 DastyarTab.SETTINGS -> DastyarSettingsTab(d)
@@ -237,12 +238,22 @@ private fun FilesTab(d: DastyarState) {
         Spacer(Modifier.height(16.dp))
         val ops = FileOp.entries.filter { it.appliesTo(d.files) }
         if (d.files.isNotEmpty() && ops.isEmpty()) Text("برای این نوع فایل کاری تعریف نشده است.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (FileOp.SPEECH_TEXT in ops && d.voice.activeDir == null) {
+            Text(
+                "برای «متن گفتار» ابتدا مدل تشخیص گفتار را از زبانه «تایپ با گفتار» دانلود کنید.",
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 4.dp)
+            )
+        }
         ops.groupBy { it.group }.forEach { (group, list) ->
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
                 Text(group, style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(72.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     list.forEach { op ->
-                        OutlinedButton(onClick = { d.runFileOp(op) }, enabled = !d.busy && (!op.needsFfmpeg || d.ffmpegInstalled)) { Text(op.title) }
+                        val needsModel = op == FileOp.SPEECH_TEXT || op == FileOp.SPEECH_SRT
+                        OutlinedButton(
+                            onClick = { d.runFileOp(op) },
+                            enabled = !d.busy && (!op.needsFfmpeg || d.ffmpegInstalled) && (!needsModel || d.voice.activeDir != null)
+                        ) { Text(op.title) }
                     }
                 }
             }
@@ -399,6 +410,21 @@ private fun DastyarSettingsTab(d: DastyarState) {
         Spacer(Modifier.height(12.dp))
         HotkeyAction.entries.forEach { a -> HotkeyRow(d, a) }
         Text("ترکیب باید دست‌کم Ctrl، Alt یا Win داشته باشد، مثل Ctrl+Alt+L. خالی گذاشتن، آن میان‌بر را خاموش می‌کند.", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    SectionCard("منوی کلیک‌راست ویندوز") {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Switch(d.explorerMenu, { d.chooseExplorerMenu(it) }, enabled = com.example.desktop.dastyar.ExplorerMenu.isAvailable)
+            Spacer(Modifier.width(12.dp))
+            Text("گزینه «${com.example.desktop.dastyar.ExplorerMenu.TITLE}» در منوی کلیک‌راست فایل‌ها")
+        }
+        Text(
+            when {
+                !WindowsBridge.isWindows -> "فقط در ویندوز."
+                !com.example.desktop.dastyar.ExplorerMenu.isAvailable -> "فقط در نسخه نصب‌شده GMTask (فایل MSI یا EXE) در دسترس است."
+                else -> "فایل‌های انتخاب‌شده در Explorer با یک کلیک به «فایل‌باز» می‌آیند. پیش از حذف GMTask این گزینه را خاموش کنید تا در منو باقی نماند."
+            },
+            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
     SectionCard("محل ذخیره خروجی‌ها") {
         Text(

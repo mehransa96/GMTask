@@ -14,7 +14,7 @@ import java.io.File
 
 /** Tabs of the «دستیار» screen. */
 enum class DastyarTab(val title: String) {
-    TEXT("ابزار متن"), SMART("هوش‌یار متن"), FILES("فایل‌باز"), IMAGES("تصویرباز"), SETTINGS("میان‌برها و تنظیمات")
+    TEXT("ابزار متن"), SMART("هوش‌یار متن"), VOICE("تایپ با گفتار"), FILES("فایل‌باز"), IMAGES("تصویرباز"), SETTINGS("میان‌برها و تنظیمات")
 }
 
 /**
@@ -36,7 +36,9 @@ class DastyarState(
 
     val ffmpeg = Ffmpeg(dataDir)
     val imageTools = ImageTools(ffmpeg)
-    val fileBaz = FileBaz(ffmpeg, imageTools)
+    /** «تایپ با گفتار» (its notifications go through [notify], set later by Main). */
+    val voice = VoiceTyping(store, scope, dataDir) { msg -> notify(msg) }
+    val fileBaz = FileBaz(ffmpeg, imageTools) { samples, cancelled, onProgress -> voice.transcribe(samples, cancelled, onProgress) }
     val imageBaz = ImageBaz(imageTools)
     val share = PhoneShare()
 
@@ -234,16 +236,46 @@ class DastyarState(
 
     fun stopShare() { share.stop(); shareUrl = null }
 
+    // ------------------------------------------------------------------------- explorer menu --
+
+    /** «ارسال به فایل‌باز» in Explorer's right-click menu (installed app on Windows only). */
+    var explorerMenu by mutableStateOf(false)
+        private set
+
+    fun chooseExplorerMenu(on: Boolean) = scope.launch(Dispatchers.IO) {
+        try {
+            if (on) ExplorerMenu.enable() else ExplorerMenu.disable()
+            explorerMenu = ExplorerMenu.isEnabled()
+            notify(if (on) "گزینه «${ExplorerMenu.TITLE}» به منوی کلیک‌راست اضافه شد" else "گزینه از منوی کلیک‌راست برداشته شد")
+        } catch (e: Exception) {
+            notify(e.message ?: "تغییر منوی کلیک‌راست ناموفق بود")
+        }
+    }
+
+    /** Files from Explorer (or a second launch): added to «فایل‌باز», which opens in front. */
+    fun receiveFiles(list: List<File>) {
+        addFiles(list)
+        openTab(DastyarTab.FILES)
+        showWindow()
+    }
+
     // ------------------------------------------------------------------------------ hotkeys --
 
     fun start() {
-        scope.launch(Dispatchers.IO) { hasApiKey = secrets.get(KEY_API) != null }
+        scope.launch(Dispatchers.IO) {
+            hasApiKey = secrets.get(KEY_API) != null
+            if (WindowsBridge.isWindows) {
+                runCatching { ExplorerMenu.refresh() }
+                explorerMenu = ExplorerMenu.isEnabled()
+            }
+        }
         registerHotkeys()
     }
 
     fun shutdown() {
         WindowsBridge.unregisterAll()
         share.stop()
+        voice.shutdown()
     }
 
     fun registerHotkeys() {
@@ -282,11 +314,8 @@ class DastyarState(
                     }
                 }
                 HotkeyAction.CLIPBOARD_IMAGE -> processClipboardImage()
-                HotkeyAction.FILEBOX -> withContext(Dispatchers.Main) {
-                    addFiles(WindowsBridge.clipboardFiles())
-                    openTab(DastyarTab.FILES)
-                    showWindow()
-                }
+                HotkeyAction.FILEBOX -> withContext(Dispatchers.Main) { receiveFiles(WindowsBridge.clipboardFiles()) }
+                HotkeyAction.DICTATION -> withContext(Dispatchers.Main) { voice.toggle(VoiceTyping.Mode.TYPE) }
             }
         } catch (e: Exception) {
             notify(e.message ?: "خطا")

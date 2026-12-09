@@ -86,6 +86,25 @@ class Ffmpeg(private val dataDir: File) {
         if (code != 0) throw IOException("FFmpeg خطا داد: " + tail.takeLast(2).joinToString(" "))
     }
 
+    /** Audio of [file] (any format FFmpeg reads, video too) as 16 kHz mono samples for speech recognition. */
+    fun decodePcm(file: File, job: Job? = null): FloatArray {
+        val bin = find() ?: throw IOException("موتور FFmpeg نصب نیست؛ از دکمه «نصب FFmpeg» استفاده کنید")
+        val p = ProcessBuilder(bin.path, "-hide_banner", "-nostdin", "-i", file.path, "-vn", "-ac", "1", "-ar", "16000", "-f", "f32le", "pipe:1").start()
+        job?.process = p
+        val err = StringBuilder()
+        // stderr is drained on its own thread so a chatty ffmpeg never blocks on a full pipe.
+        val errThread = Thread { p.errorStream.bufferedReader().forEachLine { synchronized(err) { err.append(it).append('\n'); if (err.length > 4000) err.delete(0, err.length - 2000) } } }
+        errThread.isDaemon = true
+        errThread.start()
+        val bytes = p.inputStream.use { it.readBytes() }
+        val code = p.waitFor()
+        errThread.join(1000)
+        if (job?.cancelled == true) throw IOException("لغو شد")
+        if (code != 0) throw IOException("خواندن صدای فایل ناموفق بود: " + synchronized(err) { err.lines().filter { it.isNotBlank() }.takeLast(2).joinToString(" ") })
+        val buf = java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN).asFloatBuffer()
+        return FloatArray(buf.remaining()).also { buf.get(it) }
+    }
+
     /** Duration (s), overall bitrate (kb/s) and video size from `ffmpeg -i`. */
     fun probe(file: File): MediaInfo {
         val bin = find() ?: return MediaInfo()

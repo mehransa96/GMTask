@@ -61,7 +61,8 @@ enum class HotkeyAction(val id: String, val title: String, val default: String) 
     QR("qr", "ساخت QR از متن انتخاب‌شده", "Ctrl+Alt+Q"),
     SMART("smart", "هوش‌یار متن روی متن انتخاب‌شده", "Ctrl+Alt+J"),
     CLIPBOARD_IMAGE("clipImage", "پردازش تصویر کلیپ‌بورد", "Ctrl+Alt+V"),
-    FILEBOX("filebox", "باز کردن فایل‌باز", "Ctrl+Alt+F");
+    FILEBOX("filebox", "باز کردن فایل‌باز", "Ctrl+Alt+F"),
+    DICTATION("dictation", "شروع و توقف تایپ با گفتار", "Ctrl+Alt+Space");
 }
 
 /**
@@ -169,6 +170,34 @@ object WindowsBridge {
     fun copySelection() { waitModifiersReleased(); chord(VK_CONTROL, VK_C); Thread.sleep(180) }
     fun selectAll() { waitModifiersReleased(); chord(VK_CONTROL, VK_A); Thread.sleep(60) }
     fun paste() { waitModifiersReleased(); chord(VK_CONTROL, VK_V); Thread.sleep(150) }
+
+    private const val VK_RETURN = 0x0D
+    private const val KEYEVENTF_UNICODE = 0x0004
+
+    private fun unicodeKey(code: Int, up: Boolean) = key(0, up).apply {
+        input.ki.wScan = WinDef.WORD(code.toLong())
+        input.ki.dwFlags = WinDef.DWORD((KEYEVENTF_UNICODE or if (up) WinUser.KEYBDINPUT.KEYEVENTF_KEYUP else 0).toLong())
+    }
+
+    /**
+     * Types [text] into the focused program as Unicode key presses (no clipboard, any keyboard
+     * layout); "\n" becomes Enter. Sent in small batches so slow programs keep up.
+     */
+    fun typeText(text: String) {
+        if (!isWindows || text.isEmpty()) return
+        waitModifiersReleased()
+        val inputs = ArrayList<WinUser.INPUT>()
+        for (ch in text) {
+            if (ch == '\n') { inputs += key(VK_RETURN, false); inputs += key(VK_RETURN, true); continue }
+            if (ch == '\r') continue
+            // UTF-16 code units; surrogate pairs are sent one unit at a time, as Windows expects.
+            inputs += unicodeKey(ch.code, false); inputs += unicodeKey(ch.code, true)
+        }
+        inputs.chunked(64).forEach { send(it); Thread.sleep(5) }
+    }
+
+    /** The window that has the keyboard focus now (null outside Windows). */
+    fun foregroundWindow(): WinDef.HWND? = if (isWindows) User32.INSTANCE.GetForegroundWindow() else null
 
     // ------------------------------------------------------------------------------ clipboard --
 
