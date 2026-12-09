@@ -69,6 +69,9 @@ dependencies {
     implementation("org.json:json:20240303")
     // Windows DPAPI (CryptProtectData) for the encrypted token store.
     implementation("net.java.dev.jna:jna-platform:5.15.0")
+    // «دستیار»: QR codes and PDF tools.
+    implementation("com.google.zxing:core:3.5.4")
+    implementation("org.apache.pdfbox:pdfbox:3.0.8")
 
     testImplementation(kotlin("test"))
     testImplementation(compose.desktop.currentOs)
@@ -83,6 +86,7 @@ kotlin {
         // TooltipArea and a few Material 3 components are still marked experimental.
         optIn.add("androidx.compose.foundation.ExperimentalFoundationApi")
         optIn.add("androidx.compose.material3.ExperimentalMaterial3Api")
+        optIn.add("androidx.compose.foundation.layout.ExperimentalLayoutApi")
     }
 }
 java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
@@ -94,7 +98,7 @@ compose.desktop {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe)
             packageName = "GMTask"
             // Release builds pass -PappVersion from the tag (MSI needs a plain MAJOR.MINOR.BUILD).
-            packageVersion = (findProperty("appVersion") as String?) ?: "1.10.0"
+            packageVersion = (findProperty("appVersion") as String?) ?: "1.11.0"
             description = "GMTask — Persian task manager"
             vendor = "Mehran Sabzali"
             // Modules the JRE image needs (JDBC for SQLite, HTTP client for sync).
