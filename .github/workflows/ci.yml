@@ -28,6 +28,13 @@ jobs:
         run: ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest
       - name: Debug build
         run: ./gradlew --no-daemon --stacktrace :app:assembleDebug
+      # Every release must be signed with the same fixed key, or the APK will not install over the
+      # previous version (docs/RELEASE_SIGNING.md).
+      - name: Release signing key
+        run: |
+          ./gradlew --no-daemon -q :app:signingReport > signing.txt
+          grep -A6 '^Variant: release$' signing.txt | tee release-signing.txt
+          grep -q 'SHA1: 27:B5:AD:C1:DC:A1:E6:72:38:25:86:FC:D6:FD:D8:46:1E:72:C2:48' release-signing.txt
       # Instrumented tests need a device; compiling them at least keeps them from rotting.
       - name: Compile instrumented tests
         run: ./gradlew --no-daemon --stacktrace :app:compileDebugAndroidTestKotlin

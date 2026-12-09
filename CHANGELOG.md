@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.12.1 — 2026-12-09
+
+Updates now install over the previous version.
+
+- **Android:** release APKs are signed with one fixed project key (`app/signing/`) instead of a
+  new temporary CI key on every release, so each new APK installs over the old one and keeps
+  its data. Moving from 1.12.0 or older needs **one last uninstall** (back up first or turn on
+  cloud sync), because those builds were signed with temporary keys. Repository secrets
+  (`GMTASK_KEYSTORE_*`) still override the project key. See `docs/RELEASE_SIGNING.md`.
+- **Release notes:** the APK signing-certificate fingerprints (SHA-1 / SHA-256) are now printed
+  correctly; they showed placeholder text before.
+- Windows installers already upgrade in place (the same upgrade id since the first Windows
+  release); close GMTask, including its tray icon, before running the new installer.
+
 ## 1.12.0 — 2026-12-09
 
 «دستیار» stage 2 on Windows: offline Persian voice typing and the Explorer right-click menu
