@@ -94,6 +94,13 @@ jobs:
           # Loads the real speech recogniser with the smallest model (downloaded, 33 MB).
           GMTASK_ASR_TEST: "1"
         run: ./gradlew --no-daemon --stacktrace -p desktop test
+      - name: Speech recogniser test output
+        if: always()
+        shell: bash
+        run: |
+          f=desktop/build/test-results/test/TEST-com.example.desktop.dastyar.VoiceTypingTest.xml
+          [ -f "$f" ] && grep -A3 'nativeRecognizerLoadsAndDecodes' "$f" | head -8 && sed -n '/<system-out>/,/<\/system-out>/p' "$f" | head -20
+          true
       - name: Print desktop screenshots
         if: always()
         run: |
@@ -121,6 +128,13 @@ jobs:
           # Loads the real speech recogniser with the smallest model (downloaded, 33 MB).
           GMTASK_ASR_TEST: "1"
         run: ./gradlew --no-daemon --stacktrace -p desktop test
+      - name: Speech recogniser test output
+        if: always()
+        shell: bash
+        run: |
+          f=desktop/build/test-results/test/TEST-com.example.desktop.dastyar.VoiceTypingTest.xml
+          [ -f "$f" ] && grep -A3 'nativeRecognizerLoadsAndDecodes' "$f" | head -8 && sed -n '/<system-out>/,/<\/system-out>/p' "$f" | head -20
+          true
       - name: Print Windows screenshots
         if: always()
         shell: bash
