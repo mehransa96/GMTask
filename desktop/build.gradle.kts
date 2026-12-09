@@ -1,3 +1,5 @@
+import java.security.MessageDigest
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
 plugins {
@@ -147,14 +149,14 @@ if (project.hasProperty("noGoogleMaven")) {
 val verifySherpaOnnx by tasks.registering {
     val jars = configurations.named("testRuntimeClasspath").map { c ->
         c.incoming.artifactView {
-            componentFilter { it is org.gradle.api.artifacts.component.ModuleComponentIdentifier && it.group == "k2fsa" }
+            componentFilter { it is ModuleComponentIdentifier && it.group == "k2fsa" }
         }.files
     }
     inputs.files(jars)
     doLast {
         jars.get().forEach { f ->
             val want = sherpaOnnxSha256[f.name] ?: throw GradleException("Unexpected sherpa-onnx artifact ${f.name}")
-            val got = java.security.MessageDigest.getInstance("SHA-256").digest(f.readBytes()).joinToString("") { "%02x".format(it) }
+            val got = MessageDigest.getInstance("SHA-256").digest(f.readBytes()).joinToString("") { "%02x".format(it) }
             if (got != want) throw GradleException("Checksum mismatch for ${f.name}: $got")
         }
     }
