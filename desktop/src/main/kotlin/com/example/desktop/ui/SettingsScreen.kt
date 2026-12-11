@@ -1,5 +1,9 @@
 package com.example.desktop.ui
 
+import androidx.compose.ui.draw.clip
+import com.example.ui.theme.glassStyleFor
+import com.example.ui.theme.glassBackdrop
+import com.example.ui.theme.asGlass
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -66,7 +70,9 @@ import java.io.File
 val PRESET_NAMES = mapOf(
     ThemePreset.SAPPHIRE to "یاقوت کبود", ThemePreset.TURQUOISE to "فیروزه‌ای", ThemePreset.EMERALD to "زمرد",
     ThemePreset.AMETHYST to "ارغوانی", ThemePreset.SUNSET to "غروب", ThemePreset.ROSE to "گل سرخ",
-    ThemePreset.DESERT to "کویر", ThemePreset.GRAPHITE to "گرافیت"
+    ThemePreset.DESERT to "کویر", ThemePreset.GRAPHITE to "گرافیت",
+    ThemePreset.GLASS_SKY to "آسمان", ThemePreset.GLASS_AURORA to "شفق", ThemePreset.GLASS_LAGOON to "تالاب",
+    ThemePreset.GLASS_CORAL to "مرجان", ThemePreset.GLASS_MIST to "مه"
 )
 
 @Composable
@@ -80,7 +86,8 @@ fun SettingsScreen(state: AppState) {
             SectionCard("میان‌برهای صفحه‌کلید") {
                 listOf(
                     "Ctrl+N" to "وظیفه جدید", "Ctrl+F" to "جستجو", "F5 یا Ctrl+R" to "همگام‌سازی",
-                    "Ctrl+1 … Ctrl+5" to "رفتن به بخش‌ها", "Ctrl+S / Ctrl+Enter" to "ذخیره در ویرایشگر", "Esc" to "بستن ویرایشگر"
+                    "Ctrl+1 … Ctrl+6" to "رفتن به بخش‌ها", "Ctrl+S / Ctrl+Enter" to "ذخیره در ویرایشگر", "Esc" to "بستن ویرایشگر",
+                    "Ctrl+Alt+L / Q / J / V / F / Space" to "میان‌برهای سراسری «دستیار»، Space برای تایپ با گفتار (قابل تغییر در همان بخش)"
                 ).forEach { (k, v) ->
                     Row(Modifier.padding(vertical = 3.dp)) {
                         Text(k, style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(200.dp))
@@ -112,8 +119,22 @@ private fun AppearanceCard(state: AppState) {
             }
         }
         Spacer(Modifier.height(16.dp))
+        FieldLabel("شیشه مایع")
+        Text(
+            "سطح‌های نیمه‌شفاف با لبه‌های نورانی روی پس‌زمینه‌ای رنگی",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(bottom = 8.dp)
+        )
+        ThemePalettes.glass.chunked(4).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 12.dp)) {
+                row.forEach { p -> PresetTile(p, selected = state.themePreset == p, dark = dark, onClick = { state.choosePreset(p) }, modifier = Modifier.weight(1f)) }
+                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+        Spacer(Modifier.height(4.dp))
         FieldLabel("رنگ‌بندی آماده")
-        ThemePalettes.fixed.chunked(4).forEach { row ->
+        ThemePalettes.classic.chunked(4).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 12.dp)) {
                 row.forEach { p -> PresetTile(p, selected = state.themePreset == p, dark = dark, onClick = { state.choosePreset(p) }, modifier = Modifier.weight(1f)) }
             }
@@ -124,7 +145,15 @@ private fun AppearanceCard(state: AppState) {
 @Composable
 private fun PresetTile(preset: ThemePreset, selected: Boolean, dark: Boolean, onClick: () -> Unit, modifier: Modifier) {
     val palette = ThemePalettes.of(preset)
-    val s = remember(preset, dark) { (if (dark) palette.dark.pureBlack() else palette.light).toColorScheme(dark) }
+    val spec = ThemePalettes.glassSpecOf(preset)
+    val s = remember(preset, dark) {
+        when {
+            spec != null -> (if (dark) palette.dark else palette.light).asGlass(spec, dark).toColorScheme(dark)
+            dark -> palette.dark.pureBlack().toColorScheme(dark)
+            else -> palette.light.toColorScheme(dark)
+        }
+    }
+    val glass = remember(preset, dark) { glassStyleFor(preset, dark) }
     Column(
         modifier = modifier
             .border(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
@@ -132,9 +161,9 @@ private fun PresetTile(preset: ThemePreset, selected: Boolean, dark: Boolean, on
             .padding(10.dp)
     ) {
         Box {
-            Column(Modifier.fillMaxWidth().height(84.dp).background(s.background, RoundedCornerShape(10.dp)).padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.fillMaxWidth().height(84.dp).clip(RoundedCornerShape(10.dp)).glassBackdrop(glass).background(s.background, RoundedCornerShape(10.dp)).padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(Modifier.fillMaxWidth().height(10.dp).background(s.surfaceContainerHigh, RoundedCornerShape(5.dp)))
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().background(s.surfaceContainerLow, RoundedCornerShape(6.dp)).padding(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().background(s.surfaceContainerLow, RoundedCornerShape(6.dp)).then(glass.rim?.let { Modifier.border(it, RoundedCornerShape(6.dp)) } ?: Modifier).padding(6.dp)) {
                     Box(Modifier.size(10.dp).background(s.primary, CircleShape))
                     Spacer(Modifier.width(6.dp))
                     Box(Modifier.weight(1f).height(5.dp).background(s.onSurfaceVariant.copy(alpha = 0.5f), RoundedCornerShape(3.dp)))

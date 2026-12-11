@@ -229,7 +229,8 @@ fun TaskItemCard(
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = animatedCardColor),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-            border = if (isSelected) BorderStroke(1.dp, scheme.primary) else null
+            // Liquid Glass presets light the card's rim; selection still wins with its accent.
+            border = if (isSelected) BorderStroke(1.dp, scheme.primary) else com.example.ui.theme.AppTheme.glass.rim
         ) {
             Row(
                 modifier = Modifier

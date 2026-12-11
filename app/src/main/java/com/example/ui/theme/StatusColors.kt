@@ -56,4 +56,10 @@ object AppTheme {
         @Composable
         @ReadOnlyComposable
         get() = LocalStatusColors.current
+
+    /** Liquid Glass style of the current preset ([GlassStyle.None] on opaque presets). */
+    val glass: GlassStyle
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalGlassStyle.current
 }

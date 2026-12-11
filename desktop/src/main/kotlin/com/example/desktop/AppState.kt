@@ -2,6 +2,7 @@ package com.example.desktop
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.EditNote
@@ -30,6 +31,7 @@ enum class Screen(val title: String, val icon: ImageVector) {
     CALENDAR("تقویم", Icons.Outlined.CalendarMonth),
     NOTES("یادداشت‌ها", Icons.Outlined.EditNote),
     REPORTS("گزارش", Icons.Outlined.BarChart),
+    DASTYAR("دستیار", Icons.Outlined.AutoAwesome),
     SETTINGS("تنظیمات", Icons.Outlined.Settings)
 }
 
@@ -51,6 +53,14 @@ class AppState(
     private val scope: CoroutineScope
 ) {
     var screen by mutableStateOf(Screen.TASKS)
+
+    /** «دستیار»: text, AI, file and image tools and the global Windows shortcuts. */
+    val dastyar: com.example.desktop.dastyar.DastyarState by lazy {
+        com.example.desktop.dastyar.DastyarState(store, scope, defaultDataDir()).also { d ->
+            d.notify = ::notify
+            d.openTab = { t -> d.tab = t; screen = Screen.DASTYAR }
+        }
+    }
     /** Incremented to ask the current screen to start a new task (Ctrl+N, menu). */
     var newTaskRequests by mutableStateOf(0)
     /** Incremented to focus the search field (Ctrl+F). */

@@ -151,6 +151,7 @@ internal fun HeatmapEmptyCard(unplacedCount: Int, modifier: Modifier = Modifier)
     Card(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+        border = com.example.ui.theme.AppTheme.glass.rim,
         modifier = modifier
     ) {
         Row(
@@ -339,6 +340,7 @@ internal fun SchedulingTipCard(insights: PeakInsights, modifier: Modifier = Modi
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = com.example.ui.theme.AppTheme.glass.rim,
         modifier = modifier
     ) {
         Row(

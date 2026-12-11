@@ -1,3 +1,5 @@
+import java.security.MessageDigest
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
 plugins {
@@ -23,6 +25,8 @@ val sharedFromAndroid = listOf(
     "com/example/data/TaskIdentity.kt",
     "com/example/data/TaskSortOrder.kt",
     "com/example/data/TaskCategory.kt",
+    "com/example/data/GoogleLink.kt",
+    "com/example/googlesync/**",
     "com/example/sync/SyncModels.kt",
     "com/example/sync/AccountSwitch.kt",
     "com/example/util/RecurringTaskHelper.kt",
@@ -43,7 +47,16 @@ val sharedFromAndroid = listOf(
     "com/example/ui/theme/Color.kt",
     "com/example/ui/theme/StatusColors.kt",
     "com/example/ui/theme/ThemePalettes.kt",
-    "com/example/ui/theme/SchemeColors.kt"
+    "com/example/ui/theme/SchemeColors.kt",
+    "com/example/ui/theme/Glass.kt"
+)
+
+val sherpaOnnx = "2.0.3"
+/** SHA-256 of the sherpa-onnx release jars (they come from GitHub releases, not Maven Central). */
+val sherpaOnnxSha256 = mapOf(
+    "sherpa-onnx-jvm-2.0.3.jar" to "ad69b6a54462ba3671782617b11d35975c8d6b7c84ae11765e3a06dd0c56c0e5",
+    "sherpa-onnx-native-lib-win-x64-2.0.3.jar" to "26a9072f4a47be3a73bfbbba5f25e6e8b84b24734be651de2d480ae753ae6508",
+    "sherpa-onnx-native-lib-linux-x64-2.0.3.jar" to "42330fbcfe4f771386545397ebf8a8dd2176ff913a254331226c01ad87982e17"
 )
 
 sourceSets {
@@ -64,6 +77,17 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.9.0")
     implementation("org.xerial:sqlite-jdbc:3.46.1.3")
     implementation("org.json:json:20240303")
+    // Windows DPAPI (CryptProtectData) for the encrypted token store.
+    implementation("net.java.dev.jna:jna-platform:5.15.0")
+    // «دستیار»: QR codes and PDF tools.
+    implementation("com.google.zxing:core:3.5.4")
+    implementation("org.apache.pdfbox:pdfbox:3.0.8")
+    // «تایپ با گفتار»: offline speech recognition (sherpa-onnx, Apache-2.0). The Java API plus
+    // the Windows x64 native libraries (sherpa-onnx-jni.dll, onnxruntime.dll), which the library
+    // extracts from the jar at run time. Tests on Linux CI get the Linux build as well.
+    implementation("k2fsa:sherpa-onnx-jvm:$sherpaOnnx")
+    runtimeOnly("k2fsa:sherpa-onnx-native-lib-win-x64:$sherpaOnnx")
+    testRuntimeOnly("k2fsa:sherpa-onnx-native-lib-linux-x64:$sherpaOnnx")
 
     testImplementation(kotlin("test"))
     testImplementation(compose.desktop.currentOs)
@@ -78,6 +102,7 @@ kotlin {
         // TooltipArea and a few Material 3 components are still marked experimental.
         optIn.add("androidx.compose.foundation.ExperimentalFoundationApi")
         optIn.add("androidx.compose.material3.ExperimentalMaterial3Api")
+        optIn.add("androidx.compose.foundation.layout.ExperimentalLayoutApi")
     }
 }
 java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
@@ -89,7 +114,7 @@ compose.desktop {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe)
             packageName = "GMTask"
             // Release builds pass -PappVersion from the tag (MSI needs a plain MAJOR.MINOR.BUILD).
-            packageVersion = (findProperty("appVersion") as String?) ?: "1.9.0"
+            packageVersion = (findProperty("appVersion") as String?) ?: "1.12.1"
             description = "GMTask — Persian task manager"
             vendor = "Mehran Sabzali"
             // Modules the JRE image needs (JDBC for SQLite, HTTP client for sync).
@@ -119,3 +144,21 @@ if (project.hasProperty("noGoogleMaven")) {
         exclude(group = "androidx.arch.core")
     }
 }
+
+// Refuses a sherpa-onnx jar whose checksum differs from the one recorded above.
+val verifySherpaOnnx by tasks.registering {
+    val jars = configurations.named("testRuntimeClasspath").map { c ->
+        c.incoming.artifactView {
+            componentFilter { it is ModuleComponentIdentifier && it.group == "k2fsa" }
+        }.files
+    }
+    inputs.files(jars)
+    doLast {
+        jars.get().forEach { f ->
+            val want = sherpaOnnxSha256[f.name] ?: throw GradleException("Unexpected sherpa-onnx artifact ${f.name}")
+            val got = MessageDigest.getInstance("SHA-256").digest(f.readBytes()).joinToString("") { "%02x".format(it) }
+            if (got != want) throw GradleException("Checksum mismatch for ${f.name}: $got")
+        }
+    }
+}
+tasks.named("compileKotlin") { dependsOn(verifySherpaOnnx) }
