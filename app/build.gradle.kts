@@ -34,8 +34,8 @@ android {
         applicationId = "com.aistudio.taskyar.fkwpqz"
         minSdk = 26
         targetSdk = 35
-        versionCode = 14
-        versionName = "1.9.0"
+        versionCode = 18
+        versionName = "1.12.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -43,17 +43,30 @@ android {
         }
     }
 
-    // Release signing comes from the environment (CI secrets), never from the repository.
-    // Without it, release builds fall back to the debug key so the APK is still installable;
-    // such builds cannot later be updated in place by a build signed with the real key.
-    val releaseKeystore = System.getenv("GMTASK_KEYSTORE_PATH")?.let { file(it) }?.takeIf { it.exists() }
+    // Release signing. A keystore from the environment (CI secrets, GMTASK_KEYSTORE_*) wins;
+    // otherwise the project's own fixed key in app/signing/ is used. Every release must be
+    // signed with the same key, or Android refuses to install it over the previous version.
+    // The committed key is only safe while this repository stays private.
+    val envKeystore = System.getenv("GMTASK_KEYSTORE_PATH")?.let { file(it) }?.takeIf { it.exists() }
+    val repoSigning = file("signing/release-signing.properties").takeIf { it.exists() }?.let { f ->
+        Properties().apply { f.inputStream().use { load(it) } }
+    }
+    val hasReleaseKey = envKeystore != null || repoSigning != null
     signingConfigs {
-        if (releaseKeystore != null) {
+        if (hasReleaseKey) {
             create("release") {
-                storeFile = releaseKeystore
-                storePassword = System.getenv("GMTASK_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("GMTASK_KEY_ALIAS")
-                keyPassword = System.getenv("GMTASK_KEY_PASSWORD")
+                if (envKeystore != null) {
+                    storeFile = envKeystore
+                    storePassword = System.getenv("GMTASK_KEYSTORE_PASSWORD")
+                    keyAlias = System.getenv("GMTASK_KEY_ALIAS")
+                    keyPassword = System.getenv("GMTASK_KEY_PASSWORD")
+                } else {
+                    val props = repoSigning!!
+                    storeFile = file("signing/" + props.getProperty("storeFile"))
+                    storePassword = props.getProperty("storePassword")
+                    keyAlias = props.getProperty("keyAlias")
+                    keyPassword = props.getProperty("keyPassword")
+                }
             }
         }
     }
@@ -66,7 +79,7 @@ android {
             buildConfigField("String", "GEMINI_API_KEY", "\"\"")
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = if (releaseKeystore != null) {
+            signingConfig = if (hasReleaseKey) {
                 signingConfigs.getByName("release")
             } else {
                 signingConfigs.getByName("debug")

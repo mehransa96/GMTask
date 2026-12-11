@@ -6,6 +6,7 @@ import com.example.data.TaskEntity
 import com.example.sync.AccountSwitch
 import com.example.desktop.data.DesktopRepository
 import com.example.desktop.data.DesktopStore
+import com.example.desktop.security.SecretStore
 import com.example.sync.MergeDecision
 import com.example.sync.SyncConflictResolver
 import com.example.sync.SyncMapper
@@ -41,7 +42,9 @@ class DesktopSyncEngine(
     private val store: DesktopStore,
     private val repository: DesktopRepository,
     private val http: JsonHttp = JdkJsonHttp(),
-    private val clock: () -> Long = System::currentTimeMillis
+    private val clock: () -> Long = System::currentTimeMillis,
+    /** Sign-in sessions hold a Firebase refresh token, so they are kept encrypted (DPAPI on Windows). */
+    private val secrets: SecretStore = SecretStore(store)
 ) {
     private val lock = Any()
     private val _status = MutableStateFlow(DesktopSyncStatus())
@@ -82,7 +85,7 @@ class DesktopSyncEngine(
     /** Test/development hook: route traffic to the Firebase emulators on [host]. */
     fun useEmulator(host: String?) = store.setSetting(KEY_EMULATOR_HOST, host)
 
-    private fun session(): AuthSession? = store.getSetting(KEY_SESSION)?.let { raw ->
+    private fun session(): AuthSession? = secrets.get(KEY_SESSION)?.let { raw ->
         runCatching {
             val o = JSONObject(raw)
             AuthSession(o.getString("uid"), o.getString("email"), o.getString("idToken"), o.getString("refreshToken"), o.getLong("expiresAt"))
@@ -90,7 +93,7 @@ class DesktopSyncEngine(
     }
 
     private fun saveSession(s: AuthSession?) {
-        store.setSetting(
+        secrets.put(
             KEY_SESSION,
             s?.let {
                 JSONObject().put("uid", it.uid).put("email", it.email).put("idToken", it.idToken)

@@ -36,6 +36,7 @@ internal fun SettingsSection(
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = com.example.ui.theme.AppTheme.glass.rim,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp)) { content() }

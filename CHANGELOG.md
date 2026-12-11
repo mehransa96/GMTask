@@ -1,5 +1,106 @@
 # Changelog
 
+## 1.12.1 — 2026-12-09
+
+Updates now install over the previous version.
+
+- **Android:** release APKs are signed with one fixed project key (`app/signing/`) instead of a
+  new temporary CI key on every release, so each new APK installs over the old one and keeps
+  its data. Moving from 1.12.0 or older needs **one last uninstall** (back up first or turn on
+  cloud sync), because those builds were signed with temporary keys. Repository secrets
+  (`GMTASK_KEYSTORE_*`) still override the project key. See `docs/RELEASE_SIGNING.md`.
+- **Release notes:** the APK signing-certificate fingerprints (SHA-1 / SHA-256) are now printed
+  correctly; they showed placeholder text before.
+- Windows installers already upgrade in place (the same upgrade id since the first Windows
+  release); close GMTask, including its tray icon, before running the new installer.
+
+## 1.12.0 — 2026-12-09
+
+«دستیار» stage 2 on Windows: offline Persian voice typing and the Explorer right-click menu
+(Windows only; the phone app is unchanged).
+
+- **«تایپ با گفتار»** (new tab in «دستیار»): put the cursor in any program, press
+  **Ctrl+Alt+Space** and speak Persian; the words are typed right there, and the same shortcut
+  stops. Recognition runs fully offline on the PC (sherpa-onnx, Apache-2.0).
+  - Three «شنوا» models (Apache-2.0) to choose from and download once: «شنوا ریزه‌پیزه» (fast,
+    33 MB), «شنوا ریزه» (balanced, recommended, 117 MB) and «شنوا کوچیک» (most accurate, 459 MB).
+    Each download is checked against its SHA-256; a folder with your own model also works.
+  - Words are typed while you speak, once the recogniser stops changing them (nothing is ever
+    erased with Backspace); the rest follows at each pause.
+  - Spoken commands: «نقطه»، «ویرگول»، «علامت سوال»، «علامت تعجب»، «دو نقطه»، «نقطه ویرگول»،
+    «خط جدید»، «پرانتز باز/بسته»، «خط تیره». Spoken numbers become digits («بیست و پنج» → ۲۵).
+  - If you switch to another window while speaking, typing waits until you come back. A small
+    «در حال شنیدن» strip shows the level and what is being heard, without taking the focus.
+  - Settings: microphone, typing while speaking or only at pauses, punctuation commands, Persian
+    digits, word stability, update interval and CPU threads; «آزمایش» tries it inside GMTask.
+- **Speech to text for files** in «فایل‌باز»: audio or video to «متن گفتار (TXT)», or to an SRT
+  subtitle plus a time-stamped text (uses FFmpeg and the chosen model).
+- **Explorer right-click menu** (installed app only; «میان‌برها و تنظیمات» → «منوی کلیک‌راست
+  ویندوز»): «ارسال به فایل‌باز GMTask» on any file. Several selected files arrive together in
+  «فایل‌باز» of the GMTask that is already running. Turn it off there before uninstalling, since
+  the installer does not remove it.
+- Opening GMTask a second time now brings the running window to the front instead of showing a
+  message.
+
+## 1.11.0 — 2026-12-08
+
+«دستیار» on Windows: the tools of Dastyar Farsi, built into GMTask (Windows only; the phone
+app is unchanged). Also ships the groundwork for Google sync (database version 9, no setup yet).
+
+- **New section «دستیار»** (side rail, Ctrl+6) with five tabs:
+  - «ابزار متن»: «اصلاح زبان متن» turns text typed in the wrong layout back
+    («sghl» → «سلام», and the other way round), with the standard Persian layout or the old
+    Windows one; Persian/Latin digits; QR code of any text (copy as image or save PNG).
+  - «هوش‌یار متن»: fix the writing, make it formal, summarise, translate or draft a reply with
+    Claude, using your own Anthropic API key (stored encrypted with Windows DPAPI, never in plain
+    text). «جایگزینی در برنامه مبدأ» puts the result back where the text came from.
+  - «فایل‌باز»: drop files (or click to choose) and convert in batches: images to WebP / JPG /
+    PNG / ICO, three web sizes or a chosen width, images to one PDF; video to small MP4, WebM or
+    GIF; audio (or a video's sound) to MP3 / WAV / M4A / FLAC; Excel (XLSX/XLSM) or CSV to CSV or
+    to an offline, searchable HTML table; PDF merge, split, compress and pages to PNG; ZIP create
+    and extract (archives that try to write outside their folder are refused). «ارسال به گوشی با
+    QR» serves the selected files on the local Wi‑Fi for a phone to download (a random link that
+    stops when you press «توقف ارسال» or close GMTask).
+  - «تصویرباز»: one click turns images into web-ready WebP in several widths (never enlarged)
+    or a full icon set (ICO 16–256 + PNG 512); also for the image on the clipboard.
+  - «میان‌برها و تنظیمات»: change or turn off the global shortcuts, choose where results go and
+    whether file names get a time stamp.
+- **Global shortcuts** that work in every Windows program while GMTask runs (also from the tray):
+  Ctrl+Alt+L fixes the selected text's layout in place, Ctrl+Alt+Q shows a QR of the selection,
+  Ctrl+Alt+J sends the selection to «هوش‌یار متن», Ctrl+Alt+V processes the copied image and
+  Ctrl+Alt+F opens the files copied in Explorer in «فایل‌باز». A shortcut another program already
+  owns is reported in red instead of failing silently.
+- **FFmpeg** (for video, audio and WebP) is downloaded once on request into GMTask's data folder
+  («نصب FFmpeg»); everything else works without it.
+- Not yet: offline Persian voice typing and the Explorer right-click menu (next release); old
+  `.xls` files (save as `.xlsx`); Excel dates appear as numbers.
+- **Google sync groundwork:** the database moves to version 9 (tables for linked Google items;
+  existing data is kept) and Windows sign-in sessions are now stored encrypted with DPAPI. There is
+  nothing to turn on yet.
+
+## 1.10.0 — 2026-12-08
+
+Liquid Glass themes (phone and Windows); no database change.
+
+- **Five Liquid Glass presets** in Settings → Appearance, in their own group «شیشه مایع»:
+  «آسمان» (ocean blue), «شفق» (violet), «تالاب» (teal), «مرجان» (coral) and «مه» (graphite).
+  Each paints a soft mesh of four colours behind the app, and cards, the tab bar, settings
+  sections and report cards become translucent glass over it, with light along the rim. The
+  material follows Glisse (Apple's Liquid Glass for the web, MIT): light glass at about 60%
+  white, dark glass at about 60% near-black, and menus, dialogs, sheets and text fields frosted
+  to 86–92% so what is behind them cannot be read.
+- **New default: «آسمان».** New installs, and anyone who never picked a preset, start on it. A
+  preset you chose earlier (e.g. «یاقوت کبود») is kept.
+- **Floating tab bar:** on glass presets the bottom navigation is a capsule of glass floating
+  above the page instead of a full-width strip (Windows: the side rail and cards are glass).
+- **Icon opacity:** on glass, unselected tab icons and secondary icons are drawn at **76%** in
+  light and **70%** in dark; selected icons stay at 100% and disabled ones at 38%. Measured over
+  every backdrop colour, 66% (light) and 54% (dark) is the least that keeps icons at WCAG's 3:1;
+  Apple uses 75% / 65%; these values sit a step above both for small icons on colour.
+- **Readability is tested:** every glass preset is checked with its surfaces composited over every
+  colour of its backdrop: text keeps 4.5:1 and icons 3:1 in light and dark (`GlassPalettesTest`).
+- The eight opaque presets and wallpaper colours are unchanged under «رنگ‌بندی آماده».
+
 ## 1.9.0 — 2026-10-05
 
 Notes as text files, long notes, the full Vazirmatn font, Latin digits and calmer motion

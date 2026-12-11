@@ -32,13 +32,18 @@ import java.awt.image.BufferedImage
 import java.io.File
 import javax.swing.JOptionPane
 
-fun main() {
+fun main(args: Array<String>) {
+    val argFiles = LaunchInbox.filesFromArgs(args)
     // One running copy per data folder: two windows on the same database would show diverging
-    // data and could sync over each other.
+    // data and could sync over each other. A second launch (Explorer's «ارسال به فایل‌باز», or
+    // opening GMTask again) hands its files to the running copy, which comes to the front.
     if (!SingleInstance.acquire(defaultDataDir())) {
-        JOptionPane.showMessageDialog(null, "GMTask هم‌اکنون باز است؛ پنجره آن را از نوار وظیفه یا آیکون کنار ساعت باز کنید.", "GMTask", JOptionPane.INFORMATION_MESSAGE)
+        val handed = runCatching { LaunchInbox.send(defaultDataDir(), argFiles) }.isSuccess
+        if (!handed) JOptionPane.showMessageDialog(null, "GMTask هم‌اکنون باز است؛ پنجره آن را از نوار وظیفه یا آیکون کنار ساعت باز کنید.", "GMTask", JOptionPane.INFORMATION_MESSAGE)
         return
     }
+    // Explorer starts one copy per selected file: the others may already have left their files.
+    val launchFiles = (argFiles + (runCatching { LaunchInbox.drain(defaultDataDir()).files }.getOrNull() ?: emptyList())).distinctBy { it.absolutePath }
     val store = DesktopStore(File(defaultDataDir(), "gmtask.db"))
     val repository = DesktopRepository(store)
     val sync = DesktopSyncEngine(store, repository)
@@ -55,9 +60,78 @@ fun main() {
         LaunchedEffect(Unit) {
             Reminders.run(repository) { title, body -> trayState.sendNotification(Notification(title, body, Notification.Type.Info)) }
         }
+        val mainWindowRef = remember { java.util.concurrent.atomic.AtomicReference<java.awt.Window?>(null) }
+        LaunchedEffect(Unit) {
+            // «دستیار»: the global shortcuts work while GMTask is in the background, so their
+            // messages go to the tray when the window is not in front.
+            state.dastyar.showWindow = {
+                windowState.isMinimized = false
+                mainWindowRef.get()?.let { it.toFront(); it.requestFocus() }
+            }
+            state.dastyar.notify = { msg ->
+                if (mainWindowRef.get()?.isFocused == true) state.notify(msg)
+                else trayState.sendNotification(Notification("GMTask", msg, Notification.Type.Info))
+            }
+            state.dastyar.start()
+            if (launchFiles.isNotEmpty()) state.dastyar.receiveFiles(launchFiles)
+        }
+        LaunchedEffect(Unit) {
+            // Explorer starts one GMTask per selected file; gather them for a moment, then open
+            // them together in «فایل‌باز».
+            val dir = defaultDataDir()
+            val pending = LinkedHashSet<File>()
+            var lastArrival = 0L
+            while (true) {
+                kotlinx.coroutines.delay(150)
+                val req = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { LaunchInbox.drain(dir) }.getOrNull() } ?: continue
+                if (req.files.isNotEmpty()) { pending += req.files; lastArrival = System.currentTimeMillis() }
+                if (req.show) state.dastyar.showWindow()
+                if (pending.isNotEmpty() && System.currentTimeMillis() - lastArrival >= 450) {
+                    state.dastyar.receiveFiles(pending.toList())
+                    pending.clear()
+                }
+            }
+        }
+        val quit = { state.dastyar.shutdown(); store.close(); exitApplication() }
+
+        state.dastyar.qrText?.let { text ->
+            Window(
+                onCloseRequest = { state.dastyar.qrText = null },
+                state = rememberWindowState(size = DpSize(420.dp, 560.dp), position = WindowPosition.Aligned(androidx.compose.ui.Alignment.Center)),
+                title = "QR — GMTask",
+                icon = icon,
+                alwaysOnTop = true,
+                resizable = false,
+                onPreviewKeyEvent = { e -> if (e.type == KeyEventType.KeyDown && e.key == Key.Escape) { state.dastyar.qrText = null; true } else false }
+            ) {
+                DesktopTheme(state.themePreset, state.themeMode) { com.example.desktop.ui.QrWindowContent(state.dastyar, text) }
+            }
+        }
+
+        if (state.dastyar.voice.overlayVisible) {
+            // «در حال شنیدن»: a small always-on-top strip that never takes the keyboard focus
+            // (typing goes to the program the user is dictating into).
+            val screen = java.awt.Toolkit.getDefaultToolkit().screenSize
+            Window(
+                onCloseRequest = { state.dastyar.voice.stop() },
+                state = rememberWindowState(
+                    size = DpSize(440.dp, 92.dp),
+                    position = WindowPosition((screen.width / 2 - 220).dp, (screen.height - 180).dp)
+                ),
+                title = "تایپ با گفتار — GMTask",
+                icon = icon,
+                undecorated = true,
+                transparent = true,
+                resizable = false,
+                focusable = false,
+                alwaysOnTop = true
+            ) {
+                DesktopTheme(state.themePreset, state.themeMode) { com.example.desktop.ui.DictationOverlay(state.dastyar.voice) }
+            }
+        }
 
         Window(
-            onCloseRequest = { store.close(); exitApplication() },
+            onCloseRequest = quit,
             state = windowState,
             title = "GMTask — مدیریت وظایف",
             icon = icon,
@@ -73,12 +147,13 @@ fun main() {
             }
         ) {
             window.minimumSize = Dimension(1024, 680)
+            mainWindowRef.set(window)
             MenuBar {
                 Menu("فایل") {
                     Item("وظیفه جدید", shortcut = KeyShortcut(Key.N, ctrl = true)) { state.screen = Screen.TASKS; state.newTaskRequests++ }
                     Item("همگام‌سازی", shortcut = KeyShortcut(Key.F5)) { state.syncNow() }
                     Separator()
-                    Item("خروج") { store.close(); exitApplication() }
+                    Item("خروج") { quit() }
                 }
                 Menu("نمایش") {
                     Screen.entries.forEachIndexed { i, s -> Item(s.title, shortcut = KeyShortcut(NUMBER_KEYS[i], ctrl = true)) { state.screen = s } }
@@ -92,7 +167,7 @@ fun main() {
     }
 }
 
-private val NUMBER_KEYS = listOf(Key.One, Key.Two, Key.Three, Key.Four, Key.Five)
+private val NUMBER_KEYS = listOf(Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six)
 
 /**
  * A build can ship the Firebase project's public config (CI writes firebase-config.json from the

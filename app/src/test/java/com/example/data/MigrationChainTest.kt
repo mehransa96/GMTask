@@ -56,6 +56,7 @@ class MigrationChainTest {
         migrate5To6()
         MigrationSql.V6_TO_V7.forEach { exec(it) }
         MigrationSql.V7_TO_V8.forEach { exec(it) }
+        MigrationSql.V8_TO_V9.forEach { exec(it) }
     }
 
     private fun Connection.seedLegacyData() {
@@ -117,7 +118,7 @@ class MigrationChainTest {
 
     @Test
     fun migratedSchemaMatchesWhatRoomCreates() {
-        val schemaFile = File("schemas/com.example.data.AppDatabase/8.json")
+        val schemaFile = File("schemas/com.example.data.AppDatabase/9.json")
         if (System.getenv("CI") == "true") {
             assertTrue("Room schema export missing at ${schemaFile.absolutePath}", schemaFile.isFile)
         }

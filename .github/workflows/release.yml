@@ -3,11 +3,11 @@ name: Release APK
 # Builds the release APK on GitHub's runners and attaches it to a GitHub Release.
 # Triggered by pushing a tag that starts with "v" (e.g. v.0.0.1), or manually.
 #
-# Optional repository secrets for a stable release signature:
+# The APK is signed with the project's fixed key in app/signing/, so every release installs over
+# the previous one. Optional repository secrets replace that key with another one:
 #   GMTASK_KEYSTORE_BASE64   base64 of the .jks keystore
 #   GMTASK_KEYSTORE_PASSWORD, GMTASK_KEY_ALIAS, GMTASK_KEY_PASSWORD
-# Without them the APK is signed with the runner's debug key (installable, but a later
-# build signed with a different key cannot update it in place).
+# (changing the key once more means one last uninstall on every phone).
 #
 # Optional GOOGLE_SERVICES_JSON: the Firebase project's google-services.json. When set, the APK
 # is built with cloud sync and the Windows app ships the same public project config, so both
@@ -56,8 +56,17 @@ jobs:
         if: env.HAS_KEYSTORE == 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.GMTASK_KEYSTORE_BASE64 }}
+          GMTASK_KEYSTORE_PASSWORD: ${{ secrets.GMTASK_KEYSTORE_PASSWORD }}
+          GMTASK_KEY_ALIAS: ${{ secrets.GMTASK_KEY_ALIAS }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          # Strip whitespace/newlines a copy-paste of the base64 text may have added.
+          printf '%s' "$KEYSTORE_BASE64" | tr -d ' \r\n\t' | base64 -d > "$RUNNER_TEMP/release.jks"
+          # Fail early with a clear message instead of an opaque Gradle signing error.
+          if ! keytool -list -keystore "$RUNNER_TEMP/release.jks" -storepass:env GMTASK_KEYSTORE_PASSWORD \
+               -alias "$GMTASK_KEY_ALIAS" > /dev/null 2>&1; then
+            echo "::error::The release keystore secret could not be opened: check GMTASK_KEYSTORE_BASE64, GMTASK_KEYSTORE_PASSWORD and GMTASK_KEY_ALIAS (docs/RELEASE_SIGNING.md)."
+            exit 1
+          fi
           echo "GMTASK_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
       - name: Firebase config
@@ -91,10 +100,28 @@ jobs:
             echo "cloud=غیرفعال در این ساخت (google-services.json تنظیم نشده است)" >> "$GITHUB_OUTPUT"
           fi
           if [ "$HAS_KEYSTORE" = "true" ]; then
-            echo "signing=کلید انتشار (release keystore)" >> "$GITHUB_OUTPUT"
+            echo "signing=کلید انتشار از Secretهای مخزن" >> "$GITHUB_OUTPUT"
+          elif [ -f app/signing/release-signing.properties ]; then
+            echo "signing=کلید ثابت پروژه (app/signing)؛ هر نسخه روی نسخه قبلی نصب می‌شود" >> "$GITHUB_OUTPUT"
           else
-            echo "signing=کلید دیباگ (release keystore تنظیم نشده است)" >> "$GITHUB_OUTPUT"
+            echo "signing=کلید دیباگ (کلید انتشار پیدا نشد)" >> "$GITHUB_OUTPUT"
           fi
+
+      # The fingerprints Google sign-in needs (OAuth Android client, Firebase app settings).
+      - name: Signing certificate fingerprints
+        id: cert
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          CERTS=$("$APKSIGNER" verify --print-certs "${{ steps.apk.outputs.file }}")
+          fmt() { tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//'; }
+          # Lines look like "Signer #1 certificate SHA-1 digest: 0a1b..."; keep only the hex.
+          SHA1=$(echo "$CERTS" | grep -m1 'certificate SHA-1 digest' | sed 's/.*digest: *//' | tr -d ' ' | fmt)
+          SHA256=$(echo "$CERTS" | grep -m1 'certificate SHA-256 digest' | sed 's/.*digest: *//' | tr -d ' ' | fmt)
+          echo "sha1=$SHA1" >> "$GITHUB_OUTPUT"
+          echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
+          echo "### APK signing certificate" >> "$GITHUB_STEP_SUMMARY"
+          echo "- SHA-1: \`$SHA1\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- SHA-256: \`$SHA256\`" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
@@ -158,6 +185,8 @@ jobs:
 
             ### نکات این نسخه
             - امضای APK: ${{ steps.apk.outputs.signing }}
+              - SHA-1: `${{ steps.cert.outputs.sha1 }}`
+              - SHA-256: `${{ steps.cert.outputs.sha256 }}`
             - همگام‌سازی ابری: ${{ steps.apk.outputs.cloud }}. راهنمای راه‌اندازی: `docs/FIREBASE_SETUP.md`.
             - برای هوش مصنوعی، کلید API خود را در تنظیمات هوش مصنوعی برنامه وارد کنید (در نسخه انتشار هیچ کلیدی داخل APK قرار ندارد).
             - این APK پیش از انتشار روی شبیه‌ساز اندروید (API 34) نصب و اجرا شد و بدون خطا بالا آمد.
