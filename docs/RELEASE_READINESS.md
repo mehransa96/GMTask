@@ -8,7 +8,7 @@ Classification: **Verified** (evidence exists) · **Limitation** (known, non-blo
 | App starts and every screen opens | Verified | `AppSmokeTest` on an API 34 emulator in CI (found and fixed a launch crash present in 0.0.2) |
 | Debug build | Verified | CI `assembleDebug` on every PR |
 | Release build + R8 | Verified | `release.yml` produced v0.0.1 / v0.0.2 APKs |
-| Release signing | Env-blocked | Add `GMTASK_KEYSTORE_*` secrets; otherwise APKs use the debug key and updates need a reinstall |
+| Release signing | Owner action | Supply all four Actions secrets in RELEASE_SIGNING.md. Local release builds without a key remain unsigned. |
 | Room migrations | Verified | `MigrationChainTest` (3→6, SQLite + Room schema equality) and `MigrationTest` on the emulator |
 | Backup / restore | Verified (format, notes, bounded read, no secrets in backup) | `TaskBackupManagerTest` |
 | Firestore rules | Verified | emulator suite, CI job. 1.4.0 adds `tags` and 1.5.0 `isPinned`: the owner must re-publish `firestore.rules`, or syncing a tagged task or a pinned note is refused |
@@ -30,7 +30,7 @@ Classification: **Verified** (evidence exists) · **Limitation** (known, non-blo
 | Creator attribution | Owner decision | "Created by Mehran Sabzali" kept as branding (ADR-010) |
 | Versioning | Verified | versionCode 8 / 1.3.0, `CHANGELOG.md`; Windows package from the tag |
 | Product QA audit (both apps) | Done | `docs/QA_AUDIT_1.3.md`: 10 defects fixed with tests, 2 owner actions (signing key, Firebase config) |
-| Stable Android signing | Done (1.12.1) | Fixed project key in `app/signing/` (`docs/RELEASE_SIGNING.md`); one last uninstall when moving from 1.12.0 |
+| Stable Android signing | Publication blocked | CI compares the APK certificate with 1.12.1. Resolve tracked signing material and history before public access. |
 | Windows app | Verified (CI) | desktop tests + headless screenshots of every screen; MSI/EXE/portable built on `windows-2022` |
 | Android ↔ Windows sync | Verified (emulators) | `EmulatorSyncTest` with the real rules; live use needs the owner's Firebase project (`docs/FIREBASE_SETUP.md`) |
 | Windows installer signing | Limitation | installers are unsigned, so SmartScreen shows «Windows protected your PC» → More info → Run anyway |

@@ -30,3 +30,6 @@ desktop/.kotlin/
 # Firebase project config is injected by CI from the GOOGLE_SERVICES_JSON secret, never committed
 app/google-services.json
 desktop/src/main/resources/firebase-config.json
+
+# Release signing material must remain outside version control
+/app/signing/

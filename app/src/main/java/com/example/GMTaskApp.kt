@@ -1,5 +1,6 @@
 package com.example
 
+import com.example.util.SessionDiagnostics
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -23,11 +24,16 @@ class GMTaskApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        val diagnostics = SessionDiagnostics.current
+        diagnostics.record(SessionDiagnostics.Event.START)
         try {
             // Returns null (no exception) when google-services.json is absent; the app then
             // runs fully offline and cloud features report themselves as unavailable.
-            com.google.firebase.FirebaseApp.initializeApp(this)
+            if (com.google.firebase.FirebaseApp.initializeApp(this) == null) {
+                diagnostics.record(SessionDiagnostics.Event.CLOUD_UNCONFIGURED)
+            }
         } catch (e: Exception) {
+            diagnostics.record(SessionDiagnostics.Event.CLOUD_INIT_FAILED)
             Log.w(TAG, "Firebase initialisation skipped: ${e.javaClass.simpleName}")
         }
         createNotificationChannels()
@@ -42,7 +48,10 @@ class GMTaskApp : Application() {
         }
         appScope.launch {
             runCatching { container.aiSettingsRepository.migrateLegacyPlaintextKeys() }
-                .onFailure { Log.w(TAG, "API key migration deferred: ${it.javaClass.simpleName}") }
+                .onFailure {
+                    diagnostics.record(SessionDiagnostics.Event.KEY_MIGRATION_DEFERRED)
+                    Log.w(TAG, "API key migration deferred: ${it.javaClass.simpleName}")
+                }
         }
     }
 

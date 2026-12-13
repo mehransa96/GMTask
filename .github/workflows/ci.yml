@@ -2,9 +2,10 @@ name: CI
 
 # Unit tests and a debug build with the real Android toolchain on every pull request.
 on:
+  workflow_dispatch:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, qa/gmtask-android-windows]
 
 permissions:
   contents: read
@@ -28,13 +29,20 @@ jobs:
         run: ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest
       - name: Debug build
         run: ./gradlew --no-daemon --stacktrace :app:assembleDebug
-      # Every release must be signed with the same fixed key, or the APK will not install over the
-      # previous version (docs/RELEASE_SIGNING.md).
-      - name: Release signing key
+      - name: Android lint
+        run: ./gradlew --no-daemon --stacktrace :app:lintDebug
+      - name: Upload Android lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: android-lint
+          retention-days: 3
+          path: app/build/reports/lint-results-debug.*
+      - name: Verify release builds have no fallback signing key
         run: |
           ./gradlew --no-daemon -q :app:signingReport > signing.txt
-          grep -A6 '^Variant: release$' signing.txt | tee release-signing.txt
-          grep -q 'SHA1: 27:B5:AD:C1:DC:A1:E6:72:38:25:86:FC:D6:FD:D8:46:1E:72:C2:48' release-signing.txt
+          grep -A1 '^Variant: release$' signing.txt | grep -Fx 'Config: null'
       # Instrumented tests need a device; compiling them at least keeps them from rotting.
       - name: Compile instrumented tests
         run: ./gradlew --no-daemon --stacktrace :app:compileDebugAndroidTestKotlin
@@ -108,6 +116,16 @@ jobs:
           f=desktop/build/test-results/test/TEST-com.example.desktop.dastyar.VoiceTypingTest.xml
           [ -f "$f" ] && grep -A3 'nativeRecognizerLoadsAndDecodes' "$f" | head -8 && sed -n '/<system-out>/,/<\/system-out>/p' "$f" | head -20
           true
+      - name: Save rendered screens and test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: desktop-review-${{ runner.os }}
+          retention-days: 3
+          path: |
+            desktop/build/screens/*.jpg
+            desktop/build/test-results/test/*.xml
       - name: Print desktop screenshots
         if: always()
         run: |
@@ -142,6 +160,16 @@ jobs:
           f=desktop/build/test-results/test/TEST-com.example.desktop.dastyar.VoiceTypingTest.xml
           [ -f "$f" ] && grep -A3 'nativeRecognizerLoadsAndDecodes' "$f" | head -8 && sed -n '/<system-out>/,/<\/system-out>/p' "$f" | head -20
           true
+      - name: Save rendered screens and test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: desktop-review-${{ runner.os }}
+          retention-days: 3
+          path: |
+            desktop/build/screens/*.jpg
+            desktop/build/test-results/test/*.xml
       - name: Print Windows screenshots
         if: always()
         shell: bash
@@ -172,6 +200,11 @@ jobs:
             GMTask-windows-portable.zip
 
   instrumented:
+    # Run the wider compatibility matrix on demand to limit hosted runner usage.
+    strategy:
+      fail-fast: false
+      matrix:
+        api: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '[26,30,34,35]' || '[34]') }}
     # Runs every instrumented test (Room migrations, repository, sign-out wipe) and the app smoke
     # test (launch, every screen, create task/note through the UI) on a real Android emulator.
     runs-on: ubuntu-latest
@@ -197,10 +230,10 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Build test APKs
         run: ./gradlew --no-daemon --stacktrace :app:assembleDebug :app:assembleDebugAndroidTest
-      - name: Instrumented tests on emulator (API 34)
+      - name: Instrumented tests on emulator (API ${{ matrix.api }})
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           arch: x86_64
           target: google_apis
           disable-animations: true
@@ -216,7 +249,7 @@ jobs:
         continue-on-error: true
         with:
           retention-days: 3
-          name: instrumented-reports
+          name: instrumented-reports-${{ matrix.api }}
           path: app/build/reports/androidTests/
           if-no-files-found: ignore
 

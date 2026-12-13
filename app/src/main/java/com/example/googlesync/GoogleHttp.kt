@@ -91,3 +91,10 @@ class UrlConnectionGoogleHttp(
         }
     }
 }
+
+/** Never treat malformed pagination metadata as a completed snapshot. */
+internal fun JSONObject.nextPage(): String? {
+    if (!has("nextPageToken")) return null
+    return (opt("nextPageToken") as? String)?.takeIf { it.isNotBlank() }
+        ?: throw IOException("Invalid Google page token")
+}

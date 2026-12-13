@@ -65,6 +65,9 @@ internal fun ThemePreset.label(): String = stringResource(
         ThemePreset.SUNSET -> R.string.theme_preset_sunset
         ThemePreset.ROSE -> R.string.theme_preset_rose
         ThemePreset.DESERT -> R.string.theme_preset_desert
+        ThemePreset.AMOLED_OCEAN -> R.string.theme_ocean_black
+        ThemePreset.AMOLED_SAGE -> R.string.theme_sage_black
+        ThemePreset.AMOLED_LAVENDER -> R.string.theme_lavender_black
         ThemePreset.GRAPHITE -> R.string.theme_preset_graphite
         ThemePreset.DYNAMIC -> R.string.theme_preset_dynamic
         ThemePreset.GLASS_SKY -> R.string.theme_preset_glass_sky

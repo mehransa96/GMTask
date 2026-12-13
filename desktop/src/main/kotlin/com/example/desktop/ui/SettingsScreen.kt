@@ -70,6 +70,8 @@ import java.io.File
 val PRESET_NAMES = mapOf(
     ThemePreset.SAPPHIRE to "یاقوت کبود", ThemePreset.TURQUOISE to "فیروزه‌ای", ThemePreset.EMERALD to "زمرد",
     ThemePreset.AMETHYST to "ارغوانی", ThemePreset.SUNSET to "غروب", ThemePreset.ROSE to "گل سرخ",
+    ThemePreset.AMOLED_OCEAN to "اقیانوس مشکی", ThemePreset.AMOLED_SAGE to "یشم مشکی",
+    ThemePreset.AMOLED_LAVENDER to "یاس مشکی",
     ThemePreset.DESERT to "کویر", ThemePreset.GRAPHITE to "گرافیت",
     ThemePreset.GLASS_SKY to "آسمان", ThemePreset.GLASS_AURORA to "شفق", ThemePreset.GLASS_LAGOON to "تالاب",
     ThemePreset.GLASS_CORAL to "مرجان", ThemePreset.GLASS_MIST to "مه"
@@ -201,7 +203,7 @@ private fun SyncCard(state: AppState) {
 
     SectionCard("همگام‌سازی با گوشی (Firebase)") {
         Text(
-            "نسخه ویندوز و اندروید از طریق حساب ابری شما در Firebase همگام می‌شوند. با یک ایمیل در هر دو وارد شوید و هر وقت خواستید «همگام‌سازی» را بزنید.",
+            "نسخه ویندوز و اندروید از طریق حساب ابری شما در Firebase همگام می‌شوند. با یک ایمیل در هر دو وارد شوید و هر وقت خواستید «همگام‌سازی» را بزنید.\nبرای انتقال یادداشت به Google Keep، متن آن را کپی و در Keep جای‌گذاری کنید. تغییرات بعدی خودکار منتقل نمی‌شوند.",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(16.dp))

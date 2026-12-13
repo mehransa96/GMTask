@@ -1,1 +1,1 @@
-{ "emulators": { "firestore": { "port": 8085 } } }
+{ "emulators": { "firestore": { "port": 18085 } } }

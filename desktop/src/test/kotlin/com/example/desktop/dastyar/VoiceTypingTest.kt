@@ -235,8 +235,8 @@ class VoiceTypingTest {
 
     /**
      * Loads the real sherpa-onnx native library with the smallest «شنوا» model (33 MB, downloaded
-     * and checked against its SHA-256). CI sets GMTASK_ASR_TEST=1; a failed download skips the
-     * test, a failed load or decode fails it.
+     * and checked against its SHA-256). With GMTASK_ASR_TEST=1, download, integrity,
+     * loading and decoding must all succeed.
      */
     @Test
     fun nativeRecognizerLoadsAndDecodes() {
@@ -244,10 +244,8 @@ class VoiceTypingTest {
         val cache = File(System.getenv("GMTASK_ASR_CACHE") ?: File(System.getProperty("java.io.tmpdir"), "gmtask-asr-test").path)
         val models = SpeechModels(cache)
         val m = SpeechModels.byId("shenava-rizeh-pizeh")
-        if (!models.isInstalled(m)) {
-            val ok = runCatching { models.install(m) }
-            assumeTrue("model download failed: ${ok.exceptionOrNull()?.message}", ok.isSuccess)
-        }
+        if (!models.isInstalled(m)) models.install(m)
+        assertEquals(m.sha256, SpeechModels.sha256(File(models.dir(m), "model.onnx")))
         assertTrue(models.isInstalled(m))
         val r = SpeechRecognizer()
         r.ensure(models.activeDir(m.id, null), 2)

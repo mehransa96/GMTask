@@ -46,8 +46,7 @@ class SecretStore(
         val raw = store.getSetting(key) ?: return null
         if (!raw.startsWith(PREFIX)) {
             // Legacy plaintext: migrate in place.
-            put(key, raw)
-            return raw
+            return migrate(key, raw)
         }
         val rest = raw.removePrefix(PREFIX)
         val sep = rest.indexOf(':')
@@ -56,11 +55,15 @@ class SecretStore(
         val bytes = runCatching { Base64.getDecoder().decode(rest.substring(sep + 1)) }.getOrNull() ?: return null
         val c = cipher
         return when {
-            tag == PLAIN -> bytes.toString(Charsets.UTF_8)
+            tag == PLAIN -> bytes.toString(Charsets.UTF_8).let { if (c == null) it else migrate(key, it) }
             c != null && tag == c.id -> runCatching { c.open(bytes).toString(Charsets.UTF_8) }.getOrNull()
             else -> null // sealed by another cipher or another Windows account: treat as signed out
         }
     }
+
+    // A temporarily unavailable Windows profile must not break guest startup or erase a session.
+    private fun migrate(key: String, value: String): String? =
+        runCatching { put(key, value) }.getOrNull()?.let { value }
 
     fun put(key: String, value: String?) {
         if (value == null) {
@@ -68,7 +71,7 @@ class SecretStore(
             return
         }
         val plain = value.toByteArray(Charsets.UTF_8)
-        val sealed = cipher?.let { c -> runCatching { c.id to c.seal(plain) }.getOrNull() }
+        val sealed = cipher?.let { c -> c.id to c.seal(plain) }
         val (tag, bytes) = sealed ?: (PLAIN to plain)
         store.setSetting(key, PREFIX + tag + ":" + Base64.getEncoder().encodeToString(bytes))
     }

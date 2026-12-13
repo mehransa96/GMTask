@@ -117,11 +117,11 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    /** Writes [json] to a document created with the system picker (on the IO dispatcher). */
-    suspend fun writeBackupFile(uri: Uri, json: String): Boolean = withContext(Dispatchers.IO) {
+    /** Writes [text] to a document created with the system picker (on the IO dispatcher). */
+    suspend fun writeTextFile(uri: Uri, text: String): Boolean = withContext(Dispatchers.IO) {
         runCatching {
             getApplication<Application>().contentResolver.openOutputStream(uri)?.use { out ->
-                out.write(json.toByteArray(Charsets.UTF_8))
+                out.write(text.toByteArray(Charsets.UTF_8))
             } != null
         }.getOrDefault(false)
     }

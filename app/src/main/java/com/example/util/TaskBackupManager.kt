@@ -107,7 +107,7 @@ object TaskBackupManager {
      * @throws IllegalArgumentException with a user-facing message if the file is not JSON.
      */
     fun parseBackup(jsonString: String): ParsedBackup {
-        val trimmed = jsonString.trim().removePrefix("﻿")
+        val trimmed = jsonString.trim().removePrefix("\uFEFF")
         val (array, notesArray) = try {
             when {
                 trimmed.startsWith("{") -> JSONObject(trimmed).let { (it.optJSONArray("tasks") ?: JSONArray()) to it.optJSONArray("notes") }

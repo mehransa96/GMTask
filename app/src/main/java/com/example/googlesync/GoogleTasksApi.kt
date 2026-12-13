@@ -1,6 +1,7 @@
 package com.example.googlesync
 
 import org.json.JSONObject
+import java.io.IOException
 import java.net.URLEncoder
 
 /**
@@ -34,6 +35,11 @@ class GoogleTasksApi(
                 "&fields=${enc(TASK_PAGE_FIELDS)}$since${pageParam(pageToken)}"
         )
     }.map(::parseTask)
+
+    fun getTask(listId: String, taskId: String): GoogleTask {
+        val url = "$baseUrl/lists/${enc(listId)}/tasks/${enc(taskId)}"
+        return parseTask(get("$url?fields=${enc(TASK_FIELDS)}"))
+    }
 
     fun insertTask(listId: String, task: GoogleTask): GoogleTask =
         parseTask(JSONObject(call("POST", "$baseUrl/lists/${enc(listId)}/tasks", taskBody(task).toString())))
@@ -70,13 +76,15 @@ class GoogleTasksApi(
     private fun paged(fetch: (String?) -> JSONObject): List<JSONObject> {
         val items = mutableListOf<JSONObject>()
         var token: String? = null
-        var pages = 0
+        val seen = mutableSetOf<String>()
         do {
             val page = fetch(token)
-            page.optJSONArray("items")?.let { arr -> for (i in 0 until arr.length()) items += arr.getJSONObject(i) }
-            token = page.optString("nextPageToken").takeIf { it.isNotBlank() }
-            pages++
-        } while (token != null && pages < MAX_PAGES)
+            if (page.has("items")) page.getJSONArray("items").let { arr -> for (i in 0 until arr.length()) items += arr.getJSONObject(i) }
+            token = page.nextPage()
+            if (token != null && (!seen.add(token) || seen.size >= MAX_PAGES)) {
+                throw IOException("Incomplete Tasks pagination")
+            }
+        } while (token != null)
         return items
     }
 

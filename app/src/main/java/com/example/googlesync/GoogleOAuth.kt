@@ -8,6 +8,8 @@ import java.util.Base64
 
 /** The PKCE pair of one authorization attempt (RFC 7636, method S256). */
 data class Pkce(val verifier: String, val challenge: String) {
+    override fun toString() = "Pkce(redacted)"
+
     companion object {
         private val random = SecureRandom()
 
@@ -35,6 +37,8 @@ data class GoogleTokens(
     val expiresAtMillis: Long,
     val grantedScopes: Set<String>
 ) {
+    override fun toString() = "GoogleTokens(redacted)"
+
     fun isFresh(now: Long, marginMs: Long = 60_000L): Boolean = now + marginMs < expiresAtMillis
 }
 
@@ -112,13 +116,26 @@ object GoogleOAuth {
      * matches; an `error` (the user pressed Cancel) or a wrong state yields a failure.
      */
     fun parseRedirect(query: String?, expectedState: String): Result<String> {
-        val params = query.orEmpty().split('&').mapNotNull { part ->
-            val i = part.indexOf('=')
-            if (i <= 0) null else part.substring(0, i) to java.net.URLDecoder.decode(part.substring(i + 1), "UTF-8")
-        }.toMap()
-        params["error"]?.let { return Result.failure(IllegalStateException("authorization_$it")) }
-        if (params["state"] != expectedState) return Result.failure(SecurityException("state_mismatch"))
-        val code = params["code"] ?: return Result.failure(IllegalStateException("missing_code"))
+        val params = mutableMapOf<String, String>()
+        try {
+            for (part in query.orEmpty().split('&')) {
+                val name = java.net.URLDecoder.decode(part.substringBefore('='), "UTF-8")
+                if (name != "code" && name != "state" && name != "error") continue
+                if (name in params) return Result.failure(SecurityException("ambiguous_redirect"))
+                params[name] = java.net.URLDecoder.decode(part.substringAfter('=', ""), "UTF-8")
+            }
+        } catch (_: IllegalArgumentException) {
+            return Result.failure(IllegalArgumentException("invalid_redirect"))
+        }
+        if (expectedState.isBlank() || params["state"] != expectedState) {
+            return Result.failure(SecurityException("state_mismatch"))
+        }
+        params["error"]?.let {
+            val message = if (it == "access_denied") "authorization_access_denied" else "authorization_failed"
+            return Result.failure(IllegalStateException(message))
+        }
+        val code = params["code"]?.takeIf { it.isNotBlank() }
+            ?: return Result.failure(IllegalStateException("missing_code"))
         return Result.success(code)
     }
 

@@ -66,6 +66,16 @@ class ThemePalettesTest {
     }
 
     @Test
+    fun amoledUsesTrueBlackOnlyInDarkMode() {
+        for (preset in listOf(ThemePreset.AMOLED_OCEAN, ThemePreset.AMOLED_SAGE, ThemePreset.AMOLED_LAVENDER)) {
+            val palette = ThemePalettes.of(preset)
+            assertEquals(0xFF000000L, palette.dark.background)
+            assertEquals(0xFF000000L, palette.dark.surface)
+            assertTrue(palette.light.background != palette.dark.background)
+        }
+    }
+
+    @Test
     fun everyPresetMeetsWcagAa() {
         val failed = failures()
         assertTrue(failed.joinToString("\n"), failed.isEmpty())

@@ -1,12 +1,12 @@
 package com.example.ui.components
 
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -45,7 +45,7 @@ fun SignOutDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Default.Logout, contentDescription = null) },
+        icon = { Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null) },
         title = { Text(stringResource(R.string.sign_out_dialog_01), fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -43,30 +43,17 @@ android {
         }
     }
 
-    // Release signing. A keystore from the environment (CI secrets, GMTASK_KEYSTORE_*) wins;
-    // otherwise the project's own fixed key in app/signing/ is used. Every release must be
-    // signed with the same key, or Android refuses to install it over the previous version.
-    // The committed key is only safe while this repository stays private.
-    val envKeystore = System.getenv("GMTASK_KEYSTORE_PATH")?.let { file(it) }?.takeIf { it.exists() }
-    val repoSigning = file("signing/release-signing.properties").takeIf { it.exists() }?.let { f ->
-        Properties().apply { f.inputStream().use { load(it) } }
-    }
-    val hasReleaseKey = envKeystore != null || repoSigning != null
+    // Without an external key, local release builds remain unsigned.
+    val releaseKey = System.getenv("GMTASK_KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
     signingConfigs {
-        if (hasReleaseKey) {
+        if (releaseKey != null) {
             create("release") {
-                if (envKeystore != null) {
-                    storeFile = envKeystore
-                    storePassword = System.getenv("GMTASK_KEYSTORE_PASSWORD")
-                    keyAlias = System.getenv("GMTASK_KEY_ALIAS")
-                    keyPassword = System.getenv("GMTASK_KEY_PASSWORD")
-                } else {
-                    val props = repoSigning!!
-                    storeFile = file("signing/" + props.getProperty("storeFile"))
-                    storePassword = props.getProperty("storePassword")
-                    keyAlias = props.getProperty("keyAlias")
-                    keyPassword = props.getProperty("keyPassword")
-                }
+                fun required(name: String) = System.getenv(name)?.takeIf { it.isNotBlank() }
+                    ?: throw GradleException("Missing release signing variable $name")
+                storeFile = file(releaseKey)
+                storePassword = required("GMTASK_KEYSTORE_PASSWORD")
+                keyAlias = required("GMTASK_KEY_ALIAS")
+                keyPassword = required("GMTASK_KEY_PASSWORD")
             }
         }
     }
@@ -79,11 +66,7 @@ android {
             buildConfigField("String", "GEMINI_API_KEY", "\"\"")
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = if (hasReleaseKey) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
-            }
+            signingConfig = signingConfigs.findByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
