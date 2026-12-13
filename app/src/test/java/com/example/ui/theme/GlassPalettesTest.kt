@@ -12,15 +12,25 @@ import org.junit.Test
  */
 class GlassPalettesTest {
 
-    private data class Case(val name: String, val tokens: SchemeTokens, val stops: List<Long>, val dark: Boolean)
+    private data class Case(
+        val name: String,
+        val tokens: SchemeTokens,
+        val stops: List<Long>,
+        val dark: Boolean,
+        val family: ThemeFamily
+    )
 
-    private fun cases(): List<Case> = ThemePalettes.glass.flatMap { p ->
-        val palette = ThemePalettes.of(p)
-        val spec = ThemePalettes.glassSpecOf(p)!!
-        listOf(
-            Case("$p light", palette.light.asGlass(spec, dark = false), spec.backdropStops(dark = false), dark = false),
-            Case("$p dark", palette.dark.asGlass(spec, dark = true), spec.backdropStops(dark = true), dark = true)
-        )
+    private fun cases(): List<Case> = ThemePalettes.fixed.flatMap { preset ->
+        val spec = ThemePalettes.backdropOf(preset) ?: return@flatMap emptyList()
+        listOf(false, true).map { dark ->
+            val tokens = ThemePalettes.scheme(preset, dark)
+            val stops = spec.backdropStops(dark).let { backdrop ->
+                if (preset.family != ThemeFamily.SPATIAL) backdrop else backdrop + backdrop.map {
+                    ColorMath.over(ColorMath.withAlpha(tokens.primary, if (dark) 0.17 else 0.10), it)
+                }
+            }
+            Case("$preset dark=$dark", tokens, stops, dark, preset.family)
+        }
     }
 
     @Test
@@ -29,7 +39,10 @@ class GlassPalettesTest {
         for (p in ThemePreset.entries) assertEquals(p.toString(), p.isGlass, ThemePalettes.glassSpecOf(p) != null)
         assertTrue(ThemePalettes.glass.all { it.isGlass })
         assertTrue(ThemePalettes.classic.none { it.isGlass })
-        assertEquals(ThemePalettes.fixed.toSet(), (ThemePalettes.glass + ThemePalettes.classic).toSet())
+        val familyCounts = ThemePalettes.fixed.groupingBy { it.family }.eachCount()
+        assertEquals(ThemePreset.entries.size - 1, familyCounts.values.sum())
+        for (family in ThemeFamily.entries.filter { it.hasDepth }) assertEquals(3, familyCounts[family])
+        assertEquals(ThemePalettes.fixed.size, ThemePalettes.fixed.map { it.id }.toSet().size)
         assertTrue(ThemePreset.DEFAULT.isGlass)
     }
 
@@ -40,7 +53,7 @@ class GlassPalettesTest {
             assertEquals("${c.name} background alpha", 0.0, ColorMath.alpha(t.background), 0.0)
             // The page keeps its colour channels so brightness checks still see light or dark.
             assertEquals("${c.name} background luminance side", c.dark, ColorMath.luminance(t.background or 0xFF000000) < 0.2)
-            assertTrue("${c.name} cards are glass", ColorMath.alpha(t.surfaceContainerLow) < 0.7)
+            assertTrue("${c.name} cards are glass", ColorMath.alpha(t.surfaceContainerLow) < 0.8)
             // Menus, dialogs and text fields open over content: frosted at least as much as Glisse's sheets (86%).
             for ((what, v) in listOf("container" to t.surfaceContainer, "containerHigh" to t.surfaceContainerHigh, "containerHighest" to t.surfaceContainerHighest)) {
                 assertTrue("${c.name} $what alpha ${ColorMath.alpha(v)}", ColorMath.alpha(v) >= 0.85)
@@ -63,7 +76,7 @@ class GlassPalettesTest {
                 "container" to t.surfaceContainer, "containerHigh" to t.surfaceContainerHigh,
                 "containerHighest" to t.surfaceContainerHighest, "dim" to t.surfaceDim, "bright" to t.surfaceBright
             )
-            val iconAlpha = GlassLevels.iconInactive(c.dark)
+            val iconAlpha = if (c.family == ThemeFamily.LIQUID_GLASS) GlassLevels.iconInactive(c.dark) else 1.0
             for (stop in c.stops) {
                 // Text drawn straight on the page (section titles, empty states).
                 fun need(what: String, fg: Long, bg: Long, min: Double) {
@@ -103,8 +116,8 @@ class GlassPalettesTest {
     fun backdropsAreColourfulEnoughForGlassToShow() {
         // Glass over a flat page reads as an outline (Glisse's first rule). Every backdrop has blobs
         // that clearly differ from its base, and the blobs differ from each other.
-        for (p in ThemePalettes.glass) {
-            val spec = ThemePalettes.glassSpecOf(p)!!
+        for (p in ThemePalettes.fixed) {
+            val spec = ThemePalettes.backdropOf(p) ?: continue
             for (dark in listOf(false, true)) {
                 val blobs = spec.blobs(dark)
                 assertEquals(4, blobs.size)

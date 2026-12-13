@@ -1,5 +1,6 @@
 package com.example.ui.screens.notes
 
+import com.example.ui.theme.surfaceDepth
 import androidx.compose.ui.res.stringResource
 import com.example.R
 
@@ -99,15 +100,18 @@ internal fun NoteItemCard(
     val titleFontSize = if (columnCount >= 3) 12.sp else if (columnCount == 2) 13.5.sp else 15.sp
     val bodyFontSize = if (columnCount >= 3) 11.sp else if (columnCount == 2) 12.sp else 13.sp
 
+    val style = com.example.ui.theme.AppTheme.glass
+    val shape = style.panelShape(if (columnCount >= 3) 12.dp else 16.dp)
     Card(
-        shape = RoundedCornerShape(if (columnCount >= 3) 12.dp else 16.dp),
+        shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = com.example.ui.theme.AppTheme.glass.rim,
+        border = style.rim,
         modifier = modifier
             .fillMaxWidth()
+            .surfaceDepth(style, shape)
             .pressScaleEffect(pressedScale = 0.97f)
             .clickable {
                 haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)

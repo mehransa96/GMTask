@@ -1,15 +1,7 @@
 package com.example.desktop.ui
 
-import androidx.compose.ui.draw.clip
-import com.example.ui.theme.glassStyleFor
-import com.example.ui.theme.glassBackdrop
-import com.example.ui.theme.asGlass
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,12 +13,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -52,7 +41,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -64,10 +52,9 @@ import com.example.desktop.sync.SyncPhase
 import com.example.ui.designsystem.AccountPanel
 import com.example.ui.designsystem.SettingsPage
 import com.example.ui.designsystem.SettingsTabs
+import com.example.ui.designsystem.ThemePicker
 import com.example.ui.theme.ThemeMode
-import com.example.ui.theme.ThemePalettes
 import com.example.ui.theme.ThemePreset
-import com.example.ui.theme.toColorScheme
 import java.awt.FileDialog
 import java.awt.Frame
 import java.io.File
@@ -143,91 +130,29 @@ private fun ShortcutCard() {
 @Composable
 private fun AppearanceCard(state: AppState) {
     val dark = state.themeMode.isDark(androidx.compose.foundation.isSystemInDarkTheme())
-    BoxWithConstraints {
-        val columns = if (maxWidth < 580.dp) 2 else 4
-        SectionCard("پوسته و رنگ‌بندی") {
-            FieldLabel("حالت نمایش")
-            val modes = listOf(ThemeMode.SYSTEM to "سیستم", ThemeMode.LIGHT to "روشن", ThemeMode.DARK to "تیره")
-            SingleChoiceSegmentedButtonRow(Modifier.widthIn(max = 420.dp).fillMaxWidth()) {
-                modes.forEachIndexed { i, (m, label) ->
-                    SegmentedButton(selected = state.themeMode == m, onClick = { state.chooseMode(m) }, shape = SegmentedButtonDefaults.itemShape(i, modes.size)) { Text(label) }
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-            FieldLabel("ارقام")
-            val digitModes = listOf(false to "انگلیسی (123)", true to "فارسی (۱۲۳)")
-            SingleChoiceSegmentedButtonRow(Modifier.widthIn(max = 420.dp).fillMaxWidth()) {
-                digitModes.forEachIndexed { i, (on, label) ->
-                    SegmentedButton(selected = state.persianDigits == on, onClick = { state.choosePersianDigits(on) }, shape = SegmentedButtonDefaults.itemShape(i, digitModes.size)) { Text(label) }
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-            FieldLabel("شیشه مایع")
-            Text(
-                "سطح‌های نیمه‌شفاف با لبه‌های نورانی روی پس‌زمینه‌ای رنگی",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
-            ThemePalettes.glass.chunked(columns).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 12.dp)) {
-                    row.forEach { p -> PresetTile(p, selected = state.themePreset == p, dark = dark, onClick = { state.choosePreset(p) }, modifier = Modifier.weight(1f)) }
-                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
-                }
-            }
-            Spacer(Modifier.height(4.dp))
-            FieldLabel("رنگ‌بندی آماده")
-            ThemePalettes.classic.chunked(columns).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 12.dp)) {
-                    row.forEach { p -> PresetTile(p, selected = state.themePreset == p, dark = dark, onClick = { state.choosePreset(p) }, modifier = Modifier.weight(1f)) }
-                }
+    SectionCard("پوسته و رنگ‌بندی") {
+        FieldLabel("حالت نمایش")
+        val modes = listOf(ThemeMode.SYSTEM to "سیستم", ThemeMode.LIGHT to "روشن", ThemeMode.DARK to "تیره")
+        SingleChoiceSegmentedButtonRow(Modifier.widthIn(max = 420.dp).fillMaxWidth()) {
+            modes.forEachIndexed { i, (m, label) ->
+                SegmentedButton(selected = state.themeMode == m, onClick = { state.chooseMode(m) }, shape = SegmentedButtonDefaults.itemShape(i, modes.size)) { Text(label) }
             }
         }
-    }
-}
-
-@Composable
-private fun PresetTile(preset: ThemePreset, selected: Boolean, dark: Boolean, onClick: () -> Unit, modifier: Modifier) {
-    val palette = ThemePalettes.of(preset)
-    val spec = ThemePalettes.glassSpecOf(preset)
-    val s = remember(preset, dark) {
-        when {
-            spec != null -> (if (dark) palette.dark else palette.light).asGlass(spec, dark).toColorScheme(dark)
-            dark -> palette.dark.pureBlack().toColorScheme(dark)
-            else -> palette.light.toColorScheme(dark)
-        }
-    }
-    val glass = remember(preset, dark) { glassStyleFor(preset, dark) }
-    Column(
-        modifier = modifier
-            .border(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
-            .padding(10.dp)
-    ) {
-        Box {
-            Column(Modifier.fillMaxWidth().height(84.dp).clip(RoundedCornerShape(10.dp)).glassBackdrop(glass).background(s.background, RoundedCornerShape(10.dp)).padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(Modifier.fillMaxWidth().height(10.dp).background(s.surfaceContainerHigh, RoundedCornerShape(5.dp)))
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().background(s.surfaceContainerLow, RoundedCornerShape(6.dp)).then(glass.rim?.let { Modifier.border(it, RoundedCornerShape(6.dp)) } ?: Modifier).padding(6.dp)) {
-                    Box(Modifier.size(10.dp).background(s.primary, CircleShape))
-                    Spacer(Modifier.width(6.dp))
-                    Box(Modifier.weight(1f).height(5.dp).background(s.onSurfaceVariant.copy(alpha = 0.5f), RoundedCornerShape(3.dp)))
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.width(34.dp).height(14.dp).background(s.primary, RoundedCornerShape(7.dp)))
-                    Spacer(Modifier.weight(1f))
-                    Box(Modifier.size(11.dp).background(s.secondary, CircleShape))
-                    Spacer(Modifier.width(4.dp))
-                    Box(Modifier.size(11.dp).background(s.tertiary, CircleShape))
-                }
-            }
-            if (selected) {
-                Box(Modifier.padding(6.dp).size(22.dp).background(MaterialTheme.colorScheme.primary, CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Outlined.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(14.dp))
-                }
+        Spacer(Modifier.height(16.dp))
+        FieldLabel("ارقام")
+        val digitModes = listOf(false to "انگلیسی (123)", true to "فارسی (۱۲۳)")
+        SingleChoiceSegmentedButtonRow(Modifier.widthIn(max = 420.dp).fillMaxWidth()) {
+            digitModes.forEachIndexed { i, (on, label) ->
+                SegmentedButton(selected = state.persianDigits == on, onClick = { state.choosePersianDigits(on) }, shape = SegmentedButtonDefaults.itemShape(i, digitModes.size)) { Text(label) }
             }
         }
-        Spacer(Modifier.height(8.dp))
-        Text(PRESET_NAMES[preset].orEmpty(), style = MaterialTheme.typography.labelLarge, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+        Spacer(Modifier.height(16.dp))
+        ThemePicker(
+            preset = state.themePreset,
+            dark = dark,
+            onSelect = state::choosePreset,
+            label = { it.title ?: PRESET_NAMES.getValue(it) }
+        )
     }
 }
 

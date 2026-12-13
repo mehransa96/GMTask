@@ -1,5 +1,6 @@
 package com.example.ui.navigation
 
+import com.example.ui.theme.surfaceDepth
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -50,10 +51,9 @@ fun MainBottomBar(
     onSelectTab: (MainTab) -> Unit
 ) {
     val glass = AppTheme.glass
-    if (glass.enabled) {
-        // Liquid Glass: the tab bar floats as a capsule of glass over the backdrop, with a lit
-        // rim, instead of a full-width strip (as Apple's Liquid Glass tab bar does).
-        val shape = RoundedCornerShape(30.dp)
+    if (glass.enabled || glass.family.hasDepth) {
+        // The floating bar follows the material of the cards and keeps the system insets.
+        val shape = if (glass.family.hasDepth) glass.panelShape(26.dp) else RoundedCornerShape(30.dp)
         Box(
             Modifier
                 .fillMaxWidth()
@@ -66,6 +66,7 @@ fun MainBottomBar(
                 tonalElevation = 0.dp,
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 modifier = Modifier
+                    .surfaceDepth(glass, shape, emphasized = true)
                     .clip(shape)
                     .then(if (rim != null) Modifier.border(rim, shape) else Modifier)
             ) { TabItems(selectedTab, todayPendingCount, onSelectTab) }

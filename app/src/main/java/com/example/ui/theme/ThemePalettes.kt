@@ -10,15 +10,44 @@ package com.example.ui.theme
  * every preset has the same hierarchy and only the character changes. Neutral surfaces are tinted
  * slightly toward the preset's hue so screens feel coherent rather than grey.
  */
-enum class ThemePreset(val id: String) {
+enum class ThemeFamily(val title: String, val description: String = "") {
+    NEUMORPHISM("نئومورفیسم", "سطح‌های هم‌رنگ با سایه و نور جهت‌دار"),
+    GLASSMORPHISM("شیشهٔ مات", "پنل‌های نیمه‌شفاف روی نورهای نرم و رنگی"),
+    CLAYMORPHISM("خمیری", "کارت‌های حجیم و گرد با رنگ‌های پاستلی"),
+    SPATIAL("فضایی", "لایه‌های شناور با حاشیهٔ نورانی و شبکهٔ ظریف"),
+    LIQUID_GLASS("شیشهٔ مایع", "سطح‌های شفاف با لبه‌های روشن روی گرادیان رنگی"),
+    CLASSIC("کلاسیک");
+
+    val hasDepth: Boolean
+        get() = this == NEUMORPHISM || this == CLAYMORPHISM || this == SPATIAL || this == GLASSMORPHISM
+}
+
+enum class ThemePreset(
+    val id: String,
+    val family: ThemeFamily = ThemeFamily.CLASSIC,
+    val title: String? = null
+) {
     // Liquid Glass presets (see [GlassSpec]): translucent, rim-lit surfaces over a soft mesh
     // gradient, after Apple's Liquid Glass as implemented for the web by Glisse (MIT).
     /** Ocean blue on a sky / lavender / aqua mesh; the default. */
-    GLASS_SKY("glass_sky"),
-    GLASS_AURORA("glass_aurora"),
-    GLASS_LAGOON("glass_lagoon"),
-    GLASS_CORAL("glass_coral"),
-    GLASS_MIST("glass_mist"),
+    GLASS_SKY("glass_sky", ThemeFamily.LIQUID_GLASS),
+    GLASS_AURORA("glass_aurora", ThemeFamily.LIQUID_GLASS),
+    GLASS_LAGOON("glass_lagoon", ThemeFamily.LIQUID_GLASS),
+    GLASS_CORAL("glass_coral", ThemeFamily.LIQUID_GLASS),
+    GLASS_MIST("glass_mist", ThemeFamily.LIQUID_GLASS),
+
+    NEO_PORCELAIN("neo_porcelain", ThemeFamily.NEUMORPHISM, "چینی آبی"),
+    NEO_JADE("neo_jade", ThemeFamily.NEUMORPHISM, "یشم مه‌آلود"),
+    NEO_SAND("neo_sand", ThemeFamily.NEUMORPHISM, "شن گرم"),
+    FROST_OPAL("frost_opal", ThemeFamily.GLASSMORPHISM, "اوپال"),
+    FROST_APRICOT("frost_apricot", ThemeFamily.GLASSMORPHISM, "زردآلو"),
+    FROST_TIDE("frost_tide", ThemeFamily.GLASSMORPHISM, "جزر آبی"),
+    CLAY_IRIS("clay_iris", ThemeFamily.CLAYMORPHISM, "زنبق"),
+    CLAY_PISTACHIO("clay_pistachio", ThemeFamily.CLAYMORPHISM, "پسته"),
+    CLAY_PEACH("clay_peach", ThemeFamily.CLAYMORPHISM, "هلو"),
+    SPATIAL_ORBIT("spatial_orbit", ThemeFamily.SPATIAL, "مدار کبود"),
+    SPATIAL_NEBULA("spatial_nebula", ThemeFamily.SPATIAL, "سحابی"),
+    SPATIAL_PULSAR("spatial_pulsar", ThemeFamily.SPATIAL, "تپ‌اختر"),
 
     /** GMTask blue; the default before Liquid Glass (1.10.0). */
     SAPPHIRE("sapphire"),
@@ -36,7 +65,7 @@ enum class ThemePreset(val id: String) {
     DYNAMIC("dynamic");
 
     /** Drawn as Liquid Glass: translucent surfaces over [GlassSpec]'s backdrop. */
-    val isGlass: Boolean get() = id.startsWith("glass_")
+    val isGlass: Boolean get() = family == ThemeFamily.LIQUID_GLASS
 
     companion object {
         val DEFAULT = GLASS_SKY
@@ -99,7 +128,7 @@ data class SchemeTokens(
 data class ThemePalette(val light: SchemeTokens, val dark: SchemeTokens)
 
 /**
- * A Liquid Glass preset's backdrop (a base colour under four soft colour blobs) and the tint of
+ * A translucent preset's backdrop (a base colour under four soft colour blobs) and the tint of
  * its glass. Values follow Glisse 1.0.2's material: light glass is near-white at about 60%
  * (`--lg-glass: rgb(255 255 255 / 0.6)`), dark glass near-black at about 62%, and sheets, menus
  * and dialogs are frosted almost solid (`--lg-surface: … / 0.86`) so text behind them never
@@ -145,7 +174,20 @@ object GlassLevels {
         surfaceContainer = 0.86, surfaceContainerHigh = 0.90, surfaceContainerHighest = 0.92,
         surfaceDim = 0.45, surfaceBright = 0.80
     )
-    fun of(dark: Boolean): Levels = if (dark) this.dark else light
+    fun of(dark: Boolean, family: ThemeFamily = ThemeFamily.LIQUID_GLASS): Levels {
+        val levels = if (dark) this.dark else light
+        return when (family) {
+            ThemeFamily.GLASSMORPHISM -> levels.copy(
+                surfaceContainerLowest = 0.62, surfaceContainerLow = 0.72, surface = 0.76,
+                surfaceVariant = 0.80, surfaceDim = 0.58
+            )
+            ThemeFamily.SPATIAL -> levels.copy(
+                surfaceContainerLowest = 0.63, surfaceContainerLow = 0.74, surface = 0.82,
+                surfaceVariant = 0.84, surfaceDim = 0.62
+            )
+            else -> levels
+        }
+    }
 
     /**
      * Opacity of inactive icons (unselected tabs, secondary actions) on glass. Selected icons are
@@ -172,9 +214,9 @@ object GlassLevels {
  * [GlassLevels] opacity, and the page itself is clear (the backdrop shows through). The page keeps
  * its colour channels with zero alpha, so code that reads its brightness still sees light or dark.
  */
-fun SchemeTokens.asGlass(spec: GlassSpec, dark: Boolean): SchemeTokens {
+fun SchemeTokens.asGlass(spec: GlassSpec, dark: Boolean, family: ThemeFamily = ThemeFamily.LIQUID_GLASS): SchemeTokens {
     val tint = spec.tint(dark)
-    val l = GlassLevels.of(dark)
+    val l = GlassLevels.of(dark, family)
     fun g(alpha: Double) = ColorMath.withAlpha(tint, alpha)
     return copy(
         background = ColorMath.withAlpha(spec.base(dark), 0.0),
@@ -227,6 +269,18 @@ object ThemePalettes {
         ThemePreset.GLASS_LAGOON -> glassLagoon
         ThemePreset.GLASS_CORAL -> glassCoral
         ThemePreset.GLASS_MIST -> glassMist
+        ThemePreset.NEO_PORCELAIN -> porcelain
+        ThemePreset.NEO_JADE -> jade
+        ThemePreset.NEO_SAND -> sand
+        ThemePreset.FROST_OPAL -> opal
+        ThemePreset.FROST_APRICOT -> apricot
+        ThemePreset.FROST_TIDE -> tide
+        ThemePreset.CLAY_IRIS -> iris
+        ThemePreset.CLAY_PISTACHIO -> pistachio
+        ThemePreset.CLAY_PEACH -> peach
+        ThemePreset.SPATIAL_ORBIT -> orbit
+        ThemePreset.SPATIAL_NEBULA -> nebula
+        ThemePreset.SPATIAL_PULSAR -> pulsar
     }
 
     /** Presets offered on every device (DYNAMIC is added by the UI on Android 12+). */
@@ -236,7 +290,31 @@ object ThemePalettes {
     val glass: List<ThemePreset> = fixed.filter { it.isGlass }
 
     /** Opaque presets (the themes before 1.10.0). */
-    val classic: List<ThemePreset> = fixed.filter { !it.isGlass }
+    val classic: List<ThemePreset> = fixed.filter { it.family == ThemeFamily.CLASSIC }
+
+    fun scheme(preset: ThemePreset, dark: Boolean): SchemeTokens {
+        val palette = of(preset)
+        val base = if (dark) palette.dark else palette.light
+        val tokens = if (preset.family == ThemeFamily.SPATIAL) {
+            base.copy(onSurfaceVariant = if (dark) 0xFFDAE3F2 else 0xFF373C49)
+        } else base
+        return when {
+            preset.family == ThemeFamily.CLASSIC && dark -> tokens.pureBlack()
+            else -> backdropOf(preset)?.let { tokens.asGlass(it, dark, preset.family) } ?: tokens
+        }
+    }
+
+    /** Backdrops shared by the window, picker and contrast tests. */
+    fun backdropOf(preset: ThemePreset): GlassSpec? = when (preset) {
+        ThemePreset.FROST_OPAL -> opalBackdrop
+        ThemePreset.FROST_APRICOT -> apricotBackdrop
+        ThemePreset.FROST_TIDE -> tideBackdrop
+        ThemePreset.SPATIAL_ORBIT -> orbitBackdrop
+        ThemePreset.SPATIAL_NEBULA -> nebulaBackdrop
+        ThemePreset.SPATIAL_PULSAR -> pulsarBackdrop
+        else -> glassSpecOf(preset)
+    }
+
 
     /** Backdrop and glass tints of a Liquid Glass preset; null for opaque presets. */
     fun glassSpecOf(preset: ThemePreset): GlassSpec? = when (preset) {
@@ -306,6 +384,92 @@ object ThemePalettes {
     private val glassLagoon = build(Hues.teal, tint = 0xFF0F766E, primaryLightTone = Hues.teal.t800)
     private val glassCoral = build(coral, tint = coral.t700, primaryLightTone = coral.t800)
     private val glassMist = build(Hues.slate, tint = 0xFF334155, neutralTint = 0.0, primaryLightTone = Hues.slate.t800, primaryContainerLight = Hues.slate.t300)
+
+    private val porcelain = build(Hues.indigo, tint = 0xFF394B93, primaryLightTone = 0xFF36468E)
+        .raised(0xFFE9EDF6, 0xFF242830)
+    private val jade = build(Hues.teal, tint = 0xFF356C61, primaryLightTone = 0xFF1F5B4D)
+        .raised(0xFFE5EFEB, 0xFF1D2B28)
+    private val sand = build(Hues.orange, tint = 0xFF865735, primaryLightTone = 0xFF85431F)
+        .raised(0xFFF2EBE3, 0xFF302822)
+
+    private val opal = build(Hues.violet, tint = 0xFF694AB6, primaryLightTone = 0xFF543688)
+    private val apricot = build(Hues.orange, tint = 0xFFB55F22, primaryLightTone = 0xFF873D15)
+    private val tide = build(Hues.sky, tint = 0xFF2F729B, primaryLightTone = 0xFF245981, primaryContainerLight = 0xFFC9E7FA)
+
+    private val iris = build(Hues.violet, tint = 0xFF7558CE, primaryLightTone = 0xFF612DB2, primaryContainerLight = 0xFFE0CEFF)
+        .raised(0xFFF0EAFB, 0xFF29223C, clay = true)
+        .withAccents(Hues.emerald, Hues.amber)
+    private val pistachio = build(Hues.emerald, tint = 0xFF5A8561, primaryLightTone = 0xFF2E6042)
+        .raised(0xFFEAF4E2, 0xFF1E3028, clay = true)
+        .withAccents(Hues.indigo, Hues.amber)
+    private val peach = build(coral, tint = 0xFFB85363, primaryLightTone = 0xFF9C304D, primaryContainerLight = 0xFFFFD2CB)
+        .raised(0xFFFAEAE7, 0xFF392430, clay = true)
+        .withAccents(Hues.violet, Hues.teal)
+
+    private val orbit = build(Hues.blue, tint = 0xFF426CFF, primaryLightTone = 0xFF2547A7)
+    private val nebula = build(Hues.fuchsia, tint = 0xFFB669E5, primaryLightTone = 0xFF77278C)
+    private val pulsar = build(Hues.cyan, tint = 0xFF27A6AF, primaryLightTone = 0xFF135B68)
+
+    private fun ThemePalette.raised(lightCanvas: Long, darkCanvas: Long, clay: Boolean = false) = copy(
+        light = light.copy(
+            background = lightCanvas,
+            surface = ColorMath.mix(lightCanvas, WHITE, if (clay) 0.69 else 0.17),
+            surfaceContainerLow = ColorMath.mix(lightCanvas, WHITE, if (clay) 0.64 else 0.08),
+            surfaceContainerLowest = ColorMath.mix(lightCanvas, WHITE, 0.38)
+        ),
+        dark = dark.copy(
+            background = darkCanvas,
+            surface = ColorMath.mix(darkCanvas, WHITE, if (clay) 0.06 else 0.02),
+            surfaceContainerLow = ColorMath.mix(darkCanvas, WHITE, if (clay) 0.08 else 0.025),
+            surfaceContainerLowest = ColorMath.mix(darkCanvas, 0xFF000000, 0.14)
+        )
+    )
+
+    private fun ThemePalette.withAccents(secondary: Hue, tertiary: Hue) = copy(
+        light = light.copy(
+            secondary = secondary.t800, onSecondary = WHITE,
+            secondaryContainer = secondary.t100, onSecondaryContainer = secondary.t900,
+            tertiary = tertiary.t800, onTertiary = WHITE,
+            tertiaryContainer = tertiary.t100, onTertiaryContainer = tertiary.t900
+        ),
+        dark = dark.copy(
+            secondary = secondary.t300, onSecondary = secondary.t950,
+            secondaryContainer = secondary.t900, onSecondaryContainer = secondary.t100,
+            tertiary = tertiary.t300, onTertiary = tertiary.t950,
+            tertiaryContainer = tertiary.t900, onTertiaryContainer = tertiary.t100
+        )
+    )
+
+    private val opalBackdrop = GlassSpec(
+        0xFFEAE9F7, listOf(0xFFD3C7F7, 0xFFEAC9DF, 0xFFB8DDF5, 0xFFF4DFB7),
+        0xFF17132B, listOf(0xFF3B265B, 0xFF4A264A, 0xFF143553, 0xFF422F40),
+        0xFFF9F4FF, 0xFF211934
+    )
+    private val apricotBackdrop = GlassSpec(
+        0xFFF9EFEB, listOf(0xFFF3C4A7, 0xFFE5CCF7, 0xFFF7D6B0, 0xFFD5D9EF),
+        0xFF241724, listOf(0xFF513020, 0xFF342555, 0xFF553824, 0xFF242E4A),
+        0xFFFFF6F0, 0xFF302235
+    )
+    private val tideBackdrop = GlassSpec(
+        0xFFE5F2F9, listOf(0xFFBDDFF3, 0xFFACE0DA, 0xFFCAD1F1, 0xFFD2ECE2),
+        0xFF101E30, listOf(0xFF1F3D61, 0xFF15454B, 0xFF2D3156, 0xFF214955),
+        0xFFF3FAFF, 0xFF152637
+    )
+    private val orbitBackdrop = GlassSpec(
+        0xFFE8EEFD, listOf(0xFFB9CDF9, 0xFFCDD3F8, 0xFFBBE1F1, 0xFFDBCCEE),
+        0xFF070E20, listOf(0xFF12316D, 0xFF271C58, 0xFF083C57, 0xFF1E2D55),
+        0xFFF4F8FF, 0xFF102043
+    )
+    private val nebulaBackdrop = GlassSpec(
+        0xFFF4EAF8, listOf(0xFFE4C4F1, 0xFFD4CCF9, 0xFFF5CEE8, 0xFFD0D5F6),
+        0xFF150C23, listOf(0xFF432158, 0xFF2B2064, 0xFF492048, 0xFF232E57),
+        0xFFFCF4FF, 0xFF27183B
+    )
+    private val pulsarBackdrop = GlassSpec(
+        0xFFE5F2F3, listOf(0xFFBFE7E3, 0xFFC1DAF5, 0xFFBCDCE1, 0xFFC6DECD),
+        0xFF05191D, listOf(0xFF0C4446, 0xFF152E5B, 0xFF0B404E, 0xFF253B3B),
+        0xFFF2FCFC, 0xFF0C2B34
+    )
 
     private const val WHITE = 0xFFFFFFFFL
     private const val INK = 0xFF0F1115L

@@ -1,5 +1,6 @@
 package com.example.desktop.ui
 
+import com.example.ui.theme.surfaceDepth
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -8,6 +9,8 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.TooltipArea
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,7 +62,7 @@ fun AppShell(state: AppState, modifier: Modifier = Modifier) {
     Surface(color = MaterialTheme.colorScheme.background, modifier = modifier.fillMaxSize().glassBackdrop(LocalGlassStyle.current)) {
         Row(Modifier.fillMaxSize()) {
             SideRail(state)
-            VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            if (!LocalGlassStyle.current.family.hasDepth) VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 androidx.compose.animation.AnimatedContent(
                     targetState = state.screen,
@@ -84,9 +87,17 @@ fun AppShell(state: AppState, modifier: Modifier = Modifier) {
 
 @Composable
 private fun SideRail(state: AppState) {
+    val style = LocalGlassStyle.current
+    val shape = style.panelShape(18.dp)
+    val rail = if (style.family.hasDepth) {
+        Modifier.width(108.dp).padding(horizontal = 6.dp, vertical = 10.dp)
+            .surfaceDepth(style, shape, emphasized = true)
+            .clip(shape)
+            .then(style.rim?.let { Modifier.border(it, shape) } ?: Modifier)
+    } else Modifier.width(96.dp)
     NavigationRail(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.width(96.dp),
+        modifier = rail,
         header = {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = 16.dp, bottom = 20.dp)) {
                 Box(

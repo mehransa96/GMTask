@@ -1,5 +1,6 @@
 package com.example.desktop.ui
 
+import com.example.ui.theme.surfaceDepth
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.animation.AnimatedVisibility
@@ -262,17 +263,20 @@ fun TaskRow(
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val scheme = MaterialTheme.colorScheme
+    val style = com.example.ui.theme.LocalGlassStyle.current
+    val shape = style.panelShape(12.dp)
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = shape,
         color = when {
             selected -> scheme.primaryContainer.copy(alpha = 0.55f)
             hovered -> scheme.surfaceContainerHigh
             else -> scheme.surfaceContainerLow
         },
-        border = if (selected) null else com.example.ui.theme.LocalGlassStyle.current.rim,
+        border = if (selected) null else style.rim,
         modifier = Modifier
             .fillMaxWidth()
-            .border(if (selected) 1.dp else 0.dp, if (selected) scheme.primary else Color.Transparent, RoundedCornerShape(12.dp))
+            .surfaceDepth(style, shape, selected)
+            .border(if (selected) 1.dp else 0.dp, if (selected) scheme.primary else Color.Transparent, shape)
             .hoverable(interaction)
             .clickable(onClick = onOpen)
     ) {

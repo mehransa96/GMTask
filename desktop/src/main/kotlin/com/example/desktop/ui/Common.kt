@@ -1,5 +1,6 @@
 package com.example.desktop.ui
 
+import com.example.ui.theme.surfaceDepth
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -106,13 +107,13 @@ fun ColorDot(color: Color, size: Int = 10) {
 /** A titled surface card used across desktop screens. */
 @Composable
 fun SectionCard(title: String? = null, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val style = com.example.ui.theme.LocalGlassStyle.current
+    val shape = style.panelShape()
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        // Flat quiet surface, no outline: cards read by tone, not by borders.
+        shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        // Liquid Glass presets light the rim; opaque presets have none.
-        border = com.example.ui.theme.LocalGlassStyle.current.rim,
-        modifier = modifier
+        border = style.rim,
+        modifier = modifier.surfaceDepth(style, shape)
     ) {
         Column(Modifier.padding(20.dp)) {
             if (title != null) {

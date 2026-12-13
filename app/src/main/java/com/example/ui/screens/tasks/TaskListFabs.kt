@@ -1,5 +1,6 @@
 package com.example.ui.screens.tasks
 
+import com.example.ui.theme.surfaceDepth
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -44,15 +45,19 @@ import com.example.R
  */
 @Composable
 internal fun TaskListFabs(expanded: Boolean, onAddTask: () -> Unit) {
+    val style = com.example.ui.theme.AppTheme.glass
+    val shape = if (style.family.hasDepth) style.panelShape(20.dp)
+        else androidx.compose.material3.FloatingActionButtonDefaults.extendedFabShape
     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         ExtendedFloatingActionButton(
             onClick = onAddTask,
             expanded = expanded,
             icon = { Icon(imageVector = Icons.Default.Add, contentDescription = stringResource(R.string.task_list_fabs_03)) },
             text = { Text(text = stringResource(R.string.add_task_bottom_sheet_01), fontWeight = FontWeight.Bold, fontSize = 14.sp) },
+            shape = shape,
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.pressScaleEffect(pressedScale = 0.92f).testTag("fab_add_task")
+            modifier = Modifier.surfaceDepth(style, shape, emphasized = true).pressScaleEffect(pressedScale = 0.92f).testTag("fab_add_task")
         )
     }
 }
