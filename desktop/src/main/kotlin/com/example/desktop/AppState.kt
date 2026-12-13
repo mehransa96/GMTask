@@ -19,6 +19,7 @@ import com.example.data.TaskEntity
 import com.example.desktop.data.DesktopRepository
 import com.example.desktop.data.DesktopStore
 import com.example.desktop.sync.DesktopSyncEngine
+import com.example.desktop.sync.DesktopGoogleTasks
 import com.example.ui.theme.ThemeMode
 import com.example.ui.theme.ThemePreset
 import kotlinx.coroutines.CoroutineScope
@@ -52,6 +53,7 @@ class AppState(
     val sync: DesktopSyncEngine,
     private val scope: CoroutineScope
 ) {
+    val googleTasks = DesktopGoogleTasks(store, repository, scope)
     var screen by mutableStateOf(Screen.TASKS)
 
     /** «دستیار»: text, AI, file and image tools and the global Windows shortcuts. */

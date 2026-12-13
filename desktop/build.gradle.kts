@@ -27,6 +27,7 @@ val sharedFromAndroid = listOf(
     "com/example/data/TaskCategory.kt",
     "com/example/data/GoogleLink.kt",
     "com/example/googlesync/**",
+    "com/example/ui/designsystem/**",
     "com/example/sync/SyncModels.kt",
     "com/example/sync/AccountSwitch.kt",
     "com/example/util/RecurringTaskHelper.kt",

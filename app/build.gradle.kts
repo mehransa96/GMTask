@@ -128,6 +128,7 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.firestore)
     implementation(libs.firebase.auth)
+    implementation("com.google.android.gms:play-services-auth:20.7.0")
 
     debugImplementation(libs.androidx.ui.tooling)
     // Hosts ComponentActivity for Compose UI tests.

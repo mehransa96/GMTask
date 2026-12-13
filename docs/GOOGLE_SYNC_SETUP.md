@@ -1,6 +1,10 @@
 # راهنمای فاز ۰ — آماده‌سازی حساب‌ها برای سینک با Google Tasks و Google Calendar
 
-این کارها فقط از دست صاحب پروژه برمی‌آید (کنسول گوگل، Firebase و Cloudflare) و کد برنامه به
+نسخهٔ آزمایشی جاری اتصال مستقیم به Google Tasks را پیاده کرده است. برای آزمون آن، Tasks API، صفحهٔ
+رضایت، حساب آزمایشی و کلاینت همان پلتفرم را در پروژهٔ گوگل تنظیم کنید. Calendar هنوز از رابط برنامه
+همگام نمی‌شود. اتصال مستقیم Tasks به ورود در Firebase وابسته نیست.
+
+این کارها به دسترسی صاحب پروژه نیاز دارد (کنسول گوگل، Firebase و Cloudflare) و کد برنامه به
 آن‌ها نیاز دارد. ترتیب مراحل مهم است. هر جا عبارتی داخل کادر `این‌شکلی` آمده، همان را عیناً
 وارد کنید.
 
@@ -17,12 +21,11 @@
 |---|---|---|
 | ۱ | Cloudflare | سایت gmtc.ir با صفحه حریم خصوصی |
 | ۲ | Google Search Console | دامنه gmtc.ir تأییدشده |
-| ۳ | Google Cloud | APIهای Tasks و Calendar روشن |
+| ۳ | Google Cloud | Tasks API روشن |
 | ۴ | Google Auth Platform | صفحه رضایت (Branding، Audience، Data Access) |
 | ۵ | کامپیوتر خودتان + Google Auth Platform | کلید انتشار ثابت، کلاینت‌های OAuth اندروید و ویندوز |
 | ۶ | Firebase | ورود با گوگل روشن، حالت مهمان دست‌نخورده |
-| ۷ | GitHub | ذخیره شناسه‌ها به‌صورت Secret |
-| ۸ | — | فرستادن نتیجه برای من |
+| ۷ | ویندوز و گوشی | آزمون با حساب واقعی |
 
 ---
 
@@ -77,7 +80,7 @@
 6. **Save** کنید، به Search Console برگردید و **Verify** را بزنید. اگر خطا داد، ده دقیقه بعد
    دوباره امتحان کنید.
 
-## مرحله ۳ — روشن‌کردن APIها در Google Cloud
+## مرحله ۳ — روشن‌کردن Tasks API در Google Cloud
 
 پروژه Firebase در واقع یک پروژه Google Cloud است؛ پروژه جدید نسازید.
 
@@ -85,7 +88,7 @@
    را انتخاب کنید.
 2. به **APIs & Services → Library** بروید.
 3. `Google Tasks API` را جستجو کنید، باز کنید و **Enable** را بزنید.
-4. `Google Calendar API` را هم به همین شکل **Enable** کنید.
+
 
 ## مرحله ۴ — صفحه رضایت (Google Auth Platform)
 
@@ -117,22 +120,19 @@
 
 ### ۴-ج) Data Access (Scopes)
 1. **Add or remove scopes** را بزنید.
-2. این پنج مورد را تیک بزنید یا در کادر **Manually add scopes** وارد کنید:
+2. برای نسخهٔ جاری این موارد را اضافه کنید.
    ```
    openid
    https://www.googleapis.com/auth/userinfo.email
    https://www.googleapis.com/auth/tasks
-   https://www.googleapis.com/auth/calendar.events.owned
-   https://www.googleapis.com/auth/calendar.calendarlist.readonly
    ```
-3. **Update** و بعد **Save** را بزنید. دو مورد Tasks و Calendar در بخش «Sensitive scopes»
-   قرار می‌گیرند؛ این درست است.
+3. **Update** و بعد **Save** را بزنید.
 
-متن توضیح هر دسترسی (برای فاز ۲ و فرم بازبینی، همین حالا هم می‌توانید ذخیره کنید):
+توضیح دسترسی Tasks برای بازبینی گوگل
 
-- **tasks:** `GMTask is a task manager. With the user's permission it keeps the user's GMTask tasks and their Google Tasks lists in two-way sync, so a task created, edited, completed or deleted in either app appears the same way in the other. Each GMTask category maps to one Google Tasks list.`
-- **calendar.events.owned:** `GMTask shows the user's Google Calendar events in its Persian (Jalali) calendar and lets the user create and edit events from the app. Only calendars the user owns are read or changed.`
-- **calendar.calendarlist.readonly:** `Used only to list the user's calendars so they can choose which calendars GMTask shows. The list is never changed.`
+> GMTask imports tasks from the default Google Tasks list after the user connects their account.
+> It synchronizes the title, notes, due date and completion status of those linked tasks.
+> It does not upload unrelated local tasks or propagate deletions.
 
 ## مرحله ۵ — ساخت کلاینت‌های OAuth
 
@@ -164,7 +164,7 @@
 2. **Application type:** `Desktop app`.
 3. **Name:** `GMTask Windows`.
 4. **Create** را بزنید. پنجره‌ای **Client ID** و **Client secret** را نشان می‌دهد. هر دو را در
-   جای امنی یادداشت کنید (یا JSON را دانلود کنید). در مرحله ۷ لازم‌اند.
+   جای امنی یادداشت کنید (یا JSON را دانلود کنید). برای اجرای نسخهٔ آزمایشی ویندوز لازم‌اند.
 
 > برای برنامه‌های دسکتاپ، گوگل خودش می‌گوید Client secret محرمانه نمی‌ماند و امنیت از PKCE و
 > برگشت به `127.0.0.1` می‌آید، که برنامه همین کار را می‌کند. با این حال آن را عمومی منتشر نکنید.
@@ -184,31 +184,26 @@
    `docs/FIREBASE_SETUP.md` به‌صورت Secret ذخیره می‌شود.
 8. در **Authentication → Settings → Authorized domains** دامنه `gmtc.ir` را اضافه کنید.
 
-## مرحله ۷ — ذخیره شناسه‌ها در GitHub
+## مرحله ۷ — اجرای آزمون با حساب واقعی
 
-1. در GitHub مخزن `GMTask` → **Settings → Secrets and variables → Actions → New repository secret**.
-2. این Secretها را بسازید:
+در ویندوز شناسه و مقدار کلاینت نوع **Desktop app** را در متغیرهای محیطی
+`GMTASK_GOOGLE_CLIENT_ID` و `GMTASK_GOOGLE_CLIENT_SECRET` در نشست اجرا قرار دهید و GMTask را
+از همان نشست باز کنید. برای اجرا از منوی استارت می‌توانید متغیرهای کاربر را در تنظیمات ویندوز قرار دهید
+و پس از ورود مجدد به ویندوز برنامه را باز کنید. مقادیر را در Git، لاگ یا پیام گفتگو قرار ندهید.
 
-| نام | مقدار |
-|---|---|
-| `GOOGLE_OAUTH_DESKTOP_CLIENT_ID` | Client ID کلاینت ویندوز (به `.apps.googleusercontent.com` ختم می‌شود) |
-| `GOOGLE_OAUTH_DESKTOP_CLIENT_SECRET` | Client secret کلاینت ویندوز |
-| `GOOGLE_SERVICES_JSON` | محتوای فایل `google-services.json` جدید (اگر از قبل هست، جایگزین کنید) |
+1. یک کار آزمایشی با عنوان متمایز در فهرست پیش‌فرض Google Tasks بسازید.
+2. برنامه را در ویندوز یا روی گوشی دارای Google Play services باز کنید. در تنظیمات «کارهای گوگل»،
+   «اتصال حساب گوگل» را انتخاب کنید و مجوز حساب ثبت‌شده در **Test users** را تأیید کنید.
+3. «همگام‌سازی اکنون» را بزنید. همان کار باید یک‌بار وارد شود. عنوان آن را در هر طرف جداگانه تغییر
+   دهید و انتقال را در طرف دیگر تأیید کنید. یک کار محلی نامرتبط ایجاد کنید و بررسی کنید که در گوگل ظاهر نشود.
+4. برای آزمون پس‌زمینه، اینترنت را برقرار نگه دارید. در اندروید برنامه را به پس‌زمینه ببرید و آن را
+   Force Stop نکنید. در ویندوز پنجره را کمینه کنید. تغییر جدیدی در Google Tasks ایجاد کنید و پس
+   از اجرای بعدی وضعیت و تغییر کار را بررسی کنید. زمان WorkManager تابع شرایط دستگاه است.
+5. اتصال را قطع کنید و باقی ماندن کارهای محلی را بررسی کنید. در صفحهٔ دسترسی حساب گوگل
+   دسترسی GMTask را لغو کنید و روند تأیید مجدد را بررسی کنید.
 
-ساخت نسخه‌ها در فاز ۲ این مقدارها را هنگام build در برنامه قرار می‌دهد؛ در کد مخزن ذخیره
-نمی‌شوند.
-
-## مرحله ۸ — برای من بفرستید
-
-فقط این‌ها را در همین گفتگو بنویسید (هیچ رمز یا Client secret نفرستید):
-
-- [ ] آدرس <https://gmtc.ir/privacy/> باز می‌شود.
-- [ ] دامنه در Search Console تأیید شد.
-- [ ] Tasks API و Calendar API روشن شدند.
-- [ ] صفحه رضایت در حالت Testing ذخیره شد و جیمیلتان Test user است.
-- [ ] کلاینت اندروید ساخته شد (با کدام SHA-1ها: debug، انتشار، Play).
-- [ ] کلاینت ویندوز ساخته شد و Secretهای مرحله ۷ در GitHub ثبت شدند.
-- [ ] ورود با گوگل در Firebase روشن شد.
+برای آزمون APK، اثر انگشت همان فایل نصب‌شده را با `apksigner verify --print-certs` بخوانید.
+نسخهٔ debug شبیه‌ساز CI برای آزمون بدون حساب آماده می‌شود و کلاینت OAuth آن ثبت نشده است.
 
 ---
 
@@ -220,7 +215,7 @@
 1. سایت و صفحه حریم خصوصی روی gmtc.ir (مرحله ۱) و تأیید دامنه (مرحله ۲).
 2. یک **ویدیوی نمایشی در YouTube** (Unlisted) که نشان دهد: انتخاب «اتصال به گوگل»، صفحه رضایت با
    نام GMTask و آدرس کامل آن (که client_id در آن دیده شود)، و استفاده از هر دسترسی در برنامه
-   (ساخت کار و دیدنش در Google Tasks، نمایش رویداد تقویم). متن و ترتیب صحنه‌ها را آماده می‌کنم.
+   (ورود کار آزمایشی و انتقال تغییر عنوان در هر دو جهت). متن و ترتیب صحنه‌ها را آماده می‌کنم.
 3. متن توضیح هر دسترسی (مرحله ۴-ج).
 
 بازبینی دسترسی‌های Sensitive معمولاً چند روز تا چند هفته طول می‌کشد و هزینه‌ای ندارد.

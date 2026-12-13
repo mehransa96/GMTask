@@ -9,6 +9,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -84,6 +85,14 @@ fun SettingsScreen(state: AppState) {
         Column(Modifier.padding(start = 28.dp, end = 28.dp, bottom = 28.dp).widthIn(max = 980.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             AppearanceCard(state)
             SyncCard(state)
+            val google by state.googleTasks.state.collectAsState()
+            com.example.ui.designsystem.AccountPanel(
+                google.email, google.status, google.busy,
+                connect = { state.googleTasks.connect() },
+                sync = { state.googleTasks.syncNow() },
+                disconnect = { state.googleTasks.disconnect() },
+                canConnect = state.googleTasks.configured, desktop = true
+            )
             DataCard(state)
             SectionCard("میان‌برهای صفحه‌کلید") {
                 listOf(
@@ -104,41 +113,44 @@ fun SettingsScreen(state: AppState) {
 @Composable
 private fun AppearanceCard(state: AppState) {
     val dark = state.themeMode.isDark(androidx.compose.foundation.isSystemInDarkTheme())
-    SectionCard("پوسته و رنگ‌بندی") {
-        FieldLabel("حالت نمایش")
-        val modes = listOf(ThemeMode.SYSTEM to "سیستم", ThemeMode.LIGHT to "روشن", ThemeMode.DARK to "تیره")
-        SingleChoiceSegmentedButtonRow(Modifier.widthIn(max = 420.dp)) {
-            modes.forEachIndexed { i, (m, label) ->
-                SegmentedButton(selected = state.themeMode == m, onClick = { state.chooseMode(m) }, shape = SegmentedButtonDefaults.itemShape(i, modes.size)) { Text(label) }
+    BoxWithConstraints {
+        val columns = if (maxWidth < 580.dp) 2 else 4
+        SectionCard("پوسته و رنگ‌بندی") {
+            FieldLabel("حالت نمایش")
+            val modes = listOf(ThemeMode.SYSTEM to "سیستم", ThemeMode.LIGHT to "روشن", ThemeMode.DARK to "تیره")
+            SingleChoiceSegmentedButtonRow(Modifier.widthIn(max = 420.dp)) {
+                modes.forEachIndexed { i, (m, label) ->
+                    SegmentedButton(selected = state.themeMode == m, onClick = { state.chooseMode(m) }, shape = SegmentedButtonDefaults.itemShape(i, modes.size)) { Text(label) }
+                }
             }
-        }
-        Spacer(Modifier.height(16.dp))
-        FieldLabel("ارقام")
-        val digitModes = listOf(false to "انگلیسی (123)", true to "فارسی (۱۲۳)")
-        SingleChoiceSegmentedButtonRow(Modifier.widthIn(max = 420.dp)) {
-            digitModes.forEachIndexed { i, (on, label) ->
-                SegmentedButton(selected = state.persianDigits == on, onClick = { state.choosePersianDigits(on) }, shape = SegmentedButtonDefaults.itemShape(i, digitModes.size)) { Text(label) }
+            Spacer(Modifier.height(16.dp))
+            FieldLabel("ارقام")
+            val digitModes = listOf(false to "انگلیسی (123)", true to "فارسی (۱۲۳)")
+            SingleChoiceSegmentedButtonRow(Modifier.widthIn(max = 420.dp)) {
+                digitModes.forEachIndexed { i, (on, label) ->
+                    SegmentedButton(selected = state.persianDigits == on, onClick = { state.choosePersianDigits(on) }, shape = SegmentedButtonDefaults.itemShape(i, digitModes.size)) { Text(label) }
+                }
             }
-        }
-        Spacer(Modifier.height(16.dp))
-        FieldLabel("شیشه مایع")
-        Text(
-            "سطح‌های نیمه‌شفاف با لبه‌های نورانی روی پس‌زمینه‌ای رنگی",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(bottom = 8.dp)
-        )
-        ThemePalettes.glass.chunked(4).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 12.dp)) {
-                row.forEach { p -> PresetTile(p, selected = state.themePreset == p, dark = dark, onClick = { state.choosePreset(p) }, modifier = Modifier.weight(1f)) }
-                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+            Spacer(Modifier.height(16.dp))
+            FieldLabel("شیشه مایع")
+            Text(
+                "سطح‌های نیمه‌شفاف با لبه‌های نورانی روی پس‌زمینه‌ای رنگی",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
+            ThemePalettes.glass.chunked(columns).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 12.dp)) {
+                    row.forEach { p -> PresetTile(p, selected = state.themePreset == p, dark = dark, onClick = { state.choosePreset(p) }, modifier = Modifier.weight(1f)) }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                }
             }
-        }
-        Spacer(Modifier.height(4.dp))
-        FieldLabel("رنگ‌بندی آماده")
-        ThemePalettes.classic.chunked(4).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 12.dp)) {
-                row.forEach { p -> PresetTile(p, selected = state.themePreset == p, dark = dark, onClick = { state.choosePreset(p) }, modifier = Modifier.weight(1f)) }
+            Spacer(Modifier.height(4.dp))
+            FieldLabel("رنگ‌بندی آماده")
+            ThemePalettes.classic.chunked(columns).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 12.dp)) {
+                    row.forEach { p -> PresetTile(p, selected = state.themePreset == p, dark = dark, onClick = { state.choosePreset(p) }, modifier = Modifier.weight(1f)) }
+                }
             }
         }
     }

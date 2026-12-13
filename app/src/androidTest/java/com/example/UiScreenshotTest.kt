@@ -16,6 +16,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
@@ -149,6 +151,8 @@ class UiScreenshotTest {
         compose.waitUntil(timeoutMs) { compose.onAllNodes(hasTestTag("btn_open_settings")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("btn_open_settings").performClick()
         capture("${mode}_settings")
+        compose.onNodeWithText("اتصال حساب گوگل").performScrollTo().assertExists()
+        capture("${mode}_settings_google_tasks")
         instrumentation.runOnMainSync { compose.activity.onBackPressedDispatcher.onBackPressed() }
         settle()
     }

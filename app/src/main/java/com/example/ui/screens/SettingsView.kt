@@ -216,6 +216,8 @@ fun SettingsView(
             Spacer(modifier = Modifier.height(8.dp))
             FirebaseAuthCard()
             Spacer(modifier = Modifier.height(12.dp))
+            com.example.google.GoogleTasksPanel()
+            Spacer(modifier = Modifier.height(20.dp))
             FirebaseCloudSyncCard(
                 syncStatus = syncStatus,
                 onSyncNow = viewModel::syncNow,
