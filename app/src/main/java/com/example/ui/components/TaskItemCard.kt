@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.ui.theme.surfaceDepth
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -73,6 +74,8 @@ fun TaskItemCard(
     onToggleSubtask: ((lineIndex: Int) -> Unit)? = null
 ) {
     val haptic = LocalHapticFeedback.current
+    val style = com.example.ui.theme.AppTheme.glass
+    val cardShape = style.panelShape()
 
     val priorityColor = when (task.priority) {
         TaskPriority.URGENT -> UrgentRed
@@ -140,7 +143,7 @@ fun TaskItemCard(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(cardShape)
                     .background(bgColor)
                     .padding(horizontal = 16.dp),
                 contentAlignment = if (isCompleting) Alignment.CenterStart else Alignment.CenterEnd
@@ -202,7 +205,8 @@ fun TaskItemCard(
                 .fillMaxWidth()
                 .testTag("task_card_${task.id}")
                 .pressScaleEffect(pressedScale = 0.98f)
-                .clip(RoundedCornerShape(16.dp))
+                .surfaceDepth(style, cardShape, isSelected)
+                .clip(cardShape)
                 // Swipe gestures are invisible to TalkBack; expose the same actions explicitly.
                 .semantics {
                     if (!isSelectionMode) {
@@ -226,11 +230,11 @@ fun TaskItemCard(
                         onLongClick?.invoke()
                     }
                 ),
-            shape = RoundedCornerShape(16.dp),
+            shape = cardShape,
             colors = CardDefaults.cardColors(containerColor = animatedCardColor),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             // Liquid Glass presets light the card's rim; selection still wins with its accent.
-            border = if (isSelected) BorderStroke(1.dp, scheme.primary) else com.example.ui.theme.AppTheme.glass.rim
+            border = if (isSelected) BorderStroke(1.dp, scheme.primary) else style.rim
         ) {
             Row(
                 modifier = Modifier

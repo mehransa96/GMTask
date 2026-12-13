@@ -13,7 +13,9 @@ import com.example.desktop.data.DesktopRepository
 import com.example.desktop.data.DesktopStore
 import com.example.desktop.sync.DesktopSyncEngine
 import com.example.ui.designsystem.SettingsPage
+import com.example.ui.theme.ThemeFamily
 import com.example.ui.theme.ThemeMode
+import com.example.ui.theme.ThemePalettes
 import com.example.ui.theme.ThemePreset
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -131,10 +133,20 @@ class DesktopScreenshotTest {
         // former default, opaque Sapphire, on the tasks screen.
         state.chooseMode(ThemeMode.LIGHT); state.choosePreset(ThemePreset.SAPPHIRE); render(state, "preset_sapphire_light")
         state.chooseMode(ThemeMode.DARK); render(state, "preset_sapphire_dark")
-        for (p in com.example.ui.theme.ThemePalettes.fixed - setOf(ThemePreset.GLASS_SKY, ThemePreset.SAPPHIRE)) {
+        for (p in ThemePalettes.fixed - setOf(ThemePreset.GLASS_SKY, ThemePreset.SAPPHIRE)) {
             state.choosePreset(p)
             state.chooseMode(ThemeMode.LIGHT); render(state, "${p.id}_light")
             state.chooseMode(ThemeMode.DARK); render(state, "${p.id}_dark")
+        }
+        for (family in ThemeFamily.entries.filter { it.hasDepth }) {
+            state.choosePreset(ThemePalettes.fixed.first { it.family == family })
+            for (mode in listOf(ThemeMode.LIGHT, ThemeMode.DARK)) {
+                state.chooseMode(mode)
+                for (screen in listOf(Screen.REPORTS, Screen.SETTINGS)) {
+                    state.screen = screen
+                    render(state, "${family.name.lowercase()}_${screen.name.lowercase()}_${mode.id}")
+                }
+            }
         }
         state.store.close()
     }

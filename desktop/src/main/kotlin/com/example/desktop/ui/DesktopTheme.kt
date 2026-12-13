@@ -22,7 +22,6 @@ import com.example.ui.theme.ThemeMode
 import com.example.ui.theme.ThemePalettes
 import com.example.ui.theme.ThemePreset
 import com.example.ui.theme.toColorScheme
-import com.example.ui.theme.asGlass
 import com.example.ui.theme.glassStyleFor
 import com.example.ui.theme.LocalGlassStyle
 
@@ -70,17 +69,8 @@ private val DesktopShapes = Shapes(
 @Composable
 fun DesktopTheme(preset: ThemePreset, mode: ThemeMode, content: @Composable () -> Unit) {
     val dark = mode.isDark(isSystemInDarkTheme())
-    // Wallpaper colours are Android-only; the desktop shows the default preset instead.
-    val palette = ThemePalettes.of(if (preset == ThemePreset.DYNAMIC) ThemePreset.DEFAULT else preset)
-    // Opaque presets are pure black in dark mode, as on the phone; Liquid Glass presets draw
-    // translucent surfaces over their backdrop (AppShell paints it).
-    val glass = ThemePalettes.glassSpecOf(preset)
     val scheme = remember(preset, dark) {
-        when {
-            glass != null -> (if (dark) palette.dark else palette.light).asGlass(glass, dark).toColorScheme(dark)
-            dark -> palette.dark.pureBlack().toColorScheme(dark = true)
-            else -> palette.light.toColorScheme(dark = false)
-        }
+        ThemePalettes.scheme(preset, dark).toColorScheme(dark)
     }
     val glassStyle = remember(preset, dark) { glassStyleFor(preset, dark) }
     CompositionLocalProvider(
@@ -88,6 +78,6 @@ fun DesktopTheme(preset: ThemePreset, mode: ThemeMode, content: @Composable () -
         LocalStatusColors provides statusColorsFor(scheme),
         LocalGlassStyle provides glassStyle
     ) {
-        MaterialTheme(colorScheme = scheme, typography = desktopTypography(), shapes = DesktopShapes, content = content)
+        MaterialTheme(colorScheme = scheme, typography = desktopTypography(), shapes = glassStyle.shapes(DesktopShapes), content = content)
     }
 }

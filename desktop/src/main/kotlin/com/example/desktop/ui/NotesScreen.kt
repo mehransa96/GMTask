@@ -1,5 +1,6 @@
 package com.example.desktop.ui
 
+import com.example.ui.theme.surfaceDepth
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -213,12 +214,15 @@ fun NotesScreen(state: AppState) {
 private fun NoteCard(note: NoteEntity, selected: Boolean, onTogglePin: () -> Unit, onToggleItem: (Int) -> Unit, onClick: () -> Unit) {
     // Notes share the theme accent (stored colours are kept for sync but not painted).
     val accent = MaterialTheme.colorScheme.primary
+    val style = com.example.ui.theme.LocalGlassStyle.current
+    val shape = style.panelShape(14.dp)
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = if (selected) null else com.example.ui.theme.LocalGlassStyle.current.rim,
+        border = if (selected) null else style.rim,
         modifier = Modifier.fillMaxWidth().heightIn(min = 150.dp)
-            .border(if (selected) 1.5.dp else 0.dp, if (selected) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(14.dp))
+            .surfaceDepth(style, shape, selected)
+            .border(if (selected) 1.5.dp else 0.dp, if (selected) MaterialTheme.colorScheme.primary else Color.Transparent, shape)
             .clickable(onClick = onClick)
     ) {
         Column(Modifier.padding(16.dp)) {

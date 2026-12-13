@@ -1,5 +1,6 @@
 package com.example.ui.screens.settings
 
+import com.example.ui.theme.surfaceDepth
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -33,11 +33,13 @@ internal fun SettingsSection(
     Column(modifier = modifier.fillMaxWidth()) {
         Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(8.dp))
+        val style = com.example.ui.theme.AppTheme.glass
+        val shape = style.panelShape()
         Surface(
-            shape = RoundedCornerShape(16.dp),
+            shape = shape,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = com.example.ui.theme.AppTheme.glass.rim,
-            modifier = Modifier.fillMaxWidth()
+            border = style.rim,
+            modifier = Modifier.fillMaxWidth().surfaceDepth(style, shape)
         ) {
             Column(modifier = Modifier.padding(16.dp)) { content() }
         }

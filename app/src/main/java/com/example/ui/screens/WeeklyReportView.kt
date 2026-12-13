@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.theme.surfaceDepth
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
@@ -329,10 +330,13 @@ private val WEEKDAY_INITIALS = listOf("ش", "ی", "د", "س", "چ", "پ", "ج")
 
 @Composable
 private fun KpiCard(label: String, value: String, accent: Color, modifier: Modifier = Modifier, detail: String? = null) {
+    val style = com.example.ui.theme.AppTheme.glass
+    val shape = style.panelShape()
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = shape,
+        border = style.rim,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = modifier
+        modifier = modifier.surfaceDepth(style, shape)
     ) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -348,10 +352,13 @@ private fun KpiCard(label: String, value: String, accent: Color, modifier: Modif
 /** On-time rate and the parts of the day when tasks get done. */
 @Composable
 private fun HabitsCard(insights: ProductivityInsights.Insights) {
+    val style = com.example.ui.theme.AppTheme.glass
+    val shape = style.panelShape()
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = shape,
+        border = style.rim,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth().testTag("report_habits")
+        modifier = Modifier.fillMaxWidth().surfaceDepth(style, shape).testTag("report_habits")
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text("عادت‌های کاری", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -417,10 +424,13 @@ private fun HabitsCard(insights: ProductivityInsights.Insights) {
 /** The daily target with − / + to change it, today's progress, and how often it was met. */
 @Composable
 private fun DailyGoalCard(status: DailyGoal.Status, onChangeGoal: (Int) -> Unit) {
+    val style = com.example.ui.theme.AppTheme.glass
+    val shape = style.panelShape()
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = shape,
+        border = style.rim,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth().testTag("report_daily_goal")
+        modifier = Modifier.fillMaxWidth().surfaceDepth(style, shape).testTag("report_daily_goal")
     ) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

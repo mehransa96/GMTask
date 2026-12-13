@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -26,8 +27,10 @@ import com.example.data.NoteEntity
 import com.example.data.TaskEntity
 import com.example.data.TaskPriority
 import com.example.ui.MainTab
+import com.example.ui.theme.ThemeFamily
 import com.example.ui.theme.ThemePalettes
 import com.example.ui.theme.ThemePreset
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -180,6 +183,21 @@ class UiScreenshotTest {
                 }
                 capture("theme_${preset.id}_${if (dark) "dark" else "light"}", width = 300)
             }
+        }
+    }
+
+    @Test
+    fun selectsEachNewFamilyFromSettings() {
+        passWelcomeIfShown()
+        compose.onNode(tab(MainTab.TASKS)).performClick()
+        compose.onNodeWithTag("btn_open_settings").performClick()
+        for (family in ThemeFamily.entries.filter { it.hasDepth }) {
+            val preset = ThemePalettes.fixed.first { it.family == family }
+            compose.onNodeWithTag("theme_family_${family.name}").performScrollTo().performClick()
+            val tile = compose.onNodeWithTag("theme_preset_${preset.id}")
+            tile.performScrollTo().performClick()
+            compose.waitUntil(timeoutMs) { runBlocking { container.preferences.themePreset.first() } == preset }
+            tile.assertIsSelected()
         }
     }
 
