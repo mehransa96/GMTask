@@ -29,6 +29,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedButton
+import com.example.util.SessionDiagnostics
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -105,11 +107,23 @@ fun SettingsView(
     var pasteText by rememberSaveable { mutableStateOf("") }
     var pendingImport by remember { mutableStateOf<SettingsViewModel.PendingImport?>(null) }
 
+    val diagnostics = SessionDiagnostics.current
+    val reportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        if (uri != null) coroutineScope.launch {
+            val report = diagnostics.report(com.example.BuildConfig.VERSION_CODE, android.os.Build.VERSION.SDK_INT)
+            val saved = viewModel.writeTextFile(uri, report)
+            toast(if (saved) "گزارش ذخیره شد." else "ذخیرهٔ گزارش ممکن نشد.")
+        }
+    }
+
     val exportFileLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
         if (uri != null) coroutineScope.launch {
-            val ok = viewModel.writeBackupFile(uri, exportedJson)
+            val ok = viewModel.writeTextFile(uri, exportedJson)
+            if (!ok) diagnostics.record(SessionDiagnostics.Event.BACKUP_WRITE_FAILED)
             snackbarHostState.showSnackbar(if (ok) "فایل پشتیبان با موفقیت در دستگاه ذخیره شد." else "ذخیره فایل پشتیبان ممکن نشد.")
         }
     }
@@ -118,7 +132,10 @@ fun SettingsView(
         if (uri != null) coroutineScope.launch {
             viewModel.readBackupFile(uri)
                 .onSuccess { pendingImport = it }
-                .onFailure { snackbarHostState.showSnackbar(UserMessages.of(it, "خواندن فایل پشتیبان ممکن نشد.")) }
+                .onFailure {
+                    diagnostics.record(SessionDiagnostics.Event.BACKUP_READ_FAILED)
+                    snackbarHostState.showSnackbar(UserMessages.of(it, "خواندن فایل پشتیبان ممکن نشد."))
+                }
         }
     }
 
@@ -252,6 +269,14 @@ fun SettingsView(
 
             WidgetInfoSection()
             AboutSection()
+            Text(
+                "گزارش این نشست فقط نسخهٔ برنامه، نسخهٔ اندروید و کد رویدادها را دارد. متن یادداشت‌ها و اطلاعات حساب در آن نیست.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            OutlinedButton(onClick = { reportLauncher.launch("gmtask-diagnostics.txt") }) {
+                Text("ذخیرهٔ گزارش عیب‌یابی")
+            }
             Spacer(modifier = Modifier.height(10.dp))
         }
     }

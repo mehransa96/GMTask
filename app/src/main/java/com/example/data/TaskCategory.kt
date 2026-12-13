@@ -1,5 +1,6 @@
 package com.example.data
 
+import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.ui.graphics.Color
@@ -61,7 +62,7 @@ object TaskCategories {
         titleFa = "عمومی",
         color = Color(0xFF64748B),
         colorHex = "#64748B",
-        icon = Icons.Default.Label
+        icon = Icons.AutoMirrored.Filled.Label
     )
 
     val ALL_CATEGORIES: List<TaskCategoryInfo> = listOf(

@@ -11,10 +11,10 @@
     <!-- Quick Check Complete Button -->
     <ImageButton
         android:id="@+id/btn_widget_toggle_task"
-        android:layout_width="28dp"
-        android:layout_height="28dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:background="?android:attr/selectableItemBackgroundBorderless"
-        android:contentDescription="تکمیل وظیفه"
+        android:contentDescription="@string/widget_mark_done"
         android:src="@drawable/ic_widget_check" />
 
     <!-- Task Info -->
@@ -32,7 +32,6 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="عنوان وظیفه"
             android:textColor="#0F172A"
             android:textSize="13sp"
             android:textStyle="bold" />
@@ -48,18 +47,16 @@
                 android:id="@+id/txt_widget_task_category"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="کاری"
-                android:textColor="#3B82F6"
-                android:textSize="10sp" />
+                android:textColor="#1D4ED8"
+                android:textSize="12sp" />
 
             <TextView
                 android:id="@+id/txt_widget_task_time"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:text="14:00"
-                android:textColor="#64748B"
-                android:textSize="10sp" />
+                android:textColor="#475569"
+                android:textSize="12sp" />
         </LinearLayout>
     </LinearLayout>
 
@@ -71,8 +68,7 @@
         android:background="#FEE2E2"
         android:paddingHorizontal="6dp"
         android:paddingVertical="2dp"
-        android:text="بالا"
-        android:textColor="#DC2626"
-        android:textSize="10sp"
+        android:textColor="#991B1B"
+        android:textSize="12sp"
         android:textStyle="bold" />
 </LinearLayout>

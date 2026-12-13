@@ -3,7 +3,6 @@ package com.example.util
 import android.content.Context
 import android.media.AudioManager
 import android.media.ToneGenerator
-import android.view.SoundEffectConstants
 
 object SoundEffectManager {
     private var toneGenerator: ToneGenerator? = null
@@ -26,12 +25,12 @@ object SoundEffectManager {
                 toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP2, 90)
             } else {
                 val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-                audioManager?.playSoundEffect(SoundEffectConstants.CLICK, 0.9f)
+                audioManager?.playSoundEffect(AudioManager.FX_KEY_CLICK, 0.9f)
             }
         } catch (_: Throwable) {
             try {
                 val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-                audioManager?.playSoundEffect(SoundEffectConstants.CLICK, 0.9f)
+                audioManager?.playSoundEffect(AudioManager.FX_KEY_CLICK, 0.9f)
             } catch (_: Throwable) {
                 // Silent fallback
             }

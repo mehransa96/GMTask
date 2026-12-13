@@ -21,6 +21,25 @@ class SecretStoreTest {
         override fun open(sealed: ByteArray) = seal(sealed)
     }
 
+    @Test
+    fun plaintextEnvelopeIsResealedWhenEncryptionBecomesAvailable() {
+        SecretStore(store, null).put("k", "سلام")
+        assertEquals("سلام", SecretStore(store, XorCipher).get("k"))
+        assertTrue(store.getSetting("k")!!.startsWith("secret:xor:"))
+    }
+
+    @Test
+    fun failedEncryptionDoesNotOverwriteExistingDataOrExposeLegacySession() {
+        val unavailable = SecretStore(store, object : SecretCipher by XorCipher {
+            override fun seal(plain: ByteArray): ByteArray = error("unavailable")
+        })
+        store.setSetting("k", "legacy")
+        assertNull(unavailable.get("k"))
+        assertTrue(runCatching { unavailable.put("k", "new") }.isFailure)
+        assertEquals("legacy", store.getSetting("k"))
+        assertEquals("legacy", SecretStore(store, XorCipher).get("k"))
+    }
+
     @After
     fun tearDown() {
         store.close()

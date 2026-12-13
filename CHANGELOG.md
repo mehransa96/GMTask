@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- Fixed launcher widget inflation and header overlap, increased widget actions to 48 dp and named completion actions for screen readers.
+- Added conditional synchronization of existing Google Tasks links with transactional local updates, conflict handling and incomplete-page rejection. Account connection and automatic scheduling are pending.
+- Redacted session and OAuth objects in diagnostics. Ambiguous or malformed OAuth callbacks now return a failure.
+- CI saves desktop screenshots and XML reports. Explicit native speech checks now fail if the model cannot be downloaded or its checksum differs.
+
+- Android releases require externally supplied signing material. CI checks the final APK against the 1.12.1 certificate. Local release builds without a key are unsigned.
+- Windows secret writes stop if encryption fails. Legacy Base64 sessions are resealed on successful migration. Copying a note now uses the current editor draft.
+- Added «اقیانوس مشکی», «یشم مشکی» and «یاس مشکی» on Android and desktop. Directional Android icons follow RTL. Expanded desktop theme rendering checks.
+- Android settings can export up to 32 local session event codes and build information. Reports exclude user content, account data and exception text.
+- Added a shared Calendar v3 client and mocked pagination, expiry and conflict tests. Automatic Google synchronization is still pending. Settings explain manual Keep transfer.
+- Manual CI runs exercise API 26, 30, 34 and 35. Routine pull requests retain the API 34 smoke test.
+
 ## 1.12.1 — 2026-12-09
 
 Updates now install over the previous version.

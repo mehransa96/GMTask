@@ -1,5 +1,7 @@
 package com.example.desktop.data
 
+import com.example.data.GoogleLink
+import com.example.googlesync.TaskSyncCommit
 import com.example.data.NoteEntity
 import com.example.data.SyncTombstone
 import com.example.data.TaskEntity
@@ -51,6 +53,40 @@ class DesktopStore(dbFile: File) : AutoCloseable {
     // ---------------------------------------------------------------------------------------------
     // Tasks
     // ---------------------------------------------------------------------------------------------
+
+    fun googleTaskLink(syncId: String): GoogleLink? = query(
+        "SELECT * FROM google_links WHERE service = ? AND localSyncId = ?", GoogleLink.SERVICE_TASKS, syncId
+    ) { row ->
+        GoogleLink(
+            row.getString("service"), row.getString("localSyncId"), row.getString("remoteId"),
+            row.getString("remoteParentId"), row.getString("etag"), row.getLong("remoteUpdatedAt"),
+            row.getString("baseJson")
+        )
+    }.singleOrNull()
+
+    /** Never replace another task's link on a uniqueness conflict. */
+    fun insertGoogleTaskLink(link: GoogleLink) = transaction {
+        require(link.service == GoogleLink.SERVICE_TASKS && taskBySyncId(link.localSyncId) != null)
+        execute(
+            """INSERT INTO google_links
+                (service,localSyncId,remoteId,remoteParentId,etag,remoteUpdatedAt,baseJson)
+                VALUES (?,?,?,?,?,?,?)""",
+            link.service, link.localSyncId, link.remoteId, link.remoteParentId,
+            link.etag, link.remoteUpdatedAt, link.baseJson
+        )
+    }
+
+    fun commitGoogleTask(change: TaskSyncCommit): Boolean = transaction {
+        val id = change.before.syncId
+        if (googleTaskLink(id) != change.link || taskBySyncId(id) != change.before) return@transaction false
+        if (change.before != change.nextTask) upsertTask(change.nextTask)
+        val next = change.nextLink
+        check(execute(
+            "UPDATE google_links SET etag=?, remoteUpdatedAt=?, baseJson=? WHERE service=? AND localSyncId=?",
+            next.etag, next.remoteUpdatedAt, next.baseJson, next.service, id
+        ) == 1)
+        true
+    }
 
     fun allTasks(): List<TaskEntity> = query("SELECT * FROM tasks") { it.toTask() }
     fun taskById(id: Long): TaskEntity? = query("SELECT * FROM tasks WHERE id = ?", id) { it.toTask() }.firstOrNull()

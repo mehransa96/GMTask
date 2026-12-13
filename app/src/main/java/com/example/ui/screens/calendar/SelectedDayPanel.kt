@@ -1,5 +1,6 @@
 package com.example.ui.screens.calendar
 
+import androidx.compose.material.icons.automirrored.filled.NoteAdd
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -23,7 +24,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Celebration
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.NoteAdd
 import androidx.compose.material.icons.filled.Weekend
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledIconButton
@@ -78,7 +78,7 @@ internal fun SelectedDayHeader(
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            ActionIcon(if (hasNote) Icons.Default.EditNote else Icons.Default.NoteAdd, "یادداشت روزانه", onToggleNote)
+            ActionIcon(if (hasNote) Icons.Default.EditNote else Icons.AutoMirrored.Filled.NoteAdd, "یادداشت روزانه", onToggleNote)
             FilledIconButton(onClick = onAddTask, modifier = Modifier.pressScaleEffect(0.92f).testTag("btn_calendar_add_task")) {
                 Icon(Icons.Default.Add, contentDescription = stringResource(R.string.selected_day_panel_06), modifier = Modifier.size(20.dp))
             }

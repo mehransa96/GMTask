@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.material.icons.automirrored.filled.Notes
 import com.example.ai.QuickAddDetector
 
 import android.app.TimePickerDialog
@@ -747,7 +748,7 @@ fun AddTaskBottomSheet(
                 maxLines = 4,
                 leadingIcon = {
                     Icon(
-                        imageVector = Icons.Default.Notes,
+                        imageVector = Icons.AutoMirrored.Filled.Notes,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )

@@ -1,12 +1,13 @@
 // Firestore security-rules tests. Run from this directory: npm ci && npm test
-// (starts the Firestore emulator; needs Java 11+). Also runs in CI.
+// (starts the Firestore emulator; needs Java 21+). Also runs in CI.
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
 import { doc, setDoc, getDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import { readFileSync } from 'fs';
 
+const { emulators } = JSON.parse(readFileSync(new URL('./firebase.test.json', import.meta.url), 'utf8'));
 const env = await initializeTestEnvironment({
   projectId: 'demo-gmtask',
-  firestore: { rules: readFileSync(new URL("../firestore.rules", import.meta.url), 'utf8'), host: '127.0.0.1', port: 8085 },
+  firestore: { rules: readFileSync(new URL("../firestore.rules", import.meta.url), 'utf8'), host: '127.0.0.1', port: emulators.firestore.port },
 });
 const alice = env.authenticatedContext('alice').firestore();
 const bob = env.authenticatedContext('bob').firestore();

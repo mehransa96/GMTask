@@ -99,7 +99,9 @@ data class AuthSession(
     val idToken: String,
     val refreshToken: String,
     val expiresAtMillis: Long
-)
+) {
+    override fun toString() = "AuthSession(redacted)"
+}
 
 class FirebaseAuthClient(private val config: FirebaseConfig, private val http: JsonHttp, private val clock: () -> Long = System::currentTimeMillis) {
 

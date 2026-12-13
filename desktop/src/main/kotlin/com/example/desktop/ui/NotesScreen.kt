@@ -301,13 +301,14 @@ private fun NoteEditor(
         Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(if (note.id == 0L) "یادداشت جدید" else "ویرایش یادداشت", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                fun currentDraft() = note.copy(title = title.trim(), content = content.trim(), tags = Tags.format(Tags.parse(tags)), dateJalali = date.formatNumeric(false))
                 if (note.id != 0L) {
                     IconButton(onClick = onToTasks) { Icon(Icons.Outlined.AddTask, contentDescription = "تبدیل به وظیفه") }
-                    IconButton(onClick = { clipboard.setText(AnnotatedString(NoteTools.shareText(note))) }) {
+                    IconButton(onClick = { clipboard.setText(AnnotatedString(NoteTools.shareText(currentDraft()))) }) {
                         Icon(Icons.Outlined.ContentCopy, contentDescription = "کپی متن یادداشت")
                     }
                     IconButton(onClick = {
-                        val current = note.copy(title = title.trim(), content = content.trim(), tags = Tags.format(Tags.parse(tags)), dateJalali = date.formatNumeric(false))
+                        val current = currentDraft()
                         onExport(NoteTools.fileName(current), NoteTools.shareText(current))
                     }) { Icon(Icons.Outlined.Save, contentDescription = "ذخیره به‌صورت فایل متنی (.txt)") }
                     IconButton(onClick = onDuplicate) { Icon(Icons.Outlined.FileCopy, contentDescription = "تکثیر یادداشت") }

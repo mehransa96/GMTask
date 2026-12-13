@@ -60,12 +60,15 @@ class TodayHighPriorityRemoteViewsFactory(private val context: Context) : Remote
         // Strikethrough if completed
         // Rows are recycled, so both states set the flags explicitly.
         if (task.isCompleted) {
-            views.setTextColor(R.id.txt_widget_task_title, Color.parseColor("#94A3B8"))
+            views.setTextColor(R.id.txt_widget_task_title, Color.parseColor("#475569"))
             views.setInt(R.id.txt_widget_task_title, "setPaintFlags", Paint.STRIKE_THRU_TEXT_FLAG or Paint.ANTI_ALIAS_FLAG)
         } else {
             views.setTextColor(R.id.txt_widget_task_title, Color.parseColor("#0F172A"))
             views.setInt(R.id.txt_widget_task_title, "setPaintFlags", Paint.ANTI_ALIAS_FLAG)
         }
+
+        val actionLabel = if (task.isCompleted) R.string.widget_reopen_named else R.string.widget_mark_done_named
+        views.setContentDescription(R.id.btn_widget_toggle_task, context.getString(actionLabel, task.title))
 
         // Setup fillInIntent for quick toggle
         val fillInIntent = Intent().apply {

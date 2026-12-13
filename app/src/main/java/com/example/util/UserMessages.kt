@@ -15,6 +15,6 @@ object UserMessages {
     fun containsPersian(text: String): Boolean = text.any { ch ->
         ch in '؀'..'ۿ' || // Arabic block (Persian letters, digits, punctuation)
             ch in 'ﭐ'..'﷿' || // Arabic presentation forms A
-            ch in 'ﹰ'..'﻿' // Arabic presentation forms B
+            ch in 'ﹰ'..'\uFEFF' // Arabic presentation forms B
     }
 }

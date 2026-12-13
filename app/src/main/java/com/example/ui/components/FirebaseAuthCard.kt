@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import androidx.compose.material.icons.automirrored.filled.Login
+import androidx.compose.material.icons.automirrored.filled.Logout
 import com.example.util.UserMessages
 import com.example.ui.theme.AppTheme
 import android.widget.Toast
@@ -164,7 +166,7 @@ fun FirebaseAuthCard(
                             .heightIn(min = 34.dp)
                             .testTag("sign_out_button")
                     ) {
-                        Icon(Icons.Default.Logout, contentDescription = null, modifier = Modifier.size(14.dp))
+                        Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, modifier = Modifier.size(14.dp))
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(stringResource(R.string.firebase_auth_card_02), fontSize = 11.5.sp)
                     }
@@ -180,7 +182,7 @@ fun FirebaseAuthCard(
                             .heightIn(min = 34.dp)
                             .testTag("open_auth_dialog_button")
                     ) {
-                        Icon(Icons.Default.Login, contentDescription = null, modifier = Modifier.size(15.dp))
+                        Icon(Icons.AutoMirrored.Filled.Login, contentDescription = null, modifier = Modifier.size(15.dp))
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(stringResource(R.string.firebase_auth_card_03), fontSize = 11.5.sp)
                     }
@@ -279,7 +281,7 @@ fun FirebaseAuthCard(
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Icon(Icons.Default.Login, contentDescription = null, modifier = Modifier.size(15.dp))
+                        Icon(Icons.AutoMirrored.Filled.Login, contentDescription = null, modifier = Modifier.size(15.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(stringResource(R.string.firebase_auth_card_03), fontSize = 11.5.sp)
                     }

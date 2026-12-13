@@ -123,7 +123,7 @@ class DesktopScreenshotTest {
         // former default, opaque Sapphire, on the tasks screen.
         state.chooseMode(ThemeMode.LIGHT); state.choosePreset(ThemePreset.SAPPHIRE); render(state, "preset_sapphire_light")
         state.chooseMode(ThemeMode.DARK); render(state, "preset_sapphire_dark")
-        for (p in listOf(ThemePreset.GLASS_AURORA, ThemePreset.GLASS_LAGOON, ThemePreset.GLASS_CORAL, ThemePreset.GLASS_MIST)) {
+        for (p in com.example.ui.theme.ThemePalettes.fixed - setOf(ThemePreset.GLASS_SKY, ThemePreset.SAPPHIRE)) {
             state.choosePreset(p)
             state.chooseMode(ThemeMode.LIGHT); render(state, "${p.id}_light")
             state.chooseMode(ThemeMode.DARK); render(state, "${p.id}_dark")

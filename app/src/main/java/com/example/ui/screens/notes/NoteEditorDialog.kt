@@ -1,5 +1,6 @@
 package com.example.ui.screens.notes
 
+import androidx.compose.material.icons.automirrored.filled.Label
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -199,7 +200,7 @@ internal fun NoteEditorDialog(
                     label = { Text(stringResource(R.string.note_editor_dialog_07)) },
                     placeholder = { Text(stringResource(R.string.note_editor_dialog_08)) },
                     leadingIcon = {
-                        Icon(Icons.Default.Label, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Icon(Icons.AutoMirrored.Filled.Label, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),

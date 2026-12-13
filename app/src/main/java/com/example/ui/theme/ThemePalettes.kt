@@ -29,6 +29,9 @@ enum class ThemePreset(val id: String) {
     ROSE("rose"),
     DESERT("desert"),
     GRAPHITE("graphite"),
+    AMOLED_OCEAN("amoled_ocean"),
+    AMOLED_SAGE("amoled_sage"),
+    AMOLED_LAVENDER("amoled_lavender"),
     /** Android 12+ wallpaper colours (Material You); falls back to [SAPPHIRE] elsewhere. */
     DYNAMIC("dynamic");
 
@@ -216,6 +219,9 @@ object ThemePalettes {
         ThemePreset.ROSE -> rose
         ThemePreset.DESERT -> desert
         ThemePreset.GRAPHITE -> graphite
+        ThemePreset.AMOLED_OCEAN -> oceanBlack
+        ThemePreset.AMOLED_SAGE -> sageBlack
+        ThemePreset.AMOLED_LAVENDER -> lavenderBlack
         ThemePreset.GLASS_SKY -> glassSky
         ThemePreset.GLASS_AURORA -> glassAurora
         ThemePreset.GLASS_LAGOON -> glassLagoon
@@ -272,6 +278,16 @@ object ThemePalettes {
     private val sunset = build(Hues.orange, tint = 0xFFC2410C, primaryLightTone = Hues.orange.t800)
     private val rose = build(Hues.rose, tint = 0xFFBE123C, primaryLightTone = Hues.rose.t800)
     private val desert = build(Hues.amber, tint = 0xFF92400E, primaryLightTone = Hues.amber.t800)
+    // Keep raised surfaces distinguishable while the base canvas is unlit in dark mode.
+    private fun ThemePalette.amoled() = copy(dark = dark.copy(
+        background = 0xFF000000, surface = 0xFF000000, surfaceDim = 0xFF000000,
+        surfaceContainerLowest = 0xFF000000, surfaceContainerLow = 0xFF0C0C0C,
+        surfaceContainer = 0xFF141414
+    ))
+
+    private val oceanBlack = build(Hues.sky, tint = 0xFF00567C, primaryLightTone = 0xFF00567C, primaryContainerLight = 0xFFBAE6FD).amoled()
+    private val sageBlack = build(Hues.emerald, tint = 0xFF245D49, primaryLightTone = 0xFF245D49).amoled()
+    private val lavenderBlack = build(Hues.violet, tint = 0xFF593781, primaryLightTone = 0xFF593781).amoled()
     private val graphite = build(Hues.slate, tint = 0xFF334155, neutralTint = 0.0, primaryContainerLight = Hues.slate.t300)
 
     // Liquid Glass accents: one tone deeper than the opaque presets (800 in light), because

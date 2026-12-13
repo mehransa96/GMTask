@@ -1,5 +1,7 @@
 package com.example.ui.screens.tasks
 
+import androidx.compose.material.icons.automirrored.filled.Label
+import androidx.compose.material.icons.automirrored.filled.Sort
 import com.example.calendar.PersianText
 
 import androidx.compose.animation.AnimatedContent
@@ -24,10 +26,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Label
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Sort
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -76,7 +76,7 @@ internal fun rememberCategoryChips(customCategories: List<String>): List<Categor
             .map { CategoryChipItem(it.titleFa, it.icon, allColor) }
         val custom = customCategories
             .filter { name -> predefined.none { it.name.equals(name, ignoreCase = true) } }
-            .map { CategoryChipItem(it, Icons.Default.Label, allColor) }
+            .map { CategoryChipItem(it, Icons.AutoMirrored.Filled.Label, allColor) }
         listOf(CategoryChipItem(TaskListQuery.ALL_CATEGORIES, Icons.Default.Apps, allColor)) + predefined + custom
     }
 }
@@ -175,7 +175,7 @@ internal fun TaskFilterBar(
                 selected = sortOrder != com.example.data.TaskSortOrder.DEFAULT,
                 onClick = { sortOpen = true },
                 label = { Text(if (sortOrder == com.example.data.TaskSortOrder.DEFAULT) "مرتب‌سازی" else sortOrder.titleFa, fontSize = 11.5.sp) },
-                leadingIcon = { Icon(Icons.Default.Sort, contentDescription = null, modifier = Modifier.size(14.dp)) },
+                leadingIcon = { Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = null, modifier = Modifier.size(14.dp)) },
                 shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.testTag("chip_sort")
             )

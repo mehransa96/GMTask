@@ -85,7 +85,7 @@
     <string name="firebase_auth_card_06">ثبت‌نام کاربر جدید</string>
     <string name="firebase_cloud_sync_card_01">همگام‌سازی ابری فایربیس (چند دستگاهی)</string>
     <string name="firebase_cloud_sync_card_02">پشتیبان آنلاین و هماهنگی همزمان</string>
-    <string name="firebase_cloud_sync_card_03">وظایف و یادداشت‌ها در فضای اختصاصی حساب شما ذخیره می‌شوند و فقط خود شما به آن دسترسی دارید. با ورود به همین حساب در دستگاه‌های دیگر، اطلاعات به‌طور خودکار هماهنگ می‌شود. بدون اینترنت هم همه‌چیز کار می‌کند و تغییرات پس از اتصال ارسال می‌شوند.</string>
+    <string name="firebase_cloud_sync_card_03">وظایف و یادداشت‌ها در فضای اختصاصی حساب شما ذخیره می‌شوند و فقط خود شما به آن دسترسی دارید. با ورود به همین حساب در دستگاه‌های دیگر، اطلاعات به‌طور خودکار هماهنگ می‌شود. بدون اینترنت هم همه‌چیز کار می‌کند و تغییرات پس از اتصال ارسال می‌شوند.\nبرای انتقال یک یادداشت به Google Keep از «اشتراک‌گذاری» استفاده کنید. تغییرات بعدی خودکار منتقل نمی‌شوند.</string>
     <string name="firebase_cloud_sync_card_04">حساب همگام‌سازی</string>
     <string name="firebase_cloud_sync_card_05">همگام‌سازی زنده و خودکار (Realtime)</string>
     <string name="firebase_cloud_sync_card_06">به‌روزرسانی آنی تغییرات هنگام افزودن یا انجام وظایف</string>
@@ -465,4 +465,10 @@
     <string name="theme_preset_glass_lagoon">تالاب</string>
     <string name="theme_preset_glass_coral">مرجان</string>
     <string name="theme_preset_glass_mist">مه</string>
+    <string name="theme_ocean_black">اقیانوس مشکی</string>
+    <string name="theme_sage_black">یشم مشکی</string>
+    <string name="theme_lavender_black">یاس مشکی</string>
+    <string name="widget_mark_done">تکمیل وظیفه</string>
+    <string name="widget_mark_done_named">تکمیل وظیفهٔ «%1$s»</string>
+    <string name="widget_reopen_named">بازگشایی وظیفهٔ «%1$s»</string>
 </resources>

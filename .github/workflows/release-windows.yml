@@ -40,6 +40,8 @@ jobs:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: printf '%s' "$GOOGLE_SERVICES_JSON" > desktop/src/main/resources/firebase-config.json
       - name: Tests and installers
+        env:
+          GMTASK_ASR_TEST: "1"
         shell: bash
         run: |
           # "v1.2.0" / "v.1.2.0" -> "1.2.0"; MSI versions must be numeric.

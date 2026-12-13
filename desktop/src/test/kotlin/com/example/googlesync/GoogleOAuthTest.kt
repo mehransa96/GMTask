@@ -60,4 +60,18 @@ class GoogleOAuthTest {
         assertTrue(body.contains("grant_type=authorization_code"))
         assertTrue(!body.contains("client_secret"))
     }
+
+    @Test fun malformedOrAmbiguousRedirectsFailWithoutEchoingInput() {
+        for (query in listOf("code=%", "code=", "code=a&code=b", "code=a&%73tate=b", "error=private-data")) {
+            val result = GoogleOAuth.parseRedirect("state=s&$query", "s")
+            assertTrue(result.isFailure)
+            assertTrue("private-data" !in result.exceptionOrNull()?.message.orEmpty())
+        }
+    }
+
+    @Test fun tokenObjectsAreRedacted() {
+        assertEquals("Pkce(redacted)", Pkce.create().toString())
+        assertEquals("GoogleTokens(redacted)", GoogleTokens("a", "b", 1, emptySet()).toString())
+        assertEquals("AuthSession(redacted)", com.example.desktop.sync.AuthSession("u", "e", "a", "r", 1).toString())
+    }
 }

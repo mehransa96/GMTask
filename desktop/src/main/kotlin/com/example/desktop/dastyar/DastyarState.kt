@@ -84,8 +84,9 @@ class DastyarState(
     var hasApiKey by mutableStateOf(false)
         private set
     fun saveApiKey(key: String) = scope.launch(Dispatchers.IO) {
-        secrets.put(KEY_API, key.trim().ifEmpty { null })
-        hasApiKey = key.isNotBlank()
+        runCatching { secrets.put(KEY_API, key.trim().ifEmpty { null }) }
+            .onSuccess { hasApiKey = key.isNotBlank() }
+            .onFailure { notify("تغییر کلید ذخیره نشد. دسترسی به فضای امن ویندوز را بررسی کنید.") }
     }
 
     var outputDir by mutableStateOf(get("outputDir")?.takeIf { it.isNotBlank() }?.let(::File))
