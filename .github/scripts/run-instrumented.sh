@@ -3,4 +3,6 @@
 ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest
 rc=$?
 bash .github/scripts/dump-screens.sh
+mkdir -p app/build/qa-screens
+adb pull /data/local/tmp/gmtask-screens/. app/build/qa-screens/ || true
 exit $rc

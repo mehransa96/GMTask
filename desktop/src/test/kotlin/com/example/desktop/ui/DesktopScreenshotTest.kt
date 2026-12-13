@@ -12,6 +12,7 @@ import com.example.desktop.Screen
 import com.example.desktop.data.DesktopRepository
 import com.example.desktop.data.DesktopStore
 import com.example.desktop.sync.DesktopSyncEngine
+import com.example.ui.designsystem.SettingsPage
 import com.example.ui.theme.ThemeMode
 import com.example.ui.theme.ThemePreset
 import kotlinx.coroutines.CoroutineScope
@@ -107,6 +108,13 @@ class DesktopScreenshotTest {
             for (s in Screen.entries) {
                 state.screen = s
                 render(state, "${mode.id}_${s.name.lowercase()}")
+                if (s == Screen.SETTINGS) {
+                    state.settingsPage = SettingsPage.ACCOUNTS
+                    render(state, "${mode.id}_settings_accounts")
+                    state.settingsPage = SettingsPage.DATA
+                    render(state, "${mode.id}_settings_data")
+                    state.settingsPage = SettingsPage.APPEARANCE
+                }
             }
         }
         // Every «دستیار» tab (the TEXT tab was rendered above).
