@@ -3,6 +3,8 @@ package com.example.desktop
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.input.key.Key
@@ -31,6 +33,9 @@ import java.awt.Dimension
 import java.awt.image.BufferedImage
 import java.io.File
 import javax.swing.JOptionPane
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
 
 fun main(args: Array<String>) {
     val argFiles = LaunchInbox.filesFromArgs(args)
@@ -52,6 +57,18 @@ fun main(args: Array<String>) {
     application {
         val scope = rememberCoroutineScope()
         val state = remember { AppState(store, repository, sync, scope) }
+        // CI uses an isolated data directory. Report actual Compose layout even if the runner
+        // does not expose its window title to PowerShell.
+        val qaReady = remember { AtomicBoolean(false) }
+        val qaLayout = if (System.getenv("GMTASK_QA_STARTUP_CHECK") == "1") {
+            Modifier.onGloballyPositioned { layout ->
+                if (layout.size.width > 0 && layout.size.height > 0 && qaReady.compareAndSet(false, true)) {
+                    scope.launch(Dispatchers.IO) {
+                        File(defaultDataDir(), "ui-ready").createNewFile()
+                    }
+                }
+            }
+        } else Modifier
         val windowState = rememberWindowState(size = DpSize(1360.dp, 860.dp), position = WindowPosition.PlatformDefault)
         val trayState = rememberTrayState()
         val icon = remember { appIcon() }
@@ -161,7 +178,7 @@ fun main(args: Array<String>) {
             }
             androidx.compose.runtime.key(state.persianDigits) {
                 com.example.calendar.PersianText.usePersianDigits = state.persianDigits
-                DesktopTheme(state.themePreset, state.themeMode) { AppShell(state) }
+                DesktopTheme(state.themePreset, state.themeMode) { AppShell(state, qaLayout) }
             }
         }
     }

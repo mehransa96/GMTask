@@ -54,9 +54,9 @@ import java.text.SimpleDateFormat
 import java.util.Date
 
 @Composable
-fun AppShell(state: AppState) {
+fun AppShell(state: AppState, modifier: Modifier = Modifier) {
     // Liquid Glass presets paint their backdrop under the (then clear) page.
-    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize().glassBackdrop(LocalGlassStyle.current)) {
+    Surface(color = MaterialTheme.colorScheme.background, modifier = modifier.fillMaxSize().glassBackdrop(LocalGlassStyle.current)) {
         Row(Modifier.fillMaxSize()) {
             SideRail(state)
             VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
