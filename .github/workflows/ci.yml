@@ -185,6 +185,33 @@ jobs:
       - name: Package
         shell: bash
         run: ./gradlew --no-daemon --stacktrace -p desktop packageMsi packageExe createDistributable
+      - name: Launch the packaged Windows app
+        shell: pwsh
+        run: |
+          $env:GMTASK_DATA_DIR = Join-Path $env:RUNNER_TEMP "gmtask-portable-smoke"
+          $launcher = Resolve-Path "desktop/build/compose/binaries/main/app/GMTask/GMTask.exe"
+          $app = Start-Process -FilePath $launcher -WorkingDirectory (Split-Path $launcher) -PassThru
+          try {
+            $deadline = [DateTime]::UtcNow.AddSeconds(60)
+            $ready = $false
+            while ([DateTime]::UtcNow -lt $deadline) {
+              $app.Refresh()
+              if ($app.HasExited) { throw "GMTask exited at startup with code $($app.ExitCode)" }
+              $db = Join-Path $env:GMTASK_DATA_DIR "gmtask.db"
+              if ($app.MainWindowTitle -like "GMTask*" -and $app.Responding -and (Test-Path $db -PathType Leaf)) {
+                $ready = $true
+                break
+              }
+              Start-Sleep -Seconds 1
+            }
+            if (-not $ready) { throw "The GMTask window and database did not initialize within 60 seconds" }
+            Write-Host "Packaged GMTask launched, opened its window and initialized an isolated database."
+          } finally {
+            if (-not $app.HasExited) {
+              [void]$app.CloseMainWindow()
+              if (-not $app.WaitForExit(5000)) { $app.Kill() }
+            }
+          }
       - name: Portable zip
         shell: pwsh
         run: Compress-Archive -Path desktop/build/compose/binaries/main/app/GMTask -DestinationPath GMTask-windows-portable.zip
