@@ -151,6 +151,7 @@ class UiScreenshotTest {
         compose.waitUntil(timeoutMs) { compose.onAllNodes(hasTestTag("btn_open_settings")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("btn_open_settings").performClick()
         capture("${mode}_settings")
+        compose.onNodeWithText("حساب‌ها").performClick()
         compose.onNodeWithText("اتصال حساب گوگل").performScrollTo().assertExists()
         capture("${mode}_settings_google_tasks")
         instrumentation.runOnMainSync { compose.activity.onBackPressedDispatcher.onBackPressed() }

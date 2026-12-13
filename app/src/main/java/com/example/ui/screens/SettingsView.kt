@@ -35,6 +35,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -51,6 +52,8 @@ import androidx.fragment.app.FragmentActivity
 import com.example.calendar.JalaliCalendar
 import com.example.calendar.PersianText
 import com.example.security.BiometricAuthManager
+import com.example.ui.designsystem.SettingsPage
+import com.example.ui.designsystem.SettingsTabs
 import com.example.ui.SettingsViewModel
 import com.example.ui.components.CreatorTagBadge
 import com.example.ui.components.FirebaseAuthCard
@@ -102,6 +105,7 @@ fun SettingsView(
     val biometricManager = remember { BiometricAuthManager(context) }
     val biometricCapability = remember { biometricManager.checkCapability() }
 
+    var page by rememberSaveable { mutableStateOf(SettingsPage.APPEARANCE) }
     var backupDialog by rememberSaveable { mutableStateOf(BackupDialog.NONE) }
     var exportedJson by remember { mutableStateOf("") }
     var pasteText by rememberSaveable { mutableStateOf("") }
@@ -186,100 +190,105 @@ fun SettingsView(
         },
         modifier = modifier
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp)
-        ) {
-            ThemeSettingsSection(
-                mode = themeMode,
-                preset = themePreset,
-                isDark = isDark,
-                onModeChange = viewModel::setThemeMode,
-                onPresetChange = viewModel::setThemePreset
-            )
+        Column(Modifier.fillMaxSize().padding(innerPadding)) {
+            SettingsTabs(page, { page = it }, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            key(page) {
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+                    when (page) {
+                        SettingsPage.APPEARANCE -> {
+                            ThemeSettingsSection(
+                                mode = themeMode,
+                                preset = themePreset,
+                                isDark = isDark,
+                                onModeChange = viewModel::setThemeMode,
+                                onPresetChange = viewModel::setThemePreset
+                            )
 
-            AppearanceSettingsSection(
-                isTwoColumn = isTwoColumn,
-                fontScale = fontScale,
-                onTwoColumnChange = viewModel::setTwoColumnLayout,
-                onFontScaleChange = viewModel::setFontScale,
-                persianDigits = persianDigits,
-                onPersianDigitsChange = viewModel::setPersianDigits
-            )
+                            AppearanceSettingsSection(
+                                isTwoColumn = isTwoColumn,
+                                fontScale = fontScale,
+                                onTwoColumnChange = viewModel::setTwoColumnLayout,
+                                onFontScaleChange = viewModel::setFontScale,
+                                persianDigits = persianDigits,
+                                onPersianDigitsChange = viewModel::setPersianDigits
+                            )
 
-            SoundSettingsSection(isSoundEnabled = isSoundEnabled, onSoundChange = viewModel::setSoundEffectEnabled)
+                            SoundSettingsSection(isSoundEnabled = isSoundEnabled, onSoundChange = viewModel::setSoundEffectEnabled)
+                        }
+                        SettingsPage.ACCOUNTS -> {
+                            Text(stringResource(R.string.settings_view_02), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Spacer(modifier = Modifier.height(8.dp))
+                            FirebaseAuthCard()
+                            Spacer(modifier = Modifier.height(12.dp))
+                            com.example.google.GoogleTasksPanel()
+                            Spacer(modifier = Modifier.height(20.dp))
+                            FirebaseCloudSyncCard(
+                                syncStatus = syncStatus,
+                                onSyncNow = viewModel::syncNow,
+                                onBackupToCloud = { viewModel.backupToCloud { _, message -> toast(message) } },
+                                onRestoreFromCloud = { viewModel.restoreFromCloud { _, message -> toast(message) } },
+                                onToggleAutoSync = viewModel::setAutoSyncEnabled
+                            )
+                            Spacer(modifier = Modifier.height(20.dp))
+                        }
+                        SettingsPage.DATA -> {
+                            BackupSettingsSection(
+                                onExport = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    coroutineScope.launch {
+                                        exportedJson = viewModel.exportTasksToJson()
+                                        backupDialog = BackupDialog.EXPORT_OPTIONS
+                                    }
+                                },
+                                onImport = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    backupDialog = BackupDialog.IMPORT_CHOICE
+                                }
+                            )
 
-            Text(stringResource(R.string.settings_view_02), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Spacer(modifier = Modifier.height(8.dp))
-            FirebaseAuthCard()
-            Spacer(modifier = Modifier.height(12.dp))
-            com.example.google.GoogleTasksPanel()
-            Spacer(modifier = Modifier.height(20.dp))
-            FirebaseCloudSyncCard(
-                syncStatus = syncStatus,
-                onSyncNow = viewModel::syncNow,
-                onBackupToCloud = { viewModel.backupToCloud { _, message -> toast(message) } },
-                onRestoreFromCloud = { viewModel.restoreFromCloud { _, message -> toast(message) } },
-                onToggleAutoSync = viewModel::setAutoSyncEnabled
-            )
-            Spacer(modifier = Modifier.height(20.dp))
+                            SecuritySettingsSection(
+                                capability = biometricCapability,
+                                isLockEnabled = isLockEnabled,
+                                autoLockTimeoutMinutes = autoLockTimeoutMinutes,
+                                isSecureScreenEnabled = isSecureScreenEnabled,
+                                onLockEnabledChange = { enabled ->
+                                    viewModel.setBiometricLock(enabled)
+                                    toast(if (enabled) "قفل برنامه فعال شد." else "قفل برنامه غیرفعال شد.")
+                                },
+                                onAutoLockTimeoutChange = viewModel::setAutoLockTimeoutMinutes,
+                                onSecureScreenChange = viewModel::setSecureScreenEnabled,
+                                onLockNow = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    viewModel.lockAppNow()
+                                },
+                                onTestAuthentication = {
+                                    (context as? FragmentActivity)?.let { activity ->
+                                        biometricManager.authenticate(
+                                            activity = activity,
+                                            title = "تست احراز هویت",
+                                            subtitle = "برای اطمینان از عملکرد صحیح، احراز هویت کنید",
+                                            onSuccess = { toast("احراز هویت با موفقیت انجام شد ✅") },
+                                            onError = { error -> toast(error) }
+                                        )
+                                    }
+                                }
+                            )
 
-            BackupSettingsSection(
-                onExport = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    coroutineScope.launch {
-                        exportedJson = viewModel.exportTasksToJson()
-                        backupDialog = BackupDialog.EXPORT_OPTIONS
+                            WidgetInfoSection()
+                            AboutSection()
+                            Text(
+                                "گزارش این نشست فقط نسخهٔ برنامه، نسخهٔ اندروید و کد رویدادها را دارد. متن یادداشت‌ها و اطلاعات حساب در آن نیست.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            OutlinedButton(onClick = { reportLauncher.launch("gmtask-diagnostics.txt") }) {
+                                Text("ذخیرهٔ گزارش عیب‌یابی")
+                            }
+                            Spacer(modifier = Modifier.height(10.dp))
+                        }
                     }
-                },
-                onImport = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    backupDialog = BackupDialog.IMPORT_CHOICE
                 }
-            )
-
-            SecuritySettingsSection(
-                capability = biometricCapability,
-                isLockEnabled = isLockEnabled,
-                autoLockTimeoutMinutes = autoLockTimeoutMinutes,
-                isSecureScreenEnabled = isSecureScreenEnabled,
-                onLockEnabledChange = { enabled ->
-                    viewModel.setBiometricLock(enabled)
-                    toast(if (enabled) "قفل برنامه فعال شد." else "قفل برنامه غیرفعال شد.")
-                },
-                onAutoLockTimeoutChange = viewModel::setAutoLockTimeoutMinutes,
-                onSecureScreenChange = viewModel::setSecureScreenEnabled,
-                onLockNow = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    viewModel.lockAppNow()
-                },
-                onTestAuthentication = {
-                    (context as? FragmentActivity)?.let { activity ->
-                        biometricManager.authenticate(
-                            activity = activity,
-                            title = "تست احراز هویت",
-                            subtitle = "برای اطمینان از عملکرد صحیح، احراز هویت کنید",
-                            onSuccess = { toast("احراز هویت با موفقیت انجام شد ✅") },
-                            onError = { error -> toast(error) }
-                        )
-                    }
-                }
-            )
-
-            WidgetInfoSection()
-            AboutSection()
-            Text(
-                "گزارش این نشست فقط نسخهٔ برنامه، نسخهٔ اندروید و کد رویدادها را دارد. متن یادداشت‌ها و اطلاعات حساب در آن نیست.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            OutlinedButton(onClick = { reportLauncher.launch("gmtask-diagnostics.txt") }) {
-                Text("ذخیرهٔ گزارش عیب‌یابی")
             }
-            Spacer(modifier = Modifier.height(10.dp))
         }
     }
 

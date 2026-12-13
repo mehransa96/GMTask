@@ -46,6 +46,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -60,6 +61,9 @@ import com.example.desktop.AppState
 import com.example.desktop.defaultDataDir
 import com.example.desktop.sync.FirebaseConfig
 import com.example.desktop.sync.SyncPhase
+import com.example.ui.designsystem.AccountPanel
+import com.example.ui.designsystem.SettingsPage
+import com.example.ui.designsystem.SettingsTabs
 import com.example.ui.theme.ThemeMode
 import com.example.ui.theme.ThemePalettes
 import com.example.ui.theme.ThemePreset
@@ -80,31 +84,57 @@ val PRESET_NAMES = mapOf(
 
 @Composable
 fun SettingsScreen(state: AppState) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        ScreenHeader("تنظیمات", "ظاهر برنامه، همگام‌سازی با گوشی و داده‌ها")
-        Column(Modifier.padding(start = 28.dp, end = 28.dp, bottom = 28.dp).widthIn(max = 980.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            AppearanceCard(state)
-            SyncCard(state)
-            val google by state.googleTasks.state.collectAsState()
-            com.example.ui.designsystem.AccountPanel(
-                google.email, google.status, google.busy,
-                connect = { state.googleTasks.connect() },
-                sync = { state.googleTasks.syncNow() },
-                disconnect = { state.googleTasks.disconnect() },
-                canConnect = state.googleTasks.configured, desktop = true
-            )
-            DataCard(state)
-            SectionCard("میان‌برهای صفحه‌کلید") {
-                listOf(
-                    "Ctrl+N" to "وظیفه جدید", "Ctrl+F" to "جستجو", "F5 یا Ctrl+R" to "همگام‌سازی",
-                    "Ctrl+1 … Ctrl+6" to "رفتن به بخش‌ها", "Ctrl+S / Ctrl+Enter" to "ذخیره در ویرایشگر", "Esc" to "بستن ویرایشگر",
-                    "Ctrl+Alt+L / Q / J / V / F / Space" to "میان‌برهای سراسری «دستیار»، Space برای تایپ با گفتار (قابل تغییر در همان بخش)"
-                ).forEach { (k, v) ->
-                    Row(Modifier.padding(vertical = 3.dp)) {
-                        Text(k, style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(200.dp))
-                        Text(v, style = MaterialTheme.typography.bodyMedium)
+    Column(Modifier.fillMaxSize()) {
+        ScreenHeader("تنظیمات", "ظاهر، حساب‌ها و داده‌های برنامه")
+        SettingsTabs(
+            state.settingsPage,
+            { state.settingsPage = it },
+            Modifier.padding(horizontal = 28.dp).widthIn(max = 440.dp)
+        )
+        key(state.settingsPage) {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                    .padding(horizontal = 28.dp, vertical = 16.dp).widthIn(max = 980.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                when (state.settingsPage) {
+                    SettingsPage.APPEARANCE -> AppearanceCard(state)
+                    SettingsPage.ACCOUNTS -> {
+                        val google by state.googleTasks.state.collectAsState()
+                        AccountPanel(
+                            google.email, google.status, google.busy,
+                            connect = { state.googleTasks.connect() },
+                            sync = { state.googleTasks.syncNow() },
+                            disconnect = { state.googleTasks.disconnect() },
+                            canConnect = state.googleTasks.configured, desktop = true
+                        )
+                        SyncCard(state)
+                    }
+                    SettingsPage.DATA -> {
+                        DataCard(state)
+                        ShortcutCard()
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShortcutCard() {
+    SectionCard("میان‌برهای صفحه‌کلید") {
+        listOf(
+            "Ctrl+N" to "وظیفه جدید",
+            "Ctrl+F" to "جستجو",
+            "F5 یا Ctrl+R" to "همگام‌سازی",
+            "Ctrl+1 … Ctrl+6" to "رفتن به بخش‌ها",
+            "Ctrl+S / Ctrl+Enter" to "ذخیره در ویرایشگر",
+            "Esc" to "بستن ویرایشگر",
+            "Ctrl+Alt+L / Q / J / V / F / Space" to "میان‌برهای سراسری «دستیار»، قابل تغییر در همان بخش"
+        ).forEach { (keys, action) ->
+            Row(Modifier.padding(vertical = 3.dp)) {
+                Text(keys, style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(240.dp))
+                Text(action, style = MaterialTheme.typography.bodyMedium)
             }
         }
     }
@@ -118,7 +148,7 @@ private fun AppearanceCard(state: AppState) {
         SectionCard("پوسته و رنگ‌بندی") {
             FieldLabel("حالت نمایش")
             val modes = listOf(ThemeMode.SYSTEM to "سیستم", ThemeMode.LIGHT to "روشن", ThemeMode.DARK to "تیره")
-            SingleChoiceSegmentedButtonRow(Modifier.widthIn(max = 420.dp)) {
+            SingleChoiceSegmentedButtonRow(Modifier.widthIn(max = 420.dp).fillMaxWidth()) {
                 modes.forEachIndexed { i, (m, label) ->
                     SegmentedButton(selected = state.themeMode == m, onClick = { state.chooseMode(m) }, shape = SegmentedButtonDefaults.itemShape(i, modes.size)) { Text(label) }
                 }
@@ -126,7 +156,7 @@ private fun AppearanceCard(state: AppState) {
             Spacer(Modifier.height(16.dp))
             FieldLabel("ارقام")
             val digitModes = listOf(false to "انگلیسی (123)", true to "فارسی (۱۲۳)")
-            SingleChoiceSegmentedButtonRow(Modifier.widthIn(max = 420.dp)) {
+            SingleChoiceSegmentedButtonRow(Modifier.widthIn(max = 420.dp).fillMaxWidth()) {
                 digitModes.forEachIndexed { i, (on, label) ->
                     SegmentedButton(selected = state.persianDigits == on, onClick = { state.choosePersianDigits(on) }, shape = SegmentedButtonDefaults.itemShape(i, digitModes.size)) { Text(label) }
                 }
