@@ -1,5 +1,43 @@
 # GMTask pre-release checkpoint · 2026-12-13
 
+## QA branch update
+
+The QA branch `qa/gmtask-android-windows` contains the opt-in Google Tasks integration and the
+reorganized Persian settings screens. The application code tested on both platforms is at
+`b7febb0`. [The GitHub Actions run](https://github.com/mehransa96/GMTask/actions/runs/49154754961)
+contains build artifacts and platform reports.
+
+| Check | Result |
+|---|---|
+| Android JVM and lint | 252 unit tests passed. Android Lint reported zero errors and 218 warnings. |
+| Android API 34 | 45 tests passed, including light and dark screenshots, primary flows, Room, and widgets. |
+| Android API 28 | The debug app launched on a local AOSP emulator. Settings and the Google Tasks tab were inspected. The missing Play services path displayed an error and the app remained open. |
+| Android optimized build | R8 and resource shrinking passed with no release key. A copy signed with the QA key was installed over the debug app on the same emulator. It launched, retained the four sample tasks, and displayed Google Tasks settings. |
+| Windows | 126 tests passed and two emulator-dependent tests were skipped in the Windows job. Windows DPAPI and native speech decoding passed. Portable GMTask launched on the Windows runner, created an isolated database and laid out its Compose UI. MSI, EXE and portable ZIP artifacts were produced. |
+| Firebase | The Firestore rules and desktop integration passed against local Auth and Firestore emulators. |
+| Visual evidence | Compose captured 53 Windows and 46 Android screenshots after the settings work. The comparison archive includes views from the earlier QA branch, both themes and the local Android emulator. |
+
+### Remaining release gates
+
+- Google Tasks sync covers the default list, imports, and linked task edits. Android defers work
+  to WorkManager. The Windows timer runs while the app process is open. Unrelated local tasks
+  and deletions stay local. Conflicting edits remain available for review.
+- A registered OAuth client for each platform, a consenting test account, and a physical phone
+  are required to verify real consent, reconnect, and device scheduling. See
+  [Google sync setup](GOOGLE_SYNC_SETUP.md). Calendar has no active sync flow. Consumer Keep
+  uses the existing sharing flow.
+- Installation and upgrade with a public release key, MSI and EXE installer execution,
+  microphone input, Explorer menus, Narrator and battery-managed Android reminders remain
+  open for manual testing.
+- The previous signing material was checked into public history. It was removed from the
+  current QA tree and retained in the local workspace. Treat the key and credentials as
+  exposed. Before public release, establish a replacement signing path compatible with
+  existing installations. See [Release signing](RELEASE_SIGNING.md).
+
+## Earlier checkpoint
+
+The following records the baseline before the QA branch and its emulator and Windows runs.
+
 Development baseline 1.12.1 (18). Public 2.0 is blocked. This report covers local source changes in mehransa96/GMTask. No deployment, release tag or external PR was created.
 
 |Check|Result|
