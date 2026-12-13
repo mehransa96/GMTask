@@ -1,6 +1,7 @@
 package com.example.desktop.data
 
 import com.example.data.GoogleLink
+import com.example.desktop.sync.GOOGLE_TASK_SESSION
 import com.example.googlesync.TaskSyncCommit
 import com.example.data.NoteEntity
 import com.example.data.SyncTombstone
@@ -66,6 +67,10 @@ class DesktopStore(dbFile: File) : AutoCloseable {
 
     /** Never replace another task's link on a uniqueness conflict. */
     fun insertGoogleTaskLink(link: GoogleLink) = transaction {
+        writeGoogleTaskLink(link)
+    }
+
+    private fun writeGoogleTaskLink(link: GoogleLink) {
         require(link.service == GoogleLink.SERVICE_TASKS && taskBySyncId(link.localSyncId) != null)
         execute(
             """INSERT INTO google_links
@@ -76,7 +81,19 @@ class DesktopStore(dbFile: File) : AutoCloseable {
         )
     }
 
-    fun commitGoogleTask(change: TaskSyncCommit): Boolean = transaction {
+    fun importGoogleTask(task: TaskEntity, link: GoogleLink, session: String): Boolean = transaction {
+        check(getSetting(GOOGLE_TASK_SESSION) == session)
+        if (taskBySyncId(task.syncId) != null ||
+            query("SELECT 1 FROM google_links WHERE service = ? AND remoteId = ?", link.service, link.remoteId) { true }.any() ||
+            query("SELECT 1 FROM sync_tombstones WHERE syncId = ?", task.syncId) { true }.any()
+        ) return@transaction false
+        upsertTask(task)
+        writeGoogleTaskLink(link)
+        true
+    }
+
+    fun commitGoogleTask(change: TaskSyncCommit, session: String? = null): Boolean = transaction {
+        if (session != null) check(getSetting(GOOGLE_TASK_SESSION) == session)
         val id = change.before.syncId
         if (googleTaskLink(id) != change.link || taskBySyncId(id) != change.before) return@transaction false
         if (change.before != change.nextTask) upsertTask(change.nextTask)
@@ -182,6 +199,7 @@ class DesktopStore(dbFile: File) : AutoCloseable {
         // Google links must go with the data they point at: a stale link would make the next
         // Google sync treat the (now missing) local rows as deleted and remove them from Google.
         execute("DELETE FROM google_links"); execute("DELETE FROM google_sync_state")
+        setSetting(GOOGLE_TASK_SESSION, null)
     }
 
     override fun close() = synchronized(lock) { connection.close() }

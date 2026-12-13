@@ -22,8 +22,24 @@ GoogleCalendarApi implements a blocking REST client shared by Android and deskto
 
 LinkedTaskSync handles an existing Tasks link. A single 412 triggers a new GET and a fresh three-way merge. Same-field conflicts, oversized writes and remote tombstones are returned for review. It never retries an ambiguous transport failure. The caller must use an account-bound API, authenticated subject and matching link. TaskSyncCommit checks the original link and complete task row inside Room or desktop SQLite before applying the new snapshot. On a stale result discard it and re-read both sides. The storage methods do not schedule reminders or refresh views.
 
-Still required: account selection and validation, link creation for new or imported tasks, a queue, user-facing resolution, reminder rescheduling and a worker invoking these operations. Stage remote changes off the UI thread. Commit changes, link metadata and the final cursor atomically. Never delete local rows on 410. For Tasks use an overlapping updatedMin window with showDeleted and showHidden, deduplicating by id and etag. Keep time-of-day local because Tasks due is date-only. Resolve 412 with a fresh read and three-way field merge, preserving conflicting edits for user choice. Do not replay uncertain inserts without identity reconciliation. Use unique WorkManager work and a desktop single-flight job with jittered backoff on throttling and 5xx. On 401 pause for reconnection. Disconnect must cancel jobs, remove credentials and leave local data intact.
+### Google Tasks trial
+
+The account card connects independently of Firebase. Android uses Google Play services
+AuthorizationClient and a unique, network-constrained WorkManager job. Windows uses the system
+browser, PKCE and state on a loopback-only listener. DPAPI protects the offline token in local
+SQLite. The Windows scheduler runs at startup and every 30 minutes while GMTask is running.
+
+A round verifies the account subject, then enumerates the default list. Existing linked tasks
+are reconciled field by field. The round imports visible tasks with deterministic IDs scoped
+to the account. Unlinked local tasks, deletions, recurrence and alarms are excluded. It retains
+links on disconnect so reconnecting the same account can resume without duplicating rows. A
+remote or local edit that fails safe reconciliation stays intact and is counted for review.
+The current UI does not resolve field conflicts. All requests use Google APIs directly.
+
+The app does not yet synchronize Calendar events. Personal Keep accounts can use the existing
+sharing or copy flow. Supporting Google Tasks outside the default list, choosing conflicts
+in the UI, and testing consent and offline scheduling on registered devices remain open.
 
 ## Owner checks
 
-Follow GOOGLE_SYNC_SETUP.md for domain ownership and OAuth clients. Confirm current API quotas and consent scopes, verify the signing fingerprint, register testers and test revocation. Review privacy disclosures, demo video and consent verification before external rollout. Do not enable automatic sync until multi-account, crash recovery, offline edits and real-device tests pass.
+Follow GOOGLE_SYNC_SETUP.md for domain ownership and OAuth clients. Confirm current API quotas and consent scopes, verify the signing fingerprint, register testers and test revocation. Review privacy disclosures, demo video and consent verification before external rollout. Keep the OAuth consent audience in Testing until account switching, offline edits and real-device tests pass.

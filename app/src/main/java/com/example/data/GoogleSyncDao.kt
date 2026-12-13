@@ -8,6 +8,12 @@ import androidx.room.Query
 /** Links and state of Google sync on this device (see [GoogleLink]). */
 @Dao
 interface GoogleSyncDao {
+    @Query("SELECT stateValue FROM google_sync_state WHERE stateKey = :key")
+    fun observe(key: String): kotlinx.coroutines.flow.Flow<String?>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM sync_tombstones WHERE syncId = :id)")
+    suspend fun isDeleted(id: String): Boolean
+
     @Query("SELECT * FROM google_links WHERE service = :service")
     suspend fun links(service: String): List<GoogleLink>
 
@@ -34,8 +40,7 @@ interface GoogleSyncDao {
 
     /**
      * Forgets every link and cursor. Required whenever the local rows are wiped (account switch,
-     * sign-out) or the Google account is disconnected: a link without its row would otherwise
-     * read as "deleted in GMTask" and delete the item in Google.
+     * sign-out). Links are retained on a Google-only disconnect so a reconnect can resume safely.
      */
     @Query("DELETE FROM google_links")
     suspend fun clearLinks()
