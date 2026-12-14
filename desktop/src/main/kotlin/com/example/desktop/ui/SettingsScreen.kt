@@ -100,6 +100,9 @@ fun SettingsScreen(state: AppState) {
                     SettingsPage.DATA -> {
                         DataCard(state)
                         ShortcutCard()
+                        SectionCard("نسخهٔ برنامه") {
+                            com.example.ui.designsystem.ReleasePanel(System.getProperty("gmtask.version", "2.0.0"), windows = true)
+                        }
                     }
                 }
             }

@@ -224,6 +224,15 @@ jobs:
               if (-not $app.WaitForExit(5000)) { $app.Kill() }
             }
           }
+      - name: Verify silent MSI install and removal on the clean runner
+        shell: pwsh
+        run: |
+          $msi = (Resolve-Path "desktop/build/compose/binaries/main/msi/*.msi").Path
+          foreach ($action in @("/i", "/x")) {
+            $proc = Start-Process msiexec.exe -ArgumentList "$action `"$msi`" /qn /norestart" -PassThru -Wait
+            if ($proc.ExitCode -ne 0) { throw "MSI $action failed with code $($proc.ExitCode)" }
+            Write-Host "MSI $action succeeded"
+          }
       - name: Portable zip
         if: always() && steps.package.outcome == 'success'
         shell: pwsh
