@@ -164,7 +164,7 @@ class UiScreenshotTest {
         capture("${mode}_settings_google_tasks")
         compose.onNodeWithText("داده‌ها").performClick()
         compose.onNodeWithText("مجوزهای نرم‌افزار").performScrollTo().performClick()
-        compose.waitUntil(timeoutMs) { compose.onAllNodes(hasText("GMTask-Android")).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(timeoutMs) { compose.onAllNodes(hasText("Runtime dependency inventory", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("بستن").performClick()
         instrumentation.runOnMainSync { compose.activity.onBackPressedDispatcher.onBackPressed() }
         settle()
