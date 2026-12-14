@@ -3,11 +3,18 @@
 set -euo pipefail
 pkg=com.aistudio.taskyar.fkwpqz
 signer=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n1)
-apk="$RUNNER_TEMP/optimized-qa.apk"
-"$signer" sign --ks "$HOME/.android/debug.keystore" --ks-key-alias androiddebugkey \
+[[ ${GITHUB_ACTIONS:-} == true && $(adb get-serialno) == emulator-* ]]
+work=$(mktemp -d "$RUNNER_TEMP/gmtask.XXXXXX")
+trap 'rm -rf "$work"' EXIT
+apk="$work/optimized-qa.apk"
+keytool -genkeypair -keystore "$work/qa.p12" -storepass android -keypass android \
+  -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Ephemeral CI"
+"$signer" sign --ks "$work/qa.p12" --ks-key-alias androiddebugkey \
   --ks-pass pass:android --key-pass pass:android --out "$apk" app/build/outputs/apk/release/app-release-unsigned.apk
 "$signer" verify "$apk"
-adb install -r "$apk"
+# Only the disposable emulator may still have the instrumentation build.
+if adb shell pm path "$pkg" | grep -q '^package:'; then adb uninstall "$pkg"; fi
+adb install "$apk"
 if (( $(adb shell getprop ro.build.version.sdk | tr -d '\r') >= 33 )); then
   adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
 fi
