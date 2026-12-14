@@ -3,6 +3,7 @@
 set -euo pipefail
 pkg=com.aistudio.taskyar.fkwpqz
 signer=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n1)
+timeout 90 adb wait-for-device
 [[ ${GITHUB_ACTIONS:-} == true && $(adb get-serialno) == emulator-* ]]
 work=$(mktemp -d "$RUNNER_TEMP/gmtask.XXXXXX")
 trap 'rm -rf "$work"' EXIT
@@ -18,7 +19,7 @@ adb install "$apk"
 if (( $(adb shell getprop ro.build.version.sdk | tr -d '\r') >= 33 )); then
   adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
 fi
-adb logcat -c
+# Inspect the whole crash buffer on this fresh emulator. API 26 can reject log clearing.
 for i in 1 2 3; do
   adb shell am force-stop "$pkg"
   result=$(adb shell am start -W -n "$pkg/com.example.MainActivity" | tr -d '\r')
