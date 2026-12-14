@@ -98,4 +98,4 @@ net.java.dev.jna:jna-platform:5.15.0
 net.java.dev.jna:jna:5.15.0
 
 Public Domain
-org.json:json:20240303
+org.json:json:20260719
