@@ -91,6 +91,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - uses: gradle/actions/setup-gradle@v4
       - run: npm ci --no-audit --no-fund
       - run: npm test
       # The desktop app's REST sync against the Auth + Firestore emulators with the same rules:
