@@ -115,6 +115,21 @@ fun NotesScreen(state: AppState) {
                                 state.io { state.store.setSetting("ui.noteSort", order.name) }
                             })
                         }
+                        DropdownMenuItem(enabled = editing == null,
+                            text = { Text("ورود متن یا فهرست Keep از Takeout (JSON)") },
+                            onClick = {
+                                sortOpen = false
+                                chooseFile("Google Keep", java.awt.FileDialog.LOAD, "*.json")?.let { file ->
+                                    state.io {
+                                        try {
+                                            val draft = file.inputStream().use { com.example.googlesync.KeepTransfer.draft(it) }
+                                            if (editing == null) editing = draft
+                                        } catch (_: Exception) {
+                                            state.notify("فایل JSON یک یادداشت متنی یا فهرست Keep را انتخاب کنید.")
+                                        }
+                                    }
+                                }
+                            })
                         if (notes.isNotEmpty()) {
                             HorizontalDivider()
                             DropdownMenuItem(text = { Text(fa("کپی همه یادداشت‌ها (${notes.size})")) }, onClick = {
@@ -289,6 +304,7 @@ private fun NoteEditor(
     // The stored colour is kept as is; the editor no longer offers colours.
     val color = note.tagColorHex
     var date by remember(note.id, note.syncId) { mutableStateOf(JalaliDate.parse(note.dateJalali) ?: JalaliCalendar.now()) }
+    fun currentDraft() = note.copy(title = title.trim(), content = content.trim(), tags = Tags.format(Tags.parse(tags)), dateJalali = date.formatNumeric(false))
     fun save() {
         if (content.isBlank() && title.isBlank()) return
         val t = title.trim(); val c = content.trim(); val g = Tags.format(Tags.parse(tags)); val col = color; val d = date.formatNumeric(false)
@@ -305,7 +321,6 @@ private fun NoteEditor(
         Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(if (note.id == 0L) "یادداشت جدید" else "ویرایش یادداشت", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                fun currentDraft() = note.copy(title = title.trim(), content = content.trim(), tags = Tags.format(Tags.parse(tags)), dateJalali = date.formatNumeric(false))
                 if (note.id != 0L) {
                     IconButton(onClick = onToTasks) { Icon(Icons.Outlined.AddTask, contentDescription = "تبدیل به وظیفه") }
                     IconButton(onClick = { clipboard.setText(AnnotatedString(NoteTools.shareText(currentDraft()))) }) {
@@ -320,6 +335,17 @@ private fun NoteEditor(
                 IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, contentDescription = "بستن (Esc)") }
             }
             Spacer(Modifier.height(16.dp))
+            var keepHint by remember(note.syncId) { mutableStateOf("") }
+            TextButton(enabled = title.isNotBlank() || content.isNotBlank(), onClick = {
+                clipboard.setText(AnnotatedString(NoteTools.shareText(currentDraft())))
+                keepHint = "متن کپی شد. در Keep یک یادداشت بسازید و متن را بچسبانید."
+                try {
+                    java.awt.Desktop.getDesktop().browse(java.net.URI("https://keep.google.com/"))
+                } catch (_: Exception) {
+                    keepHint = "متن کپی شد. keep.google.com را در مرورگر باز کنید."
+                }
+            }) { Text("کپی و باز کردن Google Keep") }
+            if (keepHint.isNotEmpty()) Text(keepHint, style = MaterialTheme.typography.bodySmall)
             OutlinedTextField(title, { title = it }, label = { Text("عنوان") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             if (content.isBlank()) {
                 Spacer(Modifier.height(8.dp))
