@@ -223,8 +223,12 @@ jobs:
             Start-Sleep -Seconds 10
             $app.Refresh()
             if ($app.HasExited) { throw "GMTask exited after layout" }
-            $memory = [math]::Round($app.WorkingSet64 / 1MB, 1)
-            Write-Host "GMTask performance: layout and SQLite ${startup}ms, working set after 10s ${memory}MiB"
+            # A packaged JVM may run as a child of the native launcher.
+            $children = Get-CimInstance Win32_Process -Filter "ParentProcessId = $($app.Id)"
+            $bytes = $app.WorkingSet64
+            foreach ($child in $children) { $bytes += [long]$child.WorkingSetSize }
+            $memory = [math]::Round($bytes / 1MB, 1)
+            Write-Host "GMTask performance: layout and SQLite ${startup}ms, launcher + children working sets after 10s ${memory}MiB"
             Write-Host "Packaged GMTask launched, laid out the UI and initialized an isolated database."
           } finally {
             if (-not $app.HasExited) {
