@@ -222,7 +222,11 @@ class MainActivity : FragmentActivity() {
             }
 
             LaunchedEffect(isLocked) {
-                if (isLocked) triggerAuthentication()
+                // Before Android 11, AndroidX can start a separate credential activity.
+                // Keep the lock screen in front until the user explicitly taps Unlock.
+                if (isLocked && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                    triggerAuthentication()
+                }
             }
 
             // Every number on screen is formatted through PersianText; switching the digit style

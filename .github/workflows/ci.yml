@@ -224,6 +224,15 @@ jobs:
               if (-not $app.WaitForExit(5000)) { $app.Kill() }
             }
           }
+      - name: Verify silent MSI install and removal on the clean runner
+        shell: pwsh
+        run: |
+          $msi = (Resolve-Path "desktop/build/compose/binaries/main/msi/*.msi").Path
+          foreach ($action in @("/i", "/x")) {
+            $proc = Start-Process msiexec.exe -ArgumentList "$action `"$msi`" /qn /norestart" -PassThru -Wait
+            if ($proc.ExitCode -ne 0) { throw "MSI $action failed with code $($proc.ExitCode)" }
+            Write-Host "MSI $action succeeded"
+          }
       - name: Portable zip
         if: always() && steps.package.outcome == 'success'
         shell: pwsh
@@ -241,11 +250,11 @@ jobs:
             GMTask-windows-portable.zip
 
   instrumented:
-    # Run the wider compatibility matrix on demand to limit hosted runner usage.
+    # Run the full matrix on public release PRs and manual validation runs.
     strategy:
       fail-fast: false
       matrix:
-        api: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '[26,30,34,35]' || '[34]') }}
+        api: ${{ fromJSON((github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'qa/public-')) && '[26,30,34,35]' || '[34]') }}
     # Runs every instrumented test (Room migrations, repository, sign-out wipe) and the app smoke
     # test (launch, every screen, create task/note through the UI) on a real Android emulator.
     runs-on: ubuntu-latest

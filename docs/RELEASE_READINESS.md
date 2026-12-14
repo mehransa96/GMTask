@@ -1,3 +1,5 @@
+**Historical checkpoints.** Use [the 2.0 release audit](RELEASE_AUDIT.md) for current status.
+
 # Release readiness
 
 Classification: **Verified** (evidence exists) · **Limitation** (known, non-blocking) ·

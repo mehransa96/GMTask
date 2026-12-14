@@ -276,6 +276,7 @@ fun SettingsView(
 
                             WidgetInfoSection()
                             AboutSection()
+                            com.example.ui.designsystem.ReleasePanel(com.example.BuildConfig.VERSION_NAME, windows = false)
                             Text(
                                 "گزارش این نشست فقط نسخهٔ برنامه، نسخهٔ اندروید و کد رویدادها را دارد. متن یادداشت‌ها و اطلاعات حساب در آن نیست.",
                                 style = MaterialTheme.typography.bodySmall,

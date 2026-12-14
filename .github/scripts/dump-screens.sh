@@ -4,6 +4,7 @@
 set -u
 DIR=/data/local/tmp/gmtask-screens
 for f in $(adb shell ls "$DIR" 2>/dev/null | tr -d '\r'); do
+  [[ "$f" == *.jpg ]] || continue
   echo "=====SCREEN $f====="
   adb exec-out cat "$DIR/$f" | base64 -w0
   echo

@@ -1,3 +1,27 @@
+# GMTask 2.0.0 public release review
+
+**Publication hold.** The previous public Windows release remains [1.13.0](https://github.com/mehransa96/GMTask/releases/tag/v1.13.0).
+The candidate uses Android version code 20, the same application ID, Room schema 9 and the existing Windows upgrade UUID.
+[PR 44](https://github.com/mehransa96/GMTask/pull/44) tracks validation. Check the [candidate checks](https://github.com/mehransa96/GMTask/pull/44/checks) before tagging. A workflow dispatch includes API 26, 30, 34 and 35. Public release PRs from qa/public-* run this same matrix. Other PRs cover API 34.
+
+| Area | Evidence and limits |
+|---|---|
+| Local checks | 254 Android unit tests passed. Lint reported 0 errors and 158 warnings, including 84 unused resources, 22 typography findings, five notification image descriptions, four RTL padding findings and three context lifetime warnings. Desktop JVM on Linux passed 124 tests and skipped four environment-dependent cases. See Windows and Firebase jobs for platform-specific results. |
+| Data retention | The old destructive fallback was replaced by additive upgrades for compatible taskyar_db databases. Schema 1 is reconstructed from 87ec10f. Schema 2 is a partial-note fixture. The separate taskyar_database from 7ebf7e5 is untouched and has no automatic importer. Unsupported shapes can fail to open. Retain backups. |
+| App lock | The initial API 26 test found PIN authentication unavailable. AndroidX now uses the device credential with the supported biometric class on each OS. On Android 8–10, tap Unlock to open the system credential activity so the lock UI remains visible on launch and recreation. Validate actual authentication, cancellation and relocking with a physical device. |
+| Updates | Settings → Data checks the public GitHub API only when tapped. Tests cover platform assets, draft releases, malformed tags, ordering and incomplete uploads. No download or installation occurs. |
+| Dependencies | On 2026-12-14 OSV matched four Maven coordinates. Updated Guava, protobuf-javalite, Ktor and JSON-java. The revised inventory returned zero matches across 306 coordinates via `python3 tools/check-advisories.py`. The tool submits public package coordinates only. Review runtime classpaths on upgrades and refresh both license inventories. Native DLLs, optional model downloads and external tools need separate review. |
+| Distribution | The Windows runner tests the portable UI and database and silently installs and removes the MSI. Validate interactive EXE installation, upgrade, Explorer integration, microphone and Narrator separately. [Store assets and Data safety review](STORE_LISTING.md) include a bilingual draft and original-size screenshot collection in API 34/35 CI artifacts. |
+
+## Owner and engineering gates
+
+1. Follow [signing and migration](RELEASE_SIGNING.md). Validate existing installs with backups before selecting a replacement identity. Do not distribute any QA-signed or unsigned artifact.
+2. Confirm the Google project, clients, consent, OAuth verification and [manual device tests](QA_TEST_PLAN.md). Tasks is opt-in for the default list. Calendar still lacks the end-to-end sync flow. Consumer Keep uses sharing or copy.
+3. Confirm the applicable Play target SDK, privacy policy deployment, deletion and retention flows and Data safety answers for the exact build. Check the notices against the final dependency graph.
+4. Complete accessibility, real-device timing, reminder and Windows upgrade checks. Shared coverage, detekt and ktlint targets remain unverified. Review lint warnings. Run the full matrix on any changed application code before signing.
+
+---
+
 # GMTask pre-release checkpoint · 2026-12-13
 
 ## QA branch update

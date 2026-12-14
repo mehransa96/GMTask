@@ -34,8 +34,8 @@ android {
         applicationId = "com.aistudio.taskyar.fkwpqz"
         minSdk = 26
         targetSdk = 35
-        versionCode = 19
-        versionName = "1.13.0"
+        versionCode = 20
+        versionName = "2.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -84,6 +84,7 @@ android {
         unitTests.isReturnDefaultValues = true
     }
     sourceSets {
+        getByName("main").resources.srcDir("../licenses")
         // Lets MigrationTestHelper read the exported Room schemas.
         getByName("androidTest").assets.srcDir("$projectDir/schemas")
     }
@@ -124,6 +125,11 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
 
     implementation(libs.google.generativeai)
+    implementation(platform("io.ktor:ktor-bom:2.3.13"))
+    constraints {
+        implementation("com.google.guava:guava:33.7.2-android")
+        implementation("com.google.protobuf:protobuf-javalite:3.25.8")
+    }
 
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.firestore)

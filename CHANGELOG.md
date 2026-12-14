@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.0 — in validation, unpublished
+
+- Update Guava, Protobuf Lite, Ktor and JSON-java after OSV review.
+- Accept the system screen lock through AndroidX on Android 8–10 and retain strong biometric or device credential authentication on newer releases.
+- Include offline library and model notices and preserve original-resolution Android screenshots for store review.
+- Preserve legacy taskyar_db data during compatible schema 1 and 2 upgrades. Unsupported shapes roll back.
+- Check for platform-specific stable releases from Settings on request. No automatic download or installation.
+- Exercise silent MSI installation and removal alongside packaged Windows startup in CI.
+
 ## 1.13.0 — 2026-12-14
 
 - Added 12 built-in themes across Neumorphism, Glassmorphism, Claymorphism and Spatial UI, with previews and light, dark and system modes.
