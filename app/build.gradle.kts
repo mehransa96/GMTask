@@ -125,6 +125,11 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
 
     implementation(libs.google.generativeai)
+    implementation(platform("io.ktor:ktor-bom:2.3.13"))
+    constraints {
+        implementation("com.google.guava:guava:33.7.2-android")
+        implementation("com.google.protobuf:protobuf-javalite:3.25.8")
+    }
 
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.firestore)
