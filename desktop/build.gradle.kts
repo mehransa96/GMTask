@@ -63,6 +63,7 @@ val sherpaOnnxSha256 = mapOf(
 
 sourceSets {
     main {
+        resources.srcDir("../licenses")
         kotlin {
             srcDir("../app/src/main/java")
             include(sharedFromAndroid)

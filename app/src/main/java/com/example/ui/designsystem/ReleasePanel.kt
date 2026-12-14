@@ -1,6 +1,11 @@
 package com.example.ui.designsystem
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalUriHandler
@@ -16,7 +21,7 @@ fun ReleasePanel(version: String, windows: Boolean) {
     var message by remember { mutableStateOf("") }
     var update by remember { mutableStateOf<String?>(null) }
     Column {
-        Text("نسخهٔ نصب‌شده  ⁦" + PersianText.toPersianDigits(version) + "⁩")
+        Text("نسخهٔ نصب‌شده  \u2066" + PersianText.toPersianDigits(version) + "\u2069")
         OutlinedButton(enabled = !checking, onClick = {
             checking = true
             message = ""
@@ -44,5 +49,38 @@ fun ReleasePanel(version: String, windows: Boolean) {
             }) { Text("مشاهدهٔ نسخهٔ " + PersianText.toPersianDigits(tag.drop(1))) }
         }
         if (message.isNotEmpty()) Text(message, style = MaterialTheme.typography.bodySmall)
+        LicenseDialog(windows)
     }
+}
+
+private object Notices {
+    fun read(name: String): List<String> =
+        Notices::class.java.getResourceAsStream("/$name.txt")?.bufferedReader()?.use { it.readLines() }
+            ?: listOf("دسترسی به فایل مجوز ممکن نشد.")
+}
+
+@Composable
+private fun LicenseDialog(windows: Boolean) {
+    var show by remember { mutableStateOf(false) }
+    TextButton(onClick = { show = true }) { Text("مجوزهای نرم‌افزار") }
+    if (!show) return
+    val lines by produceState(emptyList<String>(), windows) {
+        value = withContext(Dispatchers.IO) {
+            val platform = if (windows) "Windows" else "Android"
+            listOf("GMTask-$platform", "Vazirmatn-OFL", "Glisse-MIT", "Apache-2.0")
+                .flatMap { listOf(it, "") + Notices.read(it) + "" }
+        }
+    }
+    AlertDialog(
+        onDismissRequest = { show = false },
+        title = { Text("کتابخانه‌ها و مجوزها") },
+        text = {
+            LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                items(lines) { line ->
+                    Text(line, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { show = false }) { Text("بستن") } }
+    )
 }

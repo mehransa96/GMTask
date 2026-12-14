@@ -84,6 +84,7 @@ android {
         unitTests.isReturnDefaultValues = true
     }
     sourceSets {
+        getByName("main").resources.srcDir("../licenses")
         // Lets MigrationTestHelper read the exported Room schemas.
         getByName("androidTest").assets.srcDir("$projectDir/schemas")
     }

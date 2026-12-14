@@ -115,6 +115,11 @@ class UiScreenshotTest {
         settle()
         val bitmap = compose.onAllNodes(isRoot())[0].captureToImage().asAndroidBitmap()
         assertTrue("$name rendered a blank screen", distinctColours(bitmap) > 8)
+        if (width == 432 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val full = ByteArrayOutputStream()
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, full)
+            store("store_$name.png", full.toByteArray())
+        }
         val scaled = Bitmap.createScaledBitmap(bitmap, width, bitmap.height * width / bitmap.width, true)
         val bytes = ByteArrayOutputStream().also { scaled.compress(Bitmap.CompressFormat.JPEG, 72, it) }.toByteArray()
         store("$name.jpg", bytes)
@@ -157,6 +162,10 @@ class UiScreenshotTest {
         compose.onNodeWithText("حساب‌ها").performClick()
         compose.onNodeWithText("اتصال حساب گوگل").performScrollTo().assertExists()
         capture("${mode}_settings_google_tasks")
+        compose.onNodeWithText("داده‌ها").performClick()
+        compose.onNodeWithText("مجوزهای نرم‌افزار").performScrollTo().performClick()
+        compose.waitUntil(timeoutMs) { compose.onAllNodes(hasText("GMTask-Android")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("بستن").performClick()
         instrumentation.runOnMainSync { compose.activity.onBackPressedDispatcher.onBackPressed() }
         settle()
     }
