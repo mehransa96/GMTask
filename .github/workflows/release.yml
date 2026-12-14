@@ -3,7 +3,8 @@ name: Release APK
 # Builds the release APK on GitHub's runners and attaches it to a GitHub Release.
 # Triggered by pushing a tag that starts with "v" (e.g. v.0.0.1), or manually.
 #
-# Release signing requires all four secrets documented in docs/RELEASE_SIGNING.md.
+# Release signing requires an approved certificate fingerprint and all four signing secrets.
+# See docs/RELEASE_SIGNING.md for the migration from the previously exposed certificate.
 # Optional GOOGLE_SERVICES_JSON: the Firebase project's google-services.json. When set, the APK
 # is built with cloud sync and the Windows app ships the same public project config, so both
 # sign in to the same project. Without it both builds run fully offline until configured.
@@ -12,6 +13,7 @@ on:
   push:
     tags:
       - "v*"
+      - "!v1.13.0" # This tag publishes Windows assets from the verified main CI run.
   workflow_dispatch:
     inputs:
       tag:
@@ -45,6 +47,22 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+
+      - name: Validate the release certificate policy
+        env:
+          EXPECTED_CERTIFICATE: ${{ vars.GMTASK_RELEASE_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          EXPECTED=$(printf '%s' "$EXPECTED_CERTIFICATE" | tr -d ':[:space:]' | tr 'a-f' 'A-F')
+          if [[ ! "$EXPECTED" =~ ^[0-9A-F]{64}$ ]]; then
+            echo "::error::Set GMTASK_RELEASE_CERT_SHA256 to the approved SHA-256 fingerprint. See docs/RELEASE_SIGNING.md."
+            exit 1
+          fi
+          if [[ "$EXPECTED" == "D77DD9AF640060F07393A46C9BC6A9CD1FDF24A0E40C40B4F9D592F1BD1270C9" ]]; then
+            echo "::error::The previous Android certificate was exposed and cannot be used for publication."
+            exit 1
+          fi
+          echo "EXPECTED_RELEASE_CERT_SHA256=$EXPECTED" >> "$GITHUB_ENV"
 
       - name: Restore release keystore
         env:
@@ -111,8 +129,8 @@ jobs:
           # Lines look like "Signer #1 certificate SHA-1 digest: 0a1b..."; keep only the hex.
           SHA1=$(echo "$CERTS" | grep -m1 'certificate SHA-1 digest' | sed 's/.*digest: *//' | tr -d ' ' | fmt)
           SHA256=$(echo "$CERTS" | grep -m1 'certificate SHA-256 digest' | sed 's/.*digest: *//' | tr -d ' ' | fmt)
-          # Preserve the existing install base. Key rotation requires an explicit migration.
-          if [[ "$SHA256" != "D7:7D:D9:AF:64:00:60:F0:73:93:A4:6C:9B:C6:A9:CD:1F:DF:24:A0:E4:0C:40:B4:F9:D5:92:F1:BD:12:70:C9" ]]; then
+          ACTUAL=$(printf '%s' "$SHA256" | tr -d ':')
+          if [[ "$ACTUAL" != "$EXPECTED_RELEASE_CERT_SHA256" ]]; then
             echo "::error::Unexpected release certificate. Check docs/RELEASE_SIGNING.md."
             exit 1
           fi

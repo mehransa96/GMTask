@@ -30,7 +30,7 @@ Classification: **Verified** (evidence exists) · **Limitation** (known, non-blo
 | Creator attribution | Owner decision | "Created by Mehran Sabzali" kept as branding (ADR-010) |
 | Versioning | Verified | versionCode 8 / 1.3.0, `CHANGELOG.md`; Windows package from the tag |
 | Product QA audit (both apps) | Done | `docs/QA_AUDIT_1.3.md`: 10 defects fixed with tests, 2 owner actions (signing key, Firebase config) |
-| Stable Android signing | Publication blocked | CI compares the APK certificate with 1.12.1. Resolve tracked signing material and history before public access. |
+| Stable Android signing | Publication blocked | CI requires an approved SHA-256 fingerprint and rejects the exposed 1.12.1 certificate. Verify the replacement signing and data migration path. |
 | Windows app | Verified (CI) | desktop tests + headless screenshots of every screen; MSI/EXE/portable built on `windows-2022` |
 | Android ↔ Windows sync | Verified (emulators) | `EmulatorSyncTest` with the real rules; live use needs the owner's Firebase project (`docs/FIREBASE_SETUP.md`) |
 | Windows installer signing | Limitation | installers are unsigned, so SmartScreen shows «Windows protected your PC» → More info → Run anyway |
