@@ -9,7 +9,7 @@ plugins {
 }
 
 group = "com.example"
-version = "1.2.0"
+version = (findProperty("appVersion") as String?) ?: "2.0.0"
 
 // Domain code shared with the Android app, compiled from its sources (one copy, no drift):
 // calendar, entities, recurrence, sync wire format and merge rules, backups, theme palettes.
@@ -45,6 +45,7 @@ val sharedFromAndroid = listOf(
     "com/example/util/TaskTimeInput.kt",
     "com/example/util/TodayClock.kt",
     "com/example/util/BoundedRead.kt",
+    "com/example/util/ReleaseCheck.kt",
     "com/example/ui/theme/Color.kt",
     "com/example/ui/theme/StatusColors.kt",
     "com/example/ui/theme/ThemePalettes.kt",
@@ -111,11 +112,12 @@ java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaV
 compose.desktop {
     application {
         mainClass = "com.example.desktop.MainKt"
+        jvmArgs += "-Dgmtask.version=${project.version}"
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe)
             packageName = "GMTask"
             // Release builds pass -PappVersion from the tag (MSI needs a plain MAJOR.MINOR.BUILD).
-            packageVersion = (findProperty("appVersion") as String?) ?: "1.13.0"
+            packageVersion = project.version.toString()
             description = "GMTask — Persian task manager"
             vendor = "Mehran Sabzali"
             // Modules the JRE image needs (JDBC for SQLite, HTTP client for sync).
