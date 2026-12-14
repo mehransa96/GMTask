@@ -49,7 +49,7 @@ fun ReleasePanel(version: String, windows: Boolean) {
             }) { Text("مشاهدهٔ نسخهٔ " + PersianText.toPersianDigits(tag.drop(1))) }
         }
         if (message.isNotEmpty()) Text(message, style = MaterialTheme.typography.bodySmall)
-        LicenseDialog(windows)
+        LicensePanel(windows)
     }
 }
 
@@ -60,9 +60,11 @@ private object Notices {
 }
 
 @Composable
-private fun LicenseDialog(windows: Boolean) {
+private fun LicensePanel(windows: Boolean) {
     var show by remember { mutableStateOf(false) }
-    TextButton(onClick = { show = true }) { Text("مجوزهای نرم‌افزار") }
+    TextButton(onClick = { show = !show }) {
+        Text(if (show) "بستن مجوزها" else "مجوزهای نرم‌افزار")
+    }
     if (!show) return
     val lines by produceState(emptyList<String>(), windows) {
         value = withContext(Dispatchers.IO) {
@@ -71,16 +73,12 @@ private fun LicenseDialog(windows: Boolean) {
                 .flatMap { listOf(it, "") + Notices.read(it) + "" }
         }
     }
-    AlertDialog(
-        onDismissRequest = { show = false },
-        title = { Text("کتابخانه‌ها و مجوزها") },
-        text = {
-            LazyColumn(Modifier.heightIn(max = 420.dp)) {
-                items(lines) { line ->
-                    Text(line, style = MaterialTheme.typography.bodySmall)
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = { show = false }) { Text("بستن") } }
-    )
+    // Keep the notices in the existing settings window. A second native surface
+    // stalled Android 9 software rendering when opening the former dialog.
+    Text("کتابخانه‌ها و مجوزها", style = MaterialTheme.typography.titleSmall)
+    LazyColumn(Modifier.heightIn(max = 340.dp)) {
+        items(lines) { line ->
+            Text(line, style = MaterialTheme.typography.bodySmall)
+        }
+    }
 }

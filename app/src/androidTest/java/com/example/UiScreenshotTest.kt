@@ -165,7 +165,7 @@ class UiScreenshotTest {
         compose.onNodeWithText("داده‌ها").performClick()
         compose.onNodeWithText("مجوزهای نرم‌افزار").performScrollTo().performClick()
         compose.waitUntil(timeoutMs) { compose.onAllNodes(hasText("Runtime dependency inventory", substring = true)).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("بستن").performClick()
+        compose.onNodeWithText("بستن مجوزها").performScrollTo().performClick()
         instrumentation.runOnMainSync { compose.activity.onBackPressedDispatcher.onBackPressed() }
         settle()
     }
