@@ -92,7 +92,38 @@ abstract class AppDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) = MigrationSql.V8_TO_V9.forEach(db::execSQL)
         }
 
-        val ALL_MIGRATIONS = arrayOf(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+        // taskyar_db at 87ec10f had the v3 task fields and four note fields.
+        // Accept intermediate shapes additively. Room validates the final schema in the
+        // upgrade transaction, so an unknown layout rolls back without clearing any rows.
+        private val legacyAiTables = listOf(
+            "CREATE TABLE IF NOT EXISTS `ai_chat_messages` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`messageId` TEXT NOT NULL, `role` TEXT NOT NULL, `content` TEXT NOT NULL, `timestamp` INTEGER NOT NULL, " +
+                "`providerName` TEXT NOT NULL, `modelName` TEXT NOT NULL, `suggestedTaskJson` TEXT, `isTaskSaved` INTEGER NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS `ai_user_memories` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`memoryKey` TEXT NOT NULL, `titleFa` TEXT NOT NULL, `content` TEXT NOT NULL, `category` TEXT NOT NULL, " +
+                "`updatedAt` INTEGER NOT NULL)"
+        )
+
+        private fun legacyMigration(version: Int) = object : Migration(version, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                val columns = db.query("PRAGMA table_info(daily_notes)").use { cursor ->
+                    val name = cursor.getColumnIndexOrThrow("name")
+                    buildSet { while (cursor.moveToNext()) add(cursor.getString(name)) }
+                }
+                check(columns.containsAll(listOf("id", "dateJalali", "content", "updatedAt")))
+                for ((column, value) in mapOf("title" to "", "tags" to "", "tagColorHex" to "#3B82F6")) {
+                    if (column !in columns) {
+                        db.execSQL("ALTER TABLE daily_notes ADD COLUMN $column TEXT NOT NULL DEFAULT '$value'")
+                    }
+                }
+                legacyAiTables.forEach(db::execSQL)
+            }
+        }
+
+        val ALL_MIGRATIONS = arrayOf<Migration>(
+            legacyMigration(1), legacyMigration(2),
+            MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9
+        )
 
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
@@ -101,10 +132,6 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     DATABASE_NAME
                 ).addMigrations(*ALL_MIGRATIONS)
-                    // Schemas 1 and 2 predate any published migration path and were never exported,
-                    // so they cannot be migrated faithfully. Every later version has an explicit
-                    // migration; a missing one must fail loudly instead of wiping user data.
-                    .fallbackToDestructiveMigrationFrom(1, 2)
                     .build()
                     .also { INSTANCE = it }
             }

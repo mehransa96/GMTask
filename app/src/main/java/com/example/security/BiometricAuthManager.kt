@@ -15,14 +15,21 @@ enum class BiometricCapability {
 
 class BiometricAuthManager(private val context: Context) {
 
+    // AndroidX supports WEAK + device credential before API 30. STRONG + credential
+    // is supported from API 30. Use the same policy for availability and the prompt.
+    private val authenticators: Int
+        get() {
+            val biometric = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                BiometricManager.Authenticators.BIOMETRIC_STRONG
+            } else {
+                BiometricManager.Authenticators.BIOMETRIC_WEAK
+            }
+            return biometric or BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        }
+
     fun checkCapability(): BiometricCapability {
         return try {
             val biometricManager = BiometricManager.from(context)
-            val authenticators = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
-            } else {
-                BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.BIOMETRIC_STRONG
-            }
             when (biometricManager.canAuthenticate(authenticators)) {
                 BiometricManager.BIOMETRIC_SUCCESS -> BiometricCapability.AVAILABLE
                 BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> BiometricCapability.NONE_ENROLLED
@@ -46,12 +53,7 @@ class BiometricAuthManager(private val context: Context) {
                 .setTitle(title)
                 .setSubtitle(subtitle)
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                builder.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL)
-            } else {
-                builder.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.BIOMETRIC_STRONG)
-                builder.setNegativeButtonText("انصراف")
-            }
+            builder.setAllowedAuthenticators(authenticators)
 
             val promptInfo = builder.build()
 
