@@ -40,16 +40,54 @@ class MigrationTest {
         context.deleteDatabase(dbName)
     }
 
-    private fun createV5Database(seed: (SupportSQLiteDatabase) -> Unit) {
+    private fun createDatabase(version: Int = 5, schema: List<String> = V5_SCHEMA, seed: (SupportSQLiteDatabase) -> Unit) {
         val config = SupportSQLiteOpenHelper.Configuration.builder(context)
             .name(dbName)
-            .callback(object : SupportSQLiteOpenHelper.Callback(5) {
-                override fun onCreate(db: SupportSQLiteDatabase) = V5_SCHEMA.forEach(db::execSQL)
+            .callback(object : SupportSQLiteOpenHelper.Callback(version) {
+                override fun onCreate(db: SupportSQLiteDatabase) = schema.forEach(db::execSQL)
                 override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
             })
             .build()
         FrameworkSQLiteOpenHelperFactory().create(config).use { helper ->
             seed(helper.writableDatabase)
+        }
+    }
+
+    @Test fun upgradeOriginalTaskyarDatabase() = upgradeLegacy(1)
+    @Test fun upgradePartialNoteSchemaPreservesTitle() = upgradeLegacy(2)
+
+    private fun upgradeLegacy(version: Int) {
+        val schema = listOf(
+            "CREATE TABLE IF NOT EXISTS `tasks` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, " +
+                "`description` TEXT NOT NULL, `category` TEXT NOT NULL, `priority` TEXT NOT NULL, " +
+                "`dueDateJalali` TEXT NOT NULL, `dueTime` TEXT, `isCompleted` INTEGER NOT NULL, `completedTimestamp` INTEGER, " +
+                "`hasAlarm` INTEGER NOT NULL, `recurrence` TEXT NOT NULL, `parentRecurringTaskId` INTEGER, `createdAt` INTEGER NOT NULL)",
+            "CREATE TABLE daily_notes (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "dateJalali TEXT NOT NULL, content TEXT NOT NULL, updatedAt INTEGER NOT NULL)"
+        )
+        createDatabase(version, schema) { db ->
+            db.execSQL("INSERT INTO tasks VALUES (7,'جلسه','','کاری','HIGH','1403/07/01',NULL,0,NULL,1,'NONE',NULL,123)")
+            db.execSQL("INSERT INTO daily_notes VALUES (8,'1403/07/01','یادداشت',456)")
+            if (version == 2) db.execSQL("ALTER TABLE daily_notes ADD COLUMN title TEXT NOT NULL DEFAULT 'ایده'")
+        }
+        val room = Room.databaseBuilder(context, AppDatabase::class.java, dbName)
+            .addMigrations(*AppDatabase.ALL_MIGRATIONS).build()
+        try {
+            val db = room.openHelper.writableDatabase
+            db.query("SELECT title, syncId FROM tasks WHERE id=7").use {
+                assertTrue(it.moveToFirst())
+                assertEquals("جلسه", it.getString(0))
+                assertTrue(it.getString(1).isNotBlank())
+            }
+            db.query("SELECT title, content, updatedAt, syncId FROM daily_notes WHERE id=8").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(if (version == 2) "ایده" else "", it.getString(0))
+                assertEquals("یادداشت", it.getString(1))
+                assertEquals(456L, it.getLong(2))
+                assertTrue(it.getString(3).isNotBlank())
+            }
+        } finally {
+            room.close()
         }
     }
 
@@ -66,7 +104,7 @@ class MigrationTest {
 
     @Test
     fun migrate5To6KeepsEveryRowAndAssignsDeterministicSyncIds() = runBlocking {
-        createV5Database { db ->
+        createDatabase { db ->
             insertTask(db, 1, "جلسه هفتگی", "1403/07/01")
             insertTask(db, 2, "جلسه هفتگی", "1403/07/08", parent = 1)
             insertTask(db, 3, "خرید", "1403/07/02")
