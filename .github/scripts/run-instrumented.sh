@@ -5,4 +5,8 @@ rc=$?
 bash .github/scripts/dump-screens.sh
 mkdir -p app/build/qa-screens
 adb pull /data/local/tmp/gmtask-screens/. app/build/qa-screens/ || true
+if [[ $rc == 0 && "${GITHUB_ACTIONS:-}" == true ]]; then
+  set -o pipefail
+  bash .github/scripts/measure-android.sh | tee app/build/qa-screens/performance.txt || exit 1
+fi
 exit $rc

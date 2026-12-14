@@ -201,6 +201,7 @@ jobs:
           $launcher = (Resolve-Path "desktop/build/compose/binaries/main/app/GMTask/GMTask.exe").Path
           $db = Join-Path $env:GMTASK_DATA_DIR "gmtask.db"
           $ui = Join-Path $env:GMTASK_DATA_DIR "ui-ready"
+          $timer = [Diagnostics.Stopwatch]::StartNew()
           $app = Start-Process -FilePath $launcher -WorkingDirectory (Split-Path $launcher) -PassThru
           try {
             $deadline = [DateTime]::UtcNow.AddSeconds(120)
@@ -212,11 +213,17 @@ jobs:
                 $ready = $true
                 break
               }
-              Start-Sleep -Seconds 1
+              Start-Sleep -Milliseconds 100
             }
             if (-not $ready) {
               throw "Startup timed out. Database: $(Test-Path $db). Compose layout: $(Test-Path $ui). Window title: '$($app.MainWindowTitle)'."
             }
+            $startup = $timer.ElapsedMilliseconds
+            Start-Sleep -Seconds 10
+            $app.Refresh()
+            if ($app.HasExited) { throw "GMTask exited after layout" }
+            $memory = [math]::Round($app.WorkingSet64 / 1MB, 1)
+            Write-Host "GMTask performance: layout and SQLite ${startup}ms, working set after 10s ${memory}MiB"
             Write-Host "Packaged GMTask launched, laid out the UI and initialized an isolated database."
           } finally {
             if (-not $app.HasExited) {
@@ -279,7 +286,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Build test APKs
-        run: ./gradlew --no-daemon --stacktrace :app:assembleDebug :app:assembleDebugAndroidTest
+        run: ./gradlew --no-daemon --stacktrace -Dorg.gradle.jvmargs=-Xmx4g --max-workers=3 :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease
       - name: Instrumented tests on emulator (API ${{ matrix.api }})
         uses: reactivecircus/android-emulator-runner@v2
         with:
