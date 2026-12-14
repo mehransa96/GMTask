@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Add optional primary-calendar synchronization, offline drafts, conditional title edits and explicit conflict handling.
+- Preview individual Keep Takeout JSON notes and checklists before saving. Send a copy on Android or open Keep with clipboard text on desktop.
+- Measure optimized Android launches, memory and Windows packaged startup in CI.
+
 ## 2.0.0 — in validation, unpublished
 
 - Update Guava, Protobuf Lite, Ktor and JSON-java after OSV review.
