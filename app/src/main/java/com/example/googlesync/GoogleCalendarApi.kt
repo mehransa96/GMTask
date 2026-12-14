@@ -49,6 +49,31 @@ class GoogleCalendarApi(private val http: GoogleHttp, private val accessToken: (
         }
     }
 
+    fun window(start: java.time.Instant, end: java.time.Instant): List<JSONObject> {
+        require(start < end)
+        val events = mutableListOf<JSONObject>()
+        val seen = mutableSetOf<String>()
+        var page: String? = null
+        do {
+            val url = endpoint("primary") + "?singleEvents=true&showDeleted=false&maxResults=250" +
+                "&timeMin=" + enc(start.toString()) + "&timeMax=" + enc(end.toString()) +
+                "&fields=" + enc("nextPageToken,items(id,summary,etag,status,start,end,organizer(self),recurringEventId,eventType,locked,attendees(self),attendeesOmitted)") +
+                (page?.let { "&pageToken=" + enc(it) } ?: "")
+            val json = JSONObject(request("GET", url))
+            if (json.has("items")) json.getJSONArray("items").let { items ->
+                for (i in 0 until items.length()) {
+                    val event = items.getJSONObject(i)
+                    if (event.optString("status") != "cancelled") events.add(event)
+                }
+            }
+            page = json.nextPage()
+            if (events.size > 3000 || (page != null && (!seen.add(page) || seen.size > 20))) {
+                throw IOException("Calendar window incomplete")
+            }
+        } while (page != null)
+        return events
+    }
+
     fun insert(calendar: String, event: JSONObject): JSONObject =
         JSONObject(request("POST", endpoint(calendar), event.toString()))
 

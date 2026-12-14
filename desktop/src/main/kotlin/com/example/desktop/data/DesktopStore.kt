@@ -55,6 +55,13 @@ class DesktopStore(dbFile: File) : AutoCloseable {
     // Tasks
     // ---------------------------------------------------------------------------------------------
 
+    fun calendarSnapshot(key: String): String? =
+        query("SELECT stateValue FROM google_sync_state WHERE stateKey=?", key) { it.getString(1) }.singleOrNull()
+
+    fun saveCalendarSnapshot(key: String, raw: String) {
+        execute("INSERT OR REPLACE INTO google_sync_state(stateKey, stateValue) VALUES(?,?)", key, raw)
+    }
+
     fun googleTaskLink(syncId: String): GoogleLink? = query(
         "SELECT * FROM google_links WHERE service = ? AND localSyncId = ?", GoogleLink.SERVICE_TASKS, syncId
     ) { row ->

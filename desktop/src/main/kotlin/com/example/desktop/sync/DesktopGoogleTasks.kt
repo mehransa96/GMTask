@@ -5,6 +5,8 @@ import com.example.data.TaskEntity
 import com.example.desktop.data.DesktopRepository
 import com.example.desktop.data.DesktopStore
 import com.example.desktop.security.SecretStore
+import com.example.googlesync.CalendarBook
+import com.example.googlesync.CalendarRound
 import com.example.googlesync.GoogleOAuth
 import com.example.googlesync.GoogleScopes
 import com.example.googlesync.GoogleTaskRound
@@ -41,7 +43,10 @@ class DesktopGoogleTasks(
     private val repository: DesktopRepository,
     private val scope: CoroutineScope
 ) {
-    data class State(val email: String? = null, val status: String? = null, val busy: Boolean = false)
+    data class State(val email: String? = null, val status: String? = null, val busy: Boolean = false,
+                     val calendarKey: String? = null, val snapshot: String? = null) {
+        override fun toString() = "GoogleState(redacted)"
+    }
 
     private val secrets = SecretStore(store)
     private val clientId = System.getenv("GMTASK_GOOGLE_CLIENT_ID").orEmpty().trim()
@@ -65,18 +70,19 @@ class DesktopGoogleTasks(
         }
     }
 
-    fun connect() = launchAction {
+    fun connect(calendar: Boolean = false) = launchAction {
         val previous = session()
         val before = store.getSetting(GOOGLE_TASK_SESSION)
-        mutableState.value = State(previous?.getString("email"), "مجوز دسترسی را در مرورگر تأیید کنید.", busy = true)
+        val old = mutableState.value
+        mutableState.value = old.copy(status = "مجوز دسترسی را در مرورگر تأیید کنید.", busy = true)
         try {
-            val tokens = authorize()
-            check(GoogleScopes.TASKS in tokens.grantedScopes)
+            val tokens = authorize(calendar)
+            check(GoogleScopes.allows(tokens.grantedScopes, calendar))
             val round = GoogleTaskRound(UrlConnectionGoogleHttp(), tokens.accessToken)
             val account = round.account()
             check(previous == null || previous.getString("sub") == account.subject)
             val value = JSONObject().put("sub", account.subject).put("email", account.email)
-                .put("refresh", requireNotNull(tokens.refreshToken))
+                .put("calendar", calendar).put("refresh", requireNotNull(tokens.refreshToken))
             store.transaction {
                 check(getSetting(GOOGLE_TASK_SESSION) == before)
                 secrets.put(GOOGLE_TASK_SESSION, value.toString())
@@ -85,7 +91,27 @@ class DesktopGoogleTasks(
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            mutableState.value = State(previous?.getString("email"), "اتصال انجام نشد. مجوز حساب و تنظیمات OAuth را بررسی کنید.")
+            mutableState.value = old.copy(status = "اتصال انجام نشد. مجوز حساب و تنظیمات OAuth را بررسی کنید.")
+        }
+    }
+
+    fun editCalendar(key: String, before: String?, book: CalendarBook) = scope.launch(Dispatchers.IO) {
+        lock.withLock {
+            try {
+                val raw = book.encode()
+                store.transaction {
+                    val session = requireNotNull(session())
+                    check(session.optBoolean("calendar") && CalendarBook.key(session.getString("sub")) == key)
+                    check(calendarSnapshot(key) == before)
+                    saveCalendarSnapshot(key, raw)
+                }
+                mutableState.value = mutableState.value.copy(snapshot = raw)
+                synchronize()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                mutableState.value = mutableState.value.copy(status = "تقویم تغییر کرده است. دوباره بررسی کنید.")
+            }
         }
     }
 
@@ -117,7 +143,10 @@ class DesktopGoogleTasks(
             return
         }
         val email = session.getString("email")
-        mutableState.value = State(email, "در حال همگام‌سازی…", busy = true)
+        val subject = session.getString("sub")
+        val key = if (session.optBoolean("calendar")) CalendarBook.key(subject) else null
+        val before = key?.let(store::calendarSnapshot)
+        mutableState.value = State(email, "در حال همگام‌سازی…", true, key, before)
         try {
             val refresh = session.getString("refresh")
             val tokens = exchange(GoogleOAuth.refreshBody(clientId, clientSecret, refresh), refresh)
@@ -131,23 +160,35 @@ class DesktopGoogleTasks(
             val round = GoogleTaskRound(UrlConnectionGoogleHttp(), tokens.accessToken)
             val summary = round.run(session.getString("sub"), DesktopTasks(store, current))
             if (summary.added > 0 || summary.changed > 0) repository.onLocalChange()
-            mutableState.value = State(email, summary.message())
+            var message = summary.message()
+            if (key != null) {
+                val result = CalendarRound(UrlConnectionGoogleHttp(), tokens.accessToken).run(
+                    subject, CalendarBook.decode(before), { store.getSetting(GOOGLE_TASK_SESSION) == current })
+                val raw = result.encode()
+                store.transaction {
+                    check(getSetting(GOOGLE_TASK_SESSION) == current && calendarSnapshot(key) == before)
+                    saveCalendarSnapshot(key, raw)
+                }
+                mutableState.value = mutableState.value.copy(snapshot = raw)
+                message += " · تقویم: ${result.entries.size} رویداد، ${result.entries.count { it.conflict }} تعارض"
+            }
+            mutableState.value = mutableState.value.copy(status = message, busy = false)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            mutableState.value = State(email, "همگام‌سازی انجام نشد. اینترنت و مجوز حساب را بررسی کنید.")
+            mutableState.value = mutableState.value.copy(busy = false, status = "همگام‌سازی کامل نشد. اینترنت و مجوز حساب را بررسی کنید.")
         } finally {
             repository.reload()
         }
     }
 
-    private suspend fun authorize(): GoogleTokens {
+    private suspend fun authorize(calendar: Boolean): GoogleTokens {
         val pkce = Pkce.create()
         val state = Pkce.newState()
         ServerSocket(0, 8, InetAddress.getByName("127.0.0.1")).use { listener ->
             listener.soTimeout = 1_000
             val redirect = "http://127.0.0.1:${listener.localPort}/callback"
-            Desktop.getDesktop().browse(URI(GoogleOAuth.authorizationUrl(clientId, redirect, GoogleScopes.forTasks, pkce, state)))
+            Desktop.getDesktop().browse(URI(GoogleOAuth.authorizationUrl(clientId, redirect, GoogleScopes.sync(calendar), pkce, state)))
             val deadline = System.nanoTime() + 180_000_000_000L
             while (System.nanoTime() < deadline) {
                 coroutineContext.ensureActive()
