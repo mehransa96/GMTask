@@ -132,6 +132,23 @@ fun NotesView(
     var showAddNoteDialog by remember { mutableStateOf(false) }
     var editingNote by remember { mutableStateOf<NoteEntity?>(null) }
 
+    val importKeep = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) scope.launch {
+            try {
+                val draft = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    requireNotNull(context.contentResolver.openInputStream(uri)).use {
+                        com.example.googlesync.KeepTransfer.draft(it)
+                    }
+                }
+                if (editingNote == null && !showAddNoteDialog) editingNote = draft
+            } catch (_: Exception) {
+                snackbarHostState.showSnackbar("فایل JSON یک یادداشت متنی یا فهرست Keep را انتخاب کنید.")
+            }
+        }
+    }
+
     // Every tag in use with its count, most used first (lenient parsing, letter-variant aware).
     val tagCounts = remember(allNotes) { com.example.util.Tags.counts(allNotes.map { it.tags }) }
 
@@ -200,6 +217,13 @@ fun NotesView(
                                 modifier = Modifier.testTag("note_sort_${order.name.lowercase()}")
                             )
                         }
+                        DropdownMenuItem(
+                            text = { Text("ورود متن یا فهرست Keep از Takeout (JSON)") },
+                            onClick = {
+                                sortMenuOpen = false
+                                importKeep.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+                            }
+                        )
                         if (allNotes.isNotEmpty()) {
                             HorizontalDivider()
                             DropdownMenuItem(
@@ -424,7 +448,7 @@ fun NotesView(
             initialContent = note.content,
             initialTags = note.tags,
             initialColorHex = note.tagColorHex.ifBlank { "#3B82F6" },
-            dialogTitle = "ویرایش یادداشت",
+            dialogTitle = if (note.id == 0L) "بررسی یادداشت Keep" else "ویرایش یادداشت",
             onSave = { date, title, content, tags, colorHex ->
                 viewModel.saveNote(
                     note.copy(
