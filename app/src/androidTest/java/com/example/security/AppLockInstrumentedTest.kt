@@ -21,7 +21,7 @@ import org.junit.runner.RunWith
  * App lock on a device: while locked no app content is composed, the lock survives an activity
  * recreation (rotation), and with a 0-minute timeout the app locks again after going to the
  * background. The lock only applies when the device can authenticate, so the test sets a
- * temporary screen-lock PIN (a device credential, accepted on API 30+) and removes it afterwards;
+ * temporary screen-lock PIN (a device credential, supported through AndroidX) and removes it afterwards;
  * without one the app must stay usable instead of locking the user out.
  */
 @RunWith(AndroidJUnit4::class)
