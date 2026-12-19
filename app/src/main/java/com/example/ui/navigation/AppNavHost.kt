@@ -24,6 +24,7 @@ import com.example.data.TaskEntity
 import com.example.ui.AssistantViewModel
 import com.example.ui.CalendarViewModel
 import com.example.ui.MainTab
+import com.example.ui.designsystem.SettingsPage
 import com.example.ui.NotesViewModel
 import com.example.ui.SettingsViewModel
 import com.example.ui.TaskViewModel
@@ -72,7 +73,7 @@ fun AppNavHost(
                 viewModel = models.tasks,
                 onEditTask = onEditTask,
                 onAddNewTask = { onAddTask(null) },
-                onOpenSettings = { navController.navigate(AppRoute.SETTINGS) { launchSingleTop = true } },
+                onOpenSettings = { navController.navigate(PreferencesPage.ACCOUNT.route) { launchSingleTop = true } },
             )
         }
         composable(AppRoute.CALENDAR) {
@@ -88,8 +89,15 @@ fun AppNavHost(
             AiPlannerView(viewModel = models.tasks, assistantViewModel = models.assistant)
         }
         composable(AppRoute.REPORT) { WeeklyReportView(viewModel = models.tasks) }
-        composable(AppRoute.SETTINGS) {
-            SettingsView(viewModel = models.settings, onBack = { navController.popBackStack() })
+        PreferencesPage.entries.forEach { page ->
+            composable(page.route) {
+                val initial = when (page) {
+                    PreferencesPage.ACCOUNT -> SettingsPage.ACCOUNTS
+                    PreferencesPage.DATA -> SettingsPage.DATA
+                    PreferencesPage.ALL -> SettingsPage.APPEARANCE
+                }
+                SettingsView(viewModel = models.settings, onBack = { navController.popBackStack() }, initialPage = initial)
+            }
         }
     }
 }
@@ -99,6 +107,10 @@ fun AppNavHost(
  * from any tab returns to Tasks (as before), and each tab's state is saved and restored.
  */
 fun NavHostController.navigateToTab(tab: MainTab) {
+    if (currentDestination?.route == AppRoute.REPORT) {
+        popBackStack()
+        if (currentDestination?.route == tab.route) return
+    }
     navigate(tab.route) {
         popUpTo(graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true

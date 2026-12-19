@@ -90,10 +90,13 @@ private fun androidx.compose.foundation.layout.RowScope.TabItems(
     // On glass, unselected icons are drawn at the theme's inactive-icon opacity (76% light, 70%
     // dark); their labels stay fully opaque so the text keeps 4.5:1.
     val itemColors = NavigationBarItemDefaults.colors(
+        selectedIconColor = scheme.onPrimaryContainer,
+        selectedTextColor = scheme.primary,
+        indicatorColor = scheme.primaryContainer,
         unselectedIconColor = glass.inactiveIcon(scheme.onSurfaceVariant),
         unselectedTextColor = scheme.onSurfaceVariant
     )
-    MainTab.entries.forEach { tab ->
+    listOf(MainTab.TASKS, MainTab.CALENDAR, MainTab.NOTES, MainTab.AI_PLANNER).forEach { tab ->
         val isSelected = selectedTab == tab
         val iconScale by animateFloatAsState(
             targetValue = if (isSelected) 1.08f else 1.0f,
@@ -104,7 +107,8 @@ private fun androidx.compose.foundation.layout.RowScope.TabItems(
             colors = itemColors,
             selected = isSelected,
             onClick = {
-                if (!isSelected) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                if (isSelected) return@NavigationBarItem
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onSelectTab(tab)
             },
             icon = {
@@ -123,7 +127,7 @@ private fun androidx.compose.foundation.layout.RowScope.TabItems(
                                     },
                                     label = "badgeCounter"
                                 ) { count ->
-                                    Text(PersianText.toPersianDigits(count.toString()))
+                                    Text(PersianText.toPersianDigits(if (count > 99) "99+" else count.toString()))
                                 }
                             }
                         }

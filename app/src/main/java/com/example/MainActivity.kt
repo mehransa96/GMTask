@@ -251,100 +251,102 @@ class MainActivity : FragmentActivity() {
                             biometricCapability = biometricCap
                         )
                     } else {
-                        Scaffold(
-                            bottomBar = {
-                                MainBottomBar(
-                                    selectedTab = selectedTab,
-                                    todayPendingCount = todayPendingCount,
-                                    onSelectTab = navController::navigateToTab
-                                )
-                            },
-                            contentWindowInsets = WindowInsets.systemBars
-                        ) { innerPadding ->
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(innerPadding)
-                                    // Screens have their own Scaffolds/top bars; without this they
-                                    // padded for the status bar a second time (empty band on top).
-                                    .consumeWindowInsets(innerPadding)
-                            ) {
-                                AppNavHost(
-                                    navController = navController,
-                                    models = screenModels,
-                                    onEditTask = ::openEditor,
-                                    onAddTask = ::openAddTask,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-
-                                addTaskDate?.let { date ->
-                                    AddTaskBottomSheet(
-                                        initialDate = JalaliDate.parse(date) ?: JalaliCalendar.now(),
-                                        tagSuggestions = taskTagSuggestions,
-                                        onSave = { newTask ->
-                                            viewModel.saveTask(newTask)
-                                            addTaskDate = null
-                                        },
-                                        onDismiss = { addTaskDate = null }
+                        com.example.ui.navigation.MainDrawer(navController, currentRoute, todayPendingCount) {
+                            Scaffold(
+                                bottomBar = {
+                                    if (selectedTab != null) MainBottomBar(
+                                        selectedTab = selectedTab,
+                                        todayPendingCount = todayPendingCount,
+                                        onSelectTab = navController::navigateToTab
                                     )
-                                }
-
-                                editingTask?.let { task ->
-                                    TaskEditDialog(
-                                        task = task,
-                                        tagSuggestions = taskTagSuggestions,
-                                        onSave = { updated ->
-                                            viewModel.saveTask(updated)
-                                            closeEditor()
-                                        },
-                                        onDismiss = ::closeEditor,
-                                        onDelete = { toDelete ->
-                                            viewModel.deleteTask(toDelete)
-                                            closeEditor()
-                                        },
-                                        onDuplicate = { original ->
-                                            closeEditor()
-                                            viewModel.duplicateTask(original) { copy -> openEditor(copy) }
-                                        },
-                                        onStartFocus = { target ->
-                                            closeEditor()
-                                            focusTask = target
-                                        }
+                                },
+                                contentWindowInsets = WindowInsets.systemBars
+                            ) { innerPadding ->
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(innerPadding)
+                                        // Screens have their own Scaffolds/top bars; without this they
+                                        // padded for the status bar a second time (empty band on top).
+                                        .consumeWindowInsets(innerPadding)
+                                ) {
+                                    AppNavHost(
+                                        navController = navController,
+                                        models = screenModels,
+                                        onEditTask = ::openEditor,
+                                        onAddTask = ::openAddTask,
+                                        modifier = Modifier.fillMaxSize()
                                     )
-                                }
 
-                                focusTask?.let { task ->
-                                    FocusTimerDialog(
-                                        task = task,
-                                        onComplete = { done ->
-                                            viewModel.toggleTaskCompletion(done, true)
-                                            focusTask = null
-                                        },
-                                        onDismiss = { focusTask = null }
+                                    addTaskDate?.let { date ->
+                                        AddTaskBottomSheet(
+                                            initialDate = JalaliDate.parse(date) ?: JalaliCalendar.now(),
+                                            tagSuggestions = taskTagSuggestions,
+                                            onSave = { newTask ->
+                                                viewModel.saveTask(newTask)
+                                                addTaskDate = null
+                                            },
+                                            onDismiss = { addTaskDate = null }
+                                        )
+                                    }
+
+                                    editingTask?.let { task ->
+                                        TaskEditDialog(
+                                            task = task,
+                                            tagSuggestions = taskTagSuggestions,
+                                            onSave = { updated ->
+                                                viewModel.saveTask(updated)
+                                                closeEditor()
+                                            },
+                                            onDismiss = ::closeEditor,
+                                            onDelete = { toDelete ->
+                                                viewModel.deleteTask(toDelete)
+                                                closeEditor()
+                                            },
+                                            onDuplicate = { original ->
+                                                closeEditor()
+                                                viewModel.duplicateTask(original) { copy -> openEditor(copy) }
+                                            },
+                                            onStartFocus = { target ->
+                                                closeEditor()
+                                                focusTask = target
+                                            }
+                                        )
+                                    }
+
+                                    focusTask?.let { task ->
+                                        FocusTimerDialog(
+                                            task = task,
+                                            onComplete = { done ->
+                                                viewModel.toggleTaskCompletion(done, true)
+                                                focusTask = null
+                                            },
+                                            onDismiss = { focusTask = null }
+                                        )
+                                    }
+
+                                    // Lottie Celebration Overlays
+                                    LottieCompletionCelebrationOverlay(
+                                        showConfettiBurst = showConfettiBurst,
+                                        showAllDoneCelebration = showAllDoneCelebration,
+                                        onDismissBurst = { viewModel.dismissConfettiBurst() },
+                                        onDismissAllDone = { viewModel.dismissAllDoneCelebration() }
                                     )
-                                }
 
-                                // Lottie Celebration Overlays
-                                LottieCompletionCelebrationOverlay(
-                                    showConfettiBurst = showConfettiBurst,
-                                    showAllDoneCelebration = showAllDoneCelebration,
-                                    onDismissBurst = { viewModel.dismissConfettiBurst() },
-                                    onDismissAllDone = { viewModel.dismissAllDoneCelebration() }
-                                )
-
-                                // First Launch Google & Guest Auth Welcome Dialog
-                                if (showAuthWelcomeDialog) {
-                                    AuthWelcomeDialog(
-                                        isOpen = true,
-                                        onDismiss = {
-                                            appViewModel.setFirstLaunchAuthDone(true)
-                                            welcomeDismissed = true
-                                        },
-                                        onAuthSuccess = {
-                                            appViewModel.setFirstLaunchAuthDone(true)
-                                            welcomeDismissed = true
-                                        }
-                                    )
+                                    // First Launch Google & Guest Auth Welcome Dialog
+                                    if (showAuthWelcomeDialog) {
+                                        AuthWelcomeDialog(
+                                            isOpen = true,
+                                            onDismiss = {
+                                                appViewModel.setFirstLaunchAuthDone(true)
+                                                welcomeDismissed = true
+                                            },
+                                            onAuthSuccess = {
+                                                appViewModel.setFirstLaunchAuthDone(true)
+                                                welcomeDismissed = true
+                                            }
+                                        )
+                                    }
                                 }
                             }
                         }

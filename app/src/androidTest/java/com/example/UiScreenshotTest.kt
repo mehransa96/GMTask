@@ -150,14 +150,18 @@ class UiScreenshotTest {
     }
 
     private fun captureAllScreens(mode: String) {
-        for (t in MainTab.entries) {
+        for (t in MainTab.entries.filterNot { it == MainTab.WEEKLY_REPORT }) {
             compose.waitUntil(timeoutMs) { compose.onAllNodes(tab(t)).fetchSemanticsNodes().isNotEmpty() }
             compose.onNode(tab(t)).performClick()
             capture("${mode}_${t.name.lowercase()}")
         }
         compose.onNode(tab(MainTab.TASKS)).performClick()
-        compose.waitUntil(timeoutMs) { compose.onAllNodes(hasTestTag("btn_open_settings")).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("btn_open_settings").performClick()
+        compose.onNodeWithTag("open_main_menu").performClick()
+        capture("${mode}_drawer")
+        compose.onNodeWithTag("drawer_report").performScrollTo().performClick()
+        capture("${mode}_weekly_report")
+        compose.onNodeWithTag("open_main_menu").performClick()
+        compose.onNodeWithTag("btn_open_settings").performScrollTo().performClick()
         capture("${mode}_settings")
         compose.onNodeWithText("حساب‌ها").performClick()
         compose.onNodeWithText("اتصال حساب گوگل").performScrollTo().assertExists()
@@ -199,7 +203,8 @@ class UiScreenshotTest {
     fun selectsEachNewFamilyFromSettings() {
         passWelcomeIfShown()
         compose.onNode(tab(MainTab.TASKS)).performClick()
-        compose.onNodeWithTag("btn_open_settings").performClick()
+        compose.onNodeWithTag("open_main_menu").performClick()
+        compose.onNodeWithTag("btn_open_settings").performScrollTo().performClick()
         for (family in ThemeFamily.entries.filter { it.hasDepth }) {
             val preset = ThemePalettes.fixed.first { it.family == family }
             compose.onNodeWithTag("theme_family_${family.name}").performScrollTo().performClick()

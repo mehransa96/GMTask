@@ -158,15 +158,7 @@ internal fun TaskListTopBar(
 ) {
     CenterAlignedTopAppBar(
         navigationIcon = {
-            TopBarIconButton(
-                icon = if (isFocusMode) Icons.Default.FilterCenterFocus else Icons.Outlined.CenterFocusWeak,
-                contentDescription = if (isFocusMode) stringResource(R.string.task_list_top_bars_12) else stringResource(R.string.task_list_top_bars_13),
-                onClick = onToggleFocusMode,
-                highlighted = isFocusMode,
-                strongHighlight = true,
-                iconSize = 22,
-                modifier = Modifier.padding(start = 8.dp).testTag("btn_focus_mode_toggle")
-            )
+            com.example.ui.navigation.MenuButton()
         },
         title = {
             if (isFocusMode) {
@@ -191,19 +183,20 @@ internal fun TaskListTopBar(
                 GMTaskBrandHeader(
                     subtitle = today.formatDetailed(),
                     holidayTitle = holiday?.title,
-                    isFriday = isFriday,
-                    onBrandClick = onOpenSettings
+                    isFriday = isFriday
                 )
             }
         },
         actions = {
-            SyncButton(syncState = syncState, onSyncNow = onSyncNow, onOpenSettings = onOpenSettings)
+            if (syncState != null) SyncButton(syncState = syncState, onSyncNow = onSyncNow, onOpenSettings = onOpenSettings)
             TopBarIconButton(
-                icon = Icons.Outlined.Settings,
-                contentDescription = stringResource(R.string.task_list_top_bars_08),
-                onClick = onOpenSettings,
-                tintNeutral = true,
-                modifier = Modifier.padding(end = 8.dp).testTag("btn_open_settings")
+                icon = if (isFocusMode) Icons.Default.FilterCenterFocus else Icons.Outlined.CenterFocusWeak,
+                contentDescription = if (isFocusMode) stringResource(R.string.task_list_top_bars_12) else stringResource(R.string.task_list_top_bars_13),
+                onClick = onToggleFocusMode,
+                highlighted = isFocusMode,
+                strongHighlight = true,
+                iconSize = 22,
+                modifier = Modifier.padding(end = 4.dp).testTag("btn_focus_mode_toggle")
             )
         },
         colors = TopAppBarDefaults.centerAlignedTopAppBarColors(

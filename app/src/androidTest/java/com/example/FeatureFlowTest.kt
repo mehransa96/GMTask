@@ -150,7 +150,8 @@ class FeatureFlowTest {
     @Test
     fun reportSwitchesBetweenSevenAndThirtyDays() {
         passWelcomeIfShown()
-        compose.onNode(tab(MainTab.WEEKLY_REPORT)).performClick()
+        compose.onNodeWithTag("open_main_menu").performClick()
+        compose.onNodeWithTag("drawer_report").performScrollTo().performClick()
         waitFor(hasTestTag("report_period_30"))
         compose.onNodeWithTag("report_period_30").performClick()
         waitFor(hasText("انجام وظایف در 30 روز اخیر"))
@@ -345,7 +346,8 @@ class FeatureFlowTest {
                 )
             )
         }
-        compose.onNode(tab(MainTab.WEEKLY_REPORT)).performClick()
+        compose.onNodeWithTag("open_main_menu").performClick()
+        compose.onNodeWithTag("drawer_report").performScrollTo().performClick()
         waitFor(hasTestTag("report_habits"))
         waitFor(hasTestTag("report_on_time"), unmerged = true)
         waitFor(hasTestTag("report_best_slot"), unmerged = true)
@@ -396,7 +398,8 @@ class FeatureFlowTest {
         compose.onNodeWithTag("year_holidays_close").performClick()
 
         // Report: the daily goal goes up and back down.
-        compose.onNode(tab(MainTab.WEEKLY_REPORT)).performClick()
+        compose.onNodeWithTag("open_main_menu").performClick()
+        compose.onNodeWithTag("drawer_report").performScrollTo().performClick()
         waitFor(hasTestTag("report_goal_value"), unmerged = true)
         val goalNode = compose.onNode(hasTestTag("report_goal_value"), useUnmergedTree = true)
         val before = goalNode.fetchSemanticsNode().config.getOrNull(SemanticsProperties.Text)!!.joinToString("") { it.text }

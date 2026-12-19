@@ -171,6 +171,7 @@ fun NotesView(
                     .padding(bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                com.example.ui.navigation.MenuButton()
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.notes_view_01),
