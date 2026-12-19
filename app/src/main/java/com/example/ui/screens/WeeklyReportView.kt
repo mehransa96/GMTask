@@ -100,6 +100,7 @@ fun WeeklyReportView(
     ) {
         // Header: one title and the period switch.
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            com.example.ui.navigation.MenuButton()
             Column(Modifier.weight(1f)) {
                 Text("گزارش عملکرد", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
                 Text(

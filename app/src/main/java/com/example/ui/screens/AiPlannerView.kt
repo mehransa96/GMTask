@@ -102,19 +102,14 @@ fun AiPlannerView(
     Column(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         // Header: who you are talking to, which model, and three actions.
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 10.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(40.dp)) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(22.dp))
-                }
-            }
-            Spacer(Modifier.width(12.dp))
+            com.example.ui.navigation.MenuButton()
             Column(
                 Modifier.weight(1f).clickable { showSettings = true }.testTag("assistant_model_label")
             ) {
-                Text("دستیار هوشمند", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("دستیار", maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(
                     "${aiConfig.provider.displayNameFa} · ${aiConfig.getEffectiveModel()}",
                     style = MaterialTheme.typography.labelSmall,

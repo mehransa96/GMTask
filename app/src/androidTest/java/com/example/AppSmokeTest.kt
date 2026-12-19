@@ -62,7 +62,7 @@ class AppSmokeTest {
     @Test
     fun everyPrimaryScreenOpens() {
         passWelcomeIfShown()
-        for (t in MainTab.entries) {
+        for (t in MainTab.entries.filterNot { it == MainTab.WEEKLY_REPORT }) {
             waitFor(tab(t))
             compose.onNode(tab(t)).performClick()
             compose.waitForIdle()

@@ -51,11 +51,7 @@ internal fun CalendarBrandHeader(isAgenda: Boolean, onToggleAgenda: () -> Unit, 
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp)) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text("GM", fontSize = 11.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onPrimary)
-                }
-            }
+            com.example.ui.navigation.MenuButton()
             // Month grid ⇄ agenda list (the tab itself is already labelled «تقویم»).
             Surface(
                 shape = RoundedCornerShape(10.dp),
@@ -77,8 +73,7 @@ internal fun CalendarBrandHeader(isAgenda: Boolean, onToggleAgenda: () -> Unit, 
                 Icon(Icons.Outlined.SwapHoriz, contentDescription = null, modifier = Modifier.size(16.dp))
                 Text(" تبدیل تاریخ", fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
-            Spacer(Modifier.width(6.dp))
-            CreatorTagBadge()
+
         }
     }
 }

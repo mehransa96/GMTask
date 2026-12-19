@@ -1,7 +1,7 @@
 package com.example.ui
 
 import com.example.calendar.JalaliDate
-import com.example.calendar.PersianText
+import com.example.calendar.RecordSearch
 import com.example.data.TaskEntity
 import com.example.data.TaskPriority
 import com.example.data.TaskSortOrder
@@ -97,12 +97,11 @@ object TaskListStateBuilder {
         val filtered = if (query.focusMode) {
             focusTasks.filter { query.status.matches(it) }
         } else {
+            val search = RecordSearch(query.search)
             allTasks.filter { task ->
-                val matchesQuery = query.search.isBlank() ||
-                    PersianText.matchesSearch(task.title, query.search) ||
-                    PersianText.matchesSearch(task.description, query.search) ||
-                    PersianText.matchesSearch(task.category, query.search) ||
-                    PersianText.matchesSearch(task.tags, query.search)
+                val matchesQuery = search.matches(
+                    task.title, task.category, task.tags, task.dueDateJalali, task.description
+                )
                 val matchesCategory = query.category == null ||
                     query.category == TaskListQuery.ALL_CATEGORIES ||
                     task.category == query.category

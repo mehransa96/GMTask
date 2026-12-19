@@ -1,6 +1,7 @@
 package com.example.util
 
 import com.example.calendar.PersianText
+import com.example.calendar.RecordSearch
 import com.example.data.NoteEntity
 
 enum class NoteSortOrder(val titleFa: String) {
@@ -13,12 +14,9 @@ enum class NoteSortOrder(val titleFa: String) {
 object NoteList {
 
     fun build(notes: List<NoteEntity>, search: String, tag: String?, sort: NoteSortOrder): List<NoteEntity> {
+        val matcher = RecordSearch(search)
         val filtered = notes.filter { note ->
-            val matchesSearch = search.isBlank() ||
-                PersianText.matchesSearch(note.title, search) ||
-                PersianText.matchesSearch(note.content, search) ||
-                PersianText.matchesSearch(note.dateJalali, search) ||
-                PersianText.matchesSearch(note.tags, search)
+            val matchesSearch = matcher.matches(note.title, note.tags, note.dateJalali, note.content)
             matchesSearch && (tag.isNullOrBlank() || Tags.has(note.tags, tag))
         }
         val order: Comparator<NoteEntity> = when (sort) {

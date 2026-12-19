@@ -80,7 +80,8 @@ private enum class BackupDialog { NONE, EXPORT_OPTIONS, IMPORT_CHOICE, PASTE }
 fun SettingsView(
     viewModel: SettingsViewModel,
     onBack: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    initialPage: SettingsPage = SettingsPage.APPEARANCE
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -105,7 +106,7 @@ fun SettingsView(
     val biometricManager = remember { BiometricAuthManager(context) }
     val biometricCapability = remember { biometricManager.checkCapability() }
 
-    var page by rememberSaveable { mutableStateOf(SettingsPage.APPEARANCE) }
+    var page by rememberSaveable { mutableStateOf(initialPage) }
     var backupDialog by rememberSaveable { mutableStateOf(BackupDialog.NONE) }
     var exportedJson by remember { mutableStateOf("") }
     var pasteText by rememberSaveable { mutableStateOf("") }
