@@ -67,6 +67,9 @@ class AppSmokeTest {
             compose.onNode(tab(t)).performClick()
             compose.waitForIdle()
         }
+        compose.onNodeWithTag("open_main_menu").performClick()
+        compose.onNodeWithTag("drawer_report").performScrollTo().performClick()
+        waitFor(hasTestTag("btn_share_report"))
         // Back to the task list, which must still be intact.
         compose.onNode(tab(MainTab.TASKS)).performClick()
         waitFor(hasTestTag("fab_add_task"))
