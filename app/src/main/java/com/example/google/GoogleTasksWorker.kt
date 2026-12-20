@@ -15,17 +15,18 @@ import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 
 internal const val SUBJECT = "google.tasks.subject"
+internal const val CALENDAR = "google.calendar.active"
 internal const val EMAIL = "google.tasks.email"
 internal const val STATUS = "google.tasks.status"
 private const val PERIODIC = "google.tasks.periodic"
 private const val MANUAL = "google.tasks.manual"
 
-internal fun authorization(email: String? = null) = AuthorizationRequest.builder()
-    .setRequestedScopes(GoogleScopes.forTasks.map { Scope(it) })
+internal fun authorization(email: String?, calendar: Boolean) = AuthorizationRequest.builder()
+    .setRequestedScopes(GoogleScopes.sync(calendar).map { Scope(it) })
     .apply { if (email != null) setAccount(Account(email, "com.google")) }
     .build()
 
-internal suspend fun connectTasks(context: Context, token: String) = withContext(Dispatchers.IO) {
+internal suspend fun connectTasks(context: Context, token: String, calendar: Boolean) = withContext(Dispatchers.IO) {
     val account = GoogleTaskRound(UrlConnectionGoogleHttp(), token).account()
     val db = AppDatabase.getDatabase(context)
     db.withTransaction {
@@ -33,6 +34,8 @@ internal suspend fun connectTasks(context: Context, token: String) = withContext
         val current = dao.state(SUBJECT)
         check(current == null || current == account.subject)
         dao.putState(GoogleSyncState(SUBJECT, account.subject))
+        if (calendar) dao.putState(GoogleSyncState(CALENDAR, CalendarBook.key(account.subject)))
+        else dao.deleteState(CALENDAR)
         dao.putState(GoogleSyncState(EMAIL, account.email))
         dao.putState(GoogleSyncState(STATUS, "در صف همگام‌سازی"))
     }
@@ -55,6 +58,7 @@ internal suspend fun disconnectTasks(context: Context) {
     val db = AppDatabase.getDatabase(context)
     db.withTransaction {
         val dao = db.googleSyncDao()
+        dao.deleteState(CALENDAR)
         dao.deleteState(SUBJECT)
         dao.deleteState(EMAIL)
         dao.deleteState(STATUS)
@@ -106,21 +110,35 @@ class GoogleTasksWorker(context: Context, params: WorkerParameters) : CoroutineW
             }
             try {
                 report("در حال همگام‌سازی…")
+                val key = dao.state(CALENDAR)?.takeIf { it == CalendarBook.key(subject) }
                 val grant = Tasks.await(Identity.getAuthorizationClient(applicationContext)
-                    .authorize(authorization(email)), 45, TimeUnit.SECONDS)
+                    .authorize(authorization(email, key != null)), 45, TimeUnit.SECONDS)
                 val token = grant.accessToken
-                if (grant.hasResolution() || token.isNullOrBlank()) {
+                if (grant.hasResolution() || token.isNullOrBlank() || !GoogleScopes.allows(grant.grantedScopes, key != null)) {
                     report("برای ادامه، دسترسی گوگل را دوباره تأیید کنید.")
                     return@withContext Result.success()
                 }
                 val summary = GoogleTaskRound(UrlConnectionGoogleHttp(), token).run(subject, RoomTasks(db, subject))
-                report(summary.message())
+                var message = summary.message()
+                if (key != null) {
+                    val before = dao.state(key)
+                    val result = CalendarRound(UrlConnectionGoogleHttp(), token).run(subject, CalendarBook.decode(before), {
+                        dao.state(SUBJECT) == subject && dao.state(CALENDAR) == key && dao.state(key) == before
+                    })
+                    db.withTransaction {
+                        if (dao.state(SUBJECT) != subject || dao.state(CALENDAR) != key) return@withTransaction
+                        if (dao.state(key) != before) throw java.io.IOException("Concurrent calendar edit")
+                        dao.putState(GoogleSyncState(key, result.encode()))
+                    }
+                    message += " · تقویم: ${result.entries.size} رویداد، ${result.entries.count { it.conflict }} تعارض"
+                }
+                report(message)
                 Result.success()
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
                 val retry = if (e is GoogleApiException) e.isTransient else e is java.io.IOException || e is java.util.concurrent.TimeoutException
-                report(if (retry) "ارتباط برقرار نشد. بعداً دوباره تلاش می‌شود." else "اتصال حساب و مجوز Google Tasks را بررسی کنید.")
+                report(if (retry) "ارتباط برقرار نشد. بعداً دوباره تلاش می‌شود." else "اتصال حساب و مجوزهای گوگل را بررسی کنید.")
                 if (retry && runAttemptCount < 3) Result.retry() else Result.success()
             }
         } finally { running.set(false) }

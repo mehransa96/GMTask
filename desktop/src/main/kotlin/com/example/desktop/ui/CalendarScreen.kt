@@ -294,6 +294,14 @@ private fun DayPanel(state: AppState, date: JalaliDate, today: JalaliDate, tasks
             Text("وظیفه برای این روز")
         }
         Spacer(Modifier.height(16.dp))
+        val google by state.googleTasks.state.collectAsState()
+        google.calendarKey?.let { key ->
+            androidx.compose.runtime.key(key) {
+                com.example.ui.designsystem.CalendarPanel(date, google.snapshot) {
+                    state.googleTasks.editCalendar(key, google.snapshot, it)
+                }
+            }
+        }
         if (tasks.isEmpty()) {
             EmptyState(Icons.Outlined.EventAvailable, "برنامه‌ای ثبت نشده", "روزی آزاد! با دکمه بالا کاری اضافه کنید.")
         } else {

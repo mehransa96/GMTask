@@ -68,6 +68,7 @@ internal fun NoteItemCard(
     onToggleChecklistItem: (lineIndex: Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val keepContext = LocalContext.current
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     // Notes share the theme accent; per-note colours made the grid a patchwork.
     val accentColor = MaterialTheme.colorScheme.primary
@@ -193,6 +194,19 @@ internal fun NoteItemCard(
                             )
                         }
                         if (onShare != null) {
+                            DropdownMenuItem(text = { Text("ارسال کپی به Google Keep") }, onClick = {
+                                menuOpen = false
+                                val intent = android.content.Intent(android.content.Intent.ACTION_SEND)
+                                    .setType("text/plain").setPackage("com.google.android.keep")
+                                    .putExtra(android.content.Intent.EXTRA_SUBJECT, note.title)
+                                    .putExtra(android.content.Intent.EXTRA_TEXT, com.example.util.NoteTools.shareText(note))
+                                try {
+                                    keepContext.startActivity(intent)
+                                } catch (_: android.content.ActivityNotFoundException) {
+                                    android.widget.Toast.makeText(keepContext, "Keep نصب نیست. برنامهٔ مقصد را انتخاب کنید.", android.widget.Toast.LENGTH_LONG).show()
+                                    onShare()
+                                }
+                            })
                             DropdownMenuItem(
                                 text = { Text("اشتراک‌گذاری") },
                                 leadingIcon = { Icon(Icons.Outlined.Share, contentDescription = null) },

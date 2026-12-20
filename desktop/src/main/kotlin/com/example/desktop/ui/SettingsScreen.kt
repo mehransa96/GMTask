@@ -90,7 +90,7 @@ fun SettingsScreen(state: AppState) {
                         val google by state.googleTasks.state.collectAsState()
                         AccountPanel(
                             google.email, google.status, google.busy,
-                            connect = { state.googleTasks.connect() },
+                            calendar = google.calendarKey != null, connect = { state.googleTasks.connect(it) },
                             sync = { state.googleTasks.syncNow() },
                             disconnect = { state.googleTasks.disconnect() },
                             canConnect = state.googleTasks.configured, desktop = true
@@ -340,7 +340,7 @@ private fun DataCard(state: AppState) {
     }
 }
 
-private fun chooseFile(title: String, mode: Int, name: String): File? {
+internal fun chooseFile(title: String, mode: Int, name: String): File? {
     val dialog = FileDialog(null as Frame?, title, mode)
     dialog.file = name
     dialog.isVisible = true
