@@ -165,6 +165,7 @@ fun CalendarView(
                 }
             )
         } else {
+        com.example.google.GoogleCalendarDay(selectedDate)
         MonthSelector(
             year = visibleYear,
             month = visibleMonth,

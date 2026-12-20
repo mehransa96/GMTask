@@ -47,5 +47,8 @@ object GoogleScopes {
     const val CALENDAR_LIST_READONLY = "https://www.googleapis.com/auth/calendar.calendarlist.readonly"
 
     val forTasks = listOf(OPENID, EMAIL, TASKS)
+    fun allows(scopes: Collection<String>, calendar: Boolean) =
+        TASKS in scopes && (!calendar || CALENDAR_EVENTS_OWNED in scopes)
+    fun sync(calendar: Boolean) = if (calendar) forTasks + CALENDAR_EVENTS_OWNED else forTasks
     val forCalendar = listOf(OPENID, EMAIL, CALENDAR_EVENTS_OWNED, CALENDAR_LIST_READONLY)
 }
