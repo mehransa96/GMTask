@@ -33,3 +33,19 @@ desktop/src/main/resources/firebase-config.json
 
 # Release signing material must remain outside version control
 /app/signing/
+
+# Prevent accidental commits of private keys, local credentials, and environment files.
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+release-signing.properties
+keystore.properties
+google-services.json
+firebase-config.json
+service-account*.json
+credentials.json
