@@ -55,12 +55,13 @@ class BackupRestoreMigrationTest {
     """.trimIndent()
 
     @Test
-    fun legacyBackupRestoresIntoFreshDatabaseAndReimportsWithoutDuplicates() = runBlocking {
+    fun legacyBackupRestoresIntoFreshDatabaseAndReimportsWithoutDuplicates(): Unit = runBlocking {
         val parsed = TaskBackupManager.parseBackup(legacyJson)
         assertTrue(parsed.hasNotesSection)
         assertEquals(2, parsed.tasks.size)
         assertEquals(1, parsed.notes.size)
-        database().use { targetDb ->
+        val targetDb = database()
+        try {
             val target = repo(targetDb)
             repeat(2) {
                 assertEquals(2, target.importTasks(parsed.tasks, replaceExisting = false))
@@ -82,7 +83,8 @@ class BackupRestoreMigrationTest {
             // Re-export from the restored database, then import into another clean database.
             val roundTrip = TaskBackupManager.parseBackup(TaskBackupManager.exportTasksToJson(
                 target.getAllTasksSync(), notes = target.getAllNotesSync()))
-            database().use { freshDb ->
+            val freshDb = database()
+            try {
                 val fresh = repo(freshDb)
                 assertEquals(2, fresh.importTasks(roundTrip.tasks, replaceExisting = false))
                 assertEquals(1, fresh.importNotes(roundTrip.notes, replaceExisting = false))
@@ -92,7 +94,11 @@ class BackupRestoreMigrationTest {
                 val note = fresh.getAllNotesSync().single()
                 assertEquals("- [x] نان\n- [ ] شیر", note.content)
                 assertTrue(note.isPinned)
+            } finally {
+                freshDb.close()
             }
+        } finally {
+            targetDb.close()
         }
     }
 }
